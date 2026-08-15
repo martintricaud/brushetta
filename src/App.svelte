@@ -6,6 +6,7 @@
   import { sortilegeParams } from './lib/tools/sortilege/params'
   import { defaultSortilegeWiring } from './lib/tools/wiring'
   import ImagePicker from './lib/ui/ImagePicker.svelte'
+  import Toolbar from './lib/ui/Toolbar.svelte'
 
   /** Set by `CanvasView` once its canvas is in the document. */
   let canvas = $state<HTMLCanvasElement>()
@@ -15,8 +16,8 @@
    * input bundle, because the streams read pointer coordinates relative to one
    * element and every tool works on that same canvas. The wiring stays applied
    * while sortilege is the selected tool, the effect sorts on the frame clock,
-   * and sortilege is selected here at startup, since the toolbar that will
-   * select it lands in Checkpoint 5.
+   * and sortilege is selected here at startup so that the tool is live on load;
+   * the toolbar rewrites the selection from then on.
    *
    * The disposer detaches what this app attached. It leaves the input streams
    * and their DOM listeners in place: they are created with `closeOut: "never"`
@@ -44,5 +45,7 @@
   <CanvasView bind:element={canvas} />
 </main>
 
-<!-- The bottom bar region. Checkpoint 5 mounts the toolbar here. -->
-<footer></footer>
+<!-- The bottom bar region, holding the tool buttons and their popover panels. -->
+<footer>
+  <Toolbar />
+</footer>

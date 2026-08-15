@@ -12,9 +12,15 @@ export interface Rect {
  * returns null only when the canvas already carries a context of another kind,
  * which is a programming error here rather than a runtime condition to recover
  * from.
+ *
+ * `willReadFrequently` tells the browser to keep the canvas' pixels in main
+ * memory rather than on the GPU, because the sortilege effect reads the mask's
+ * bounding rect back on every frame; Chrome logs an advisory when a canvas is
+ * read back that often without the flag. The attributes only apply to the call
+ * that creates the context, so every caller here goes through this function.
  */
 const context2d = (canvas: HTMLCanvasElement): CanvasRenderingContext2D => {
-  const context = canvas.getContext('2d')
+  const context = canvas.getContext('2d', { willReadFrequently: true })
   if (context === null) throw new Error('canvas has no 2D context')
   return context
 }
