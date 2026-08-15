@@ -8,6 +8,17 @@ export interface PointerPosition {
   readonly y: number
 }
 
+/**
+ * What `createInputStreams` requires of its target: an event target that may
+ * also support pointer capture. Both capture methods are declared optional so
+ * that a bare `EventTarget` stays a valid target, which is what the tests pass;
+ * an `Element` satisfies the interface with its own required methods.
+ */
+export interface InputTarget extends EventTarget {
+  setPointerCapture?(pointerId: number): void
+  releasePointerCapture?(pointerId: number): void
+}
+
 /** The raw input streams that a wiring layer connects to tool parameters. */
 export interface InputStreams {
   /** Cursor position, emitted on every `pointermove` over the target. */
@@ -37,18 +48,36 @@ const KEEP_OPEN = { closeOut: 'never' } as const
  * on every wheel event, because the app consumes both plain wheel (sorting
  * speed) and meta+wheel (mask size), and the browser would otherwise scroll or
  * zoom the page.
+ *
+ * The target captures the pointer on `pointerdown` and releases it on
+ * `pointerup`/`pointercancel`. Capture keeps `position` reporting coordinates
+ * while a drag leaves the target, and it guarantees the release event arrives
+ * here, so `held` cannot stay true after the pointer is let go off-target.
  */
-export const createInputStreams = (target: EventTarget): InputStreams => {
+export const createInputStreams = (target: InputTarget): InputStreams => {
   const position = fromDOMEvent(target, 'pointermove', false, KEEP_OPEN).transform(
     map((e: PointerEvent): PointerPosition => ({ x: e.offsetX, y: e.offsetY })),
     KEEP_OPEN,
   )
 
   const held: Stream<boolean> = reactive(false, KEEP_OPEN)
-  const hold = (value: boolean) => ({ next: () => held.next(value) })
-  fromDOMEvent(target, 'pointerdown', false, KEEP_OPEN).subscribe(hold(true), KEEP_OPEN)
-  fromDOMEvent(target, 'pointerup', false, KEEP_OPEN).subscribe(hold(false), KEEP_OPEN)
-  fromDOMEvent(target, 'pointercancel', false, KEEP_OPEN).subscribe(hold(false), KEEP_OPEN)
+  const grab = {
+    next: (e: PointerEvent) => {
+      target.setPointerCapture?.(e.pointerId)
+      held.next(true)
+    },
+  }
+  // Built per call: rstream wraps each subscriber object in a subscription and
+  // tags it, so `pointerup` and `pointercancel` need one object each.
+  const release = () => ({
+    next: (e: PointerEvent) => {
+      target.releasePointerCapture?.(e.pointerId)
+      held.next(false)
+    },
+  })
+  fromDOMEvent(target, 'pointerdown', false, KEEP_OPEN).subscribe(grab, KEEP_OPEN)
+  fromDOMEvent(target, 'pointerup', false, KEEP_OPEN).subscribe(release(), KEEP_OPEN)
+  fromDOMEvent(target, 'pointercancel', false, KEEP_OPEN).subscribe(release(), KEEP_OPEN)
 
   const wheelEvents = fromDOMEvent(target, 'wheel', { passive: false }, KEEP_OPEN)
   wheelEvents.subscribe({ next: (e: WheelEvent) => e.preventDefault() }, KEEP_OPEN)

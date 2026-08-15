@@ -1,6 +1,6 @@
 import { reactive } from '@thi.ng/rstream'
 import type { ISubscribable } from '@thi.ng/rstream'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { toStore } from './adapter'
 import { createInputStreams } from './input'
 import { frameClock } from './raf'
@@ -16,6 +16,17 @@ const dispatch = <T extends object>(target: EventTarget, type: string, fields: T
   target.dispatchEvent(event)
   return event
 }
+
+/**
+ * An event target carrying spies for the two pointer-capture methods, standing
+ * in for the canvas element. Node's `EventTarget` has no pointer capture of its
+ * own, so the spies are what makes the capture calls observable in these tests.
+ */
+const targetWithCaptureSpies = () =>
+  Object.assign(new EventTarget(), {
+    setPointerCapture: vi.fn<(pointerId: number) => void>(),
+    releasePointerCapture: vi.fn<(pointerId: number) => void>(),
+  })
 
 /** Subscribes to `src` and records everything it delivers until `unsubscribe` is called. */
 const collect = <T>(src: ISubscribable<T>) => {
@@ -79,6 +90,30 @@ describe('createInputStreams', () => {
     dispatch(target, 'pointercancel', {})
 
     expect(held.values).toEqual([false, true, false, true, false])
+  })
+
+  it('captures the pointer on pointerdown and releases it on pointerup', () => {
+    const target = targetWithCaptureSpies()
+    const held = collect(createInputStreams(target).held)
+
+    dispatch(target, 'pointerdown', { pointerId: 7 })
+    expect(target.setPointerCapture).toHaveBeenCalledWith(7)
+    expect(target.releasePointerCapture).not.toHaveBeenCalled()
+
+    dispatch(target, 'pointerup', { pointerId: 7 })
+    expect(target.releasePointerCapture).toHaveBeenCalledWith(7)
+    expect(held.values).toEqual([false, true, false])
+  })
+
+  it('releases the captured pointer on pointercancel', () => {
+    const target = targetWithCaptureSpies()
+    createInputStreams(target)
+
+    dispatch(target, 'pointerdown', { pointerId: 3 })
+    dispatch(target, 'pointercancel', { pointerId: 3 })
+
+    expect(target.setPointerCapture).toHaveBeenCalledWith(3)
+    expect(target.releasePointerCapture).toHaveBeenCalledWith(3)
   })
 
   it('routes each wheel event to exactly one stream, on the meta key', () => {
