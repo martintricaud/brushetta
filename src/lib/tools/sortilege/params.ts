@@ -58,7 +58,8 @@ export const createSortilegeParams = (): SortilegeParams => ({
 /**
  * The single bundle the running application shares: the wiring writes into it,
  * the configuration panel reads and writes it, and the canvas effect reads it.
- * Tests build their own with `createSortilegeParams` instead of touching this
- * one.
+ * A test that needs isolated parameter streams builds its own bundle with
+ * `createSortilegeParams`; vitest's per-file isolation protects the tests that
+ * drive this shared one.
  */
 export const sortilegeParams: SortilegeParams = createSortilegeParams()
