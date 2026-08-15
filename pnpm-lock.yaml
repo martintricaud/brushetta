@@ -11,6 +11,12 @@ importers:
       '@thi.ng/matrices':
         specifier: ^3.0.53
         version: 3.0.53
+      '@thi.ng/rstream':
+        specifier: ^9.5.12
+        version: 9.5.12
+      '@thi.ng/transducers':
+        specifier: ^9.6.42
+        version: 9.6.42
       '@thi.ng/vectors':
         specifier: ^8.6.38
         version: 8.6.38
@@ -42,6 +48,9 @@ importers:
       vite:
         specifier: ^8.2.0
         version: 8.2.1(@types/node@24.13.3)
+      vitest:
+        specifier: ^4.1.10
+        version: 4.1.10(@types/node@24.13.3)(vite@8.2.1(@types/node@24.13.3))
 
 packages:
 
@@ -157,6 +166,9 @@ packages:
   '@rolldown/pluginutils@1.0.1':
     resolution: {integrity: sha512-2j9bGt5Jh8hj+vPtgzPtl72j0yRxHAyumoo6TNfAjsLB04UtpSvPbPcDcBMxz7n+9CYB0c1GxQFxYRg2jimqGw==}
 
+  '@standard-schema/spec@1.1.0':
+    resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
+
   '@sveltejs/acorn-typescript@1.0.13':
     resolution: {integrity: sha512-wgKggnhZVL9Bfx1OaKKTrYY9BFRk6C8UAkQNUcIv1+llzYrIqy+RZm5HPKzn0NpEBvTVhTqB4kQyllZywsRBRQ==}
     peerDependencies:
@@ -177,6 +189,18 @@ packages:
     resolution: {integrity: sha512-M4KwSDQdIlUvFsudM54wP4WnCMAAebc3DeqafRAJkvHSoKSufpnVnchwAWT9ZGMXvc0BnCgjp4woBiBE6eZunA==}
     engines: {node: '>=18'}
 
+  '@thi.ng/arrays@2.14.25':
+    resolution: {integrity: sha512-LoH+KyQIDtoxGgJRPsqLSAT5aLSfzbcwkB2llFv+bQ+94+Ax9vgT2mng5nQXP/TP2wSaq3ttd9Fs2D8tJYHsEw==}
+    engines: {node: '>=18'}
+
+  '@thi.ng/associative@7.1.45':
+    resolution: {integrity: sha512-DUZUKMEjR+rK6PpN9jkvFworqSMvjpD1qsf6eqhuIaO4UHTi9+dctmgcM8ZEEcsMbf/hraABUoyHDEC27DC2nQ==}
+    engines: {node: '>=18'}
+
+  '@thi.ng/atom@5.3.69':
+    resolution: {integrity: sha512-jjS2ZmkG5Cx8svddvJTXLfc12ao49Geg1bY663MBiK/oJAmr+81VjxjT6KbZ+uIFGqtjsg1tt1VRNA/FDdSQKQ==}
+    engines: {node: '>=18'}
+
   '@thi.ng/binary@3.6.16':
     resolution: {integrity: sha512-N+5xoy0hb6Hz9YxSGX+YcRTqjaVG/FYfExAvuPD9YDkXxHu5MxRWXb0pn8NNDoIAbbtD/922mEEDip01dkmXkw==}
     engines: {node: '>=18'}
@@ -185,12 +209,32 @@ packages:
     resolution: {integrity: sha512-EE1vKsB3kqq+cTCLCdGlmeBGx0xp0G0v9385y3CEZgATMfFYyWRxFQdgjYE5UjQlP/YgWjvQqYGhzTpnObp9LA==}
     engines: {node: '>=18'}
 
+  '@thi.ng/compare@2.5.15':
+    resolution: {integrity: sha512-hPQs2z/I3Ivdw/qexT1fzRRjXKAbNQLz9kA7eVl4j8hi/S87vLPZrJfWSnnUp2Pwv5FVmsUt6YgfxRENYZGB4Q==}
+    engines: {node: '>=18'}
+
+  '@thi.ng/compose@3.0.64':
+    resolution: {integrity: sha512-eMjTnJg8cYHueIHi1qTcpBGpzHf+qcfzbd2MO7oMntaGAgKUWcK8F+HBCz/7o9GGLhIRnZqaz0Ro8mWY4MqYuw==}
+    engines: {node: '>=18'}
+
+  '@thi.ng/dcons@3.2.201':
+    resolution: {integrity: sha512-E7d4vibV6AuknC0JuXtNDjHJzZ/iB8YGe0QBC3BZ2ZosC/LgHZx/m0UKHB7G2FyxxE/aP9kRJK1a4GCU3gosmw==}
+    engines: {node: '>=18'}
+
+  '@thi.ng/equiv@2.1.116':
+    resolution: {integrity: sha512-aX8phyg5KZCUcsIlhU1nFgyNbW16Q5uya8Ys3YkOHMmadnhbdQMES8u9kGUcJhBghM1OyJwzKmuBNOvEMli/jg==}
+    engines: {node: '>=18'}
+
   '@thi.ng/errors@2.6.16':
     resolution: {integrity: sha512-a7Lv/G0La5eTNUEIyLldpeYziyFSj3rOlWNeXFu8v+ZSb8w8EnQ/L0r0sKHux7Ru6RhUkAXrcaHU7xd1ZkWovA==}
     engines: {node: '>=18'}
 
   '@thi.ng/hex@2.4.19':
     resolution: {integrity: sha512-FU8xJrXZBkKxH/bUmzb0PbMPK+1Qxz8dlJsftgmZx3VDocrkcatq1EQMWhQylPi6k5H1ul6oJKLHg67illRagw==}
+    engines: {node: '>=18'}
+
+  '@thi.ng/logger@3.3.10':
+    resolution: {integrity: sha512-eqaC2WNFFGQfYRKlLfuq2MtbzG9OdHM9VEAes4jPvRRwUcLXnr3AfF0PS/BLgpYKrfldqjOqWU9EE9gZMRaUFg==}
     engines: {node: '>=18'}
 
   '@thi.ng/math@5.15.16':
@@ -205,12 +249,32 @@ packages:
     resolution: {integrity: sha512-fBMw/aDkctNLquciS8WqLPKpCWc/+75iZBsF+hM3E6AtZzKrQ/XV5iqR6Li3kFCQkwwTfGsDFiavPGBk/PtPhQ==}
     engines: {node: '>=18'}
 
+  '@thi.ng/object-utils@1.3.20':
+    resolution: {integrity: sha512-A45M25K4KKUA0XmcecWmgQaSegwLoqe4fMf5UNBLXHY49+YbLBEjnEdixa7WAmQl+B3i8BmoCsXKjhqMGWw3qg==}
+    engines: {node: '>=18'}
+
+  '@thi.ng/paths@5.2.47':
+    resolution: {integrity: sha512-B/+mPImXmsdZWuTvD1Ge3mM63c6cy1CLPmugI2IWq15Y4nibmdeZhuwml92mIEhfZqgXsrnuUSyi0CJV873Kzg==}
+    engines: {node: '>=18'}
+
   '@thi.ng/random@4.1.53':
     resolution: {integrity: sha512-EbWxE8WRkqrJgGyngwb/sRDYic6ArPko1j8cOWJqfXK5QEGQRZRvS+JEQRrsAxf+p+jQpKTUN3A/cLGyC+dVtA==}
     engines: {node: '>=18'}
 
+  '@thi.ng/rstream@9.5.12':
+    resolution: {integrity: sha512-8StsPJ3458pb/g77Czm53YiX4AYoDPSXiInkHZyQtZj/6daTygfQneXZBk2cqoNV4lyYbd7l5UkWBdxRkaIO+Q==}
+    engines: {node: '>=18'}
+
   '@thi.ng/strings@3.12.9':
     resolution: {integrity: sha512-4+OD+jtT83fczr2LjLtKQyMaR1UsuZbroXmnQB7F9YHkQBZl3V0KwSCp1WGD9G7mfTHMKXKlCepIsc6L+EnZDA==}
+    engines: {node: '>=18'}
+
+  '@thi.ng/timestamp@1.1.46':
+    resolution: {integrity: sha512-2rgZJoSJnUTERhBo2zptvNO1l1fxLEUpYxDJIOt6+tZ64ZzX4lGONlwtYO2Q0NQYT5bG8vk+jgqsPiVDnXCWZg==}
+    engines: {node: '>=18'}
+
+  '@thi.ng/transducers@9.6.42':
+    resolution: {integrity: sha512-k9s4Ex8su0ysx3cSv2rrcQzs2LEm51zN4eWSS9O1eZ8bBnxqVyxwJRQTjZfu3g5CSaS6NAuCWG++aZ3zVKW12Q==}
     engines: {node: '>=18'}
 
   '@thi.ng/vectors@8.6.38':
@@ -219,6 +283,12 @@ packages:
 
   '@tsconfig/svelte@5.0.8':
     resolution: {integrity: sha512-UkNnw1/oFEfecR8ypyHIQuWYdkPvHiwcQ78sh+ymIiYoF+uc5H1UBetbjyqT+vgGJ3qQN6nhucJviX6HesWtKQ==}
+
+  '@types/chai@5.2.3':
+    resolution: {integrity: sha512-Mw558oeA9fFbv65/y4mHtXDs9bPnFMZAL/jxdPFUpOHHIXX91mcgEHbS5Lahr+pwZFR8A7GQleRWeI6cGFC2UA==}
+
+  '@types/deep-eql@4.0.2':
+    resolution: {integrity: sha512-c9h9dVVMigMPc4bwTvC5dxqtqJZwQPePsWjPlpSOnojbor6pGqdk541lfA7AqFQr5pB1BRdq0juY9db81BwyFw==}
 
   '@types/estree@1.0.9':
     resolution: {integrity: sha512-GhdPgy1el4/ImP05X05Uw4cw2/M93BCUmnEvWZNStlCzEKME4Fkk+YpoA5OiHNQmoS7Cafb8Xa3Pya8m1Qrzeg==}
@@ -229,6 +299,35 @@ packages:
   '@types/trusted-types@2.0.7':
     resolution: {integrity: sha512-ScaPdn1dQczgbl0QFTeTOmVHFULt394XJgOQNoyVhZ6r2vLnMLJfBPd53SB52T/3G36VI1/g2MZaX0cwDuXsfw==}
 
+  '@vitest/expect@4.1.10':
+    resolution: {integrity: sha512-YsCn+qAk1GWjQOWFEsEcL2gNQ0zmVmQu3T03qP6UyjhtmdtwtbuI+DASn/7iQB3HGTXkdBwGddzxPlmiql5vlA==}
+
+  '@vitest/mocker@4.1.10':
+    resolution: {integrity: sha512-v0xaezt+DKEmKfaxg133ldzADrwLGd7Ze1MfQQTYfvs8OqZIwbxyxaYURivwV7sWy5fqn3rH5uOrSp07bp44Ow==}
+    peerDependencies:
+      msw: ^2.4.9
+      vite: ^6.0.0 || ^7.0.0 || ^8.0.0
+    peerDependenciesMeta:
+      msw:
+        optional: true
+      vite:
+        optional: true
+
+  '@vitest/pretty-format@4.1.10':
+    resolution: {integrity: sha512-W1HsjSH4MXQ9YfmmhLAoIYf1HRfekQCGngeIgcei6MP5QQGWUe0gkopdZQaVCFO+JDJMrAJGwa5pRpNpvy4P8Q==}
+
+  '@vitest/runner@4.1.10':
+    resolution: {integrity: sha512-IKI6kpIH+LmpROplyLwBBaCfMgOZOMsygVa6BARD6ahA04VRuJSa6OaVG7kRvSEMD870Vd91rSSw0eegtWyLGg==}
+
+  '@vitest/snapshot@4.1.10':
+    resolution: {integrity: sha512-xRkfOT1qpTAi/Ti4Y1LtfRc3kEuqxGw59eN2jN9pRWMtS/XDevekhcFSqvQqjUNGksfjMJu3Y+oJ+4Ypn2OaJw==}
+
+  '@vitest/spy@4.1.10':
+    resolution: {integrity: sha512-PLf/Ugvoq5wO/b4rwYCR1h2PSIdXz7wnkQFMiUpLdtM7l6pqVFcQIBEHyT1+l+cj7mNwAfZHzqXqDyjvOuwbDw==}
+
+  '@vitest/utils@4.1.10':
+    resolution: {integrity: sha512-fy9am/HWxbaGt/Sawrp90vt6Y6jQwf1RX77cz3uwoJwJVMli/e1IEwRPnMNJ7vKfPTwo0diXifkpPvwH9v7nGA==}
+
   acorn@8.18.0:
     resolution: {integrity: sha512-lGq+9yr1/GuAWaVYIHRjvvySG5/4VfKIvC8EWxStPdcDh/Ka7FG3twP6v4d5BkravUilhIAsG4Qj83t02LWUPQ==}
     engines: {node: '>=0.4.0'}
@@ -238,9 +337,17 @@ packages:
     resolution: {integrity: sha512-Z/ZeOgVl7bcSYZ/u/rh0fOpvEpq//LZmdbkXyc7syVzjPAhfOa9ebsdTSjEBDU4vs5nC98Kfduj1uFo0qyET3g==}
     engines: {node: '>= 0.4'}
 
+  assertion-error@2.0.1:
+    resolution: {integrity: sha512-Izi8RQcffqCeNVgFigKli1ssklIbpHnCYc6AknXGYoB6grJqyeby7jv12JUQgmTAnIDnbck1uxksT4dzN3PWBA==}
+    engines: {node: '>=12'}
+
   axobject-query@4.1.0:
     resolution: {integrity: sha512-qIj0G9wZbMGNLjLmg1PT6v2mE9AH2zlnADJD/2tC6E00hgmhUOfEB6greHPAfLRSufHqROIUTkw6E+M3lH0PTQ==}
     engines: {node: '>= 0.4'}
+
+  chai@6.2.2:
+    resolution: {integrity: sha512-NUPRluOfOiTKBKvWPtSD4PhFvWCqOi0BGStNWs57X9js7XGTprSmFoz5F0tWhR4WPjNeR9jXqdC7/UpSJTnlRg==}
+    engines: {node: '>=18'}
 
   chokidar@4.0.3:
     resolution: {integrity: sha512-Qgzu8kfBvo+cA4962jnP1KkS6Dop5NS6g7R5LFYJr4b8Ub94PPQXUksCw9PvXoeXPRRddRNC5C1JQUR2SMGtnA==}
@@ -249,6 +356,9 @@ packages:
   clsx@2.1.1:
     resolution: {integrity: sha512-eYm0QWBtUrBWZWG0d386OGAw16Z995PiOVo2B7bjWSbHedGl5e0ZWaq65kOGgUSNesEIDkB9ISbTg/JK9dhCZA==}
     engines: {node: '>=6'}
+
+  convert-source-map@2.0.0:
+    resolution: {integrity: sha512-Kvp459HrV2FEJ1CAsi1Ku+MY3kasH19TFykTz2xWmMeq6bk2NU3XXvfJ+Q61m0xktWwt+1HSYf3JZsTms3aRJg==}
 
   deepmerge@4.3.1:
     resolution: {integrity: sha512-3sUqbMEc77XqpdNO7FRyRog+eW3ph+GYCbj+rK+uYyRMuwsVy0rMiVtPn+QJlKFvWP/1PYpapqYn0Me2knFn+A==}
@@ -265,6 +375,9 @@ packages:
   devalue@5.9.0:
     resolution: {integrity: sha512-RWrqdArjvPbsATEhOPUo6Wndc/iWnkWKlhIrdlF3zMMYo/c3CVtoaVAyLtWxz5h8nSlkHzxnzV2uLydPXmtF+A==}
 
+  es-module-lexer@2.3.1:
+    resolution: {integrity: sha512-shc1dbU90Yl/xq1QrC7QRtfcwURZuVRfPhZbDoldJ1cn1gzDvBaBWlv0eFolj5+0znnPJz5TXLxsN77X/12KTA==}
+
   esm-env@1.2.2:
     resolution: {integrity: sha512-Epxrv+Nr/CaL4ZcFGPJIYLWFom+YeV1DqMLHJoEd9SYRxNbaFruBwfEX/kkHUJf55j2+TUbmDcmuilbP1TmXHA==}
 
@@ -275,6 +388,13 @@ packages:
     peerDependenciesMeta:
       '@typescript-eslint/types':
         optional: true
+
+  estree-walker@3.0.3:
+    resolution: {integrity: sha512-7RUKfXgSMMkzt6ZuXmqapOurLGPPfgj6l9uRZ7lRGolvk0y2yocc35LdcxKC5PQZdn2DMqioAQ2NoWcrTKmm6g==}
+
+  expect-type@1.4.0:
+    resolution: {integrity: sha512-KfYbmpRm0VbLjEvVa9yGwCi9GI34xvi7A/HXYWQO65CSD2u3MczUJSuwXKFIxlGsgBQizV9q5J9NHj4VG0n+pA==}
+    engines: {node: '>=12.0.0'}
 
   fdir@6.5.0:
     resolution: {integrity: sha512-tIbYtZbucOs0BRGqPJkshJUYdL+SDH7dVM8gjy+ERp3WAUjLEFJE+02kanyHtwjWOnwrKYBiwAmM0p4kLJAnXg==}
@@ -393,6 +513,9 @@ packages:
     resolution: {integrity: sha512-4a+OsYv9UktOJKE+l1A4OufDgdRF9PifWj+tJnHURo/P+WOxpG4GzUFL9qCalmWauao6ogiG+QvnCovwPoyAWA==}
     engines: {node: '>=12.20.0'}
 
+  pathe@2.0.3:
+    resolution: {integrity: sha512-WUjGcAqP1gQacoQe+OBJsFA7Ld4DyXuUIjZ5cc75cLHvJ7dtNsTugphxIADwspS+AraAUePCKrSVtPLFj/F88w==}
+
   picocolors@1.1.1:
     resolution: {integrity: sha512-xceH2snhtb5M9liqDsmEw56le376mTZkEX/jEb/RxNFyegNul7eNslCXP9FDj/Lcu0X8KEyMceP2ntpaHrDEVA==}
 
@@ -433,9 +556,18 @@ packages:
     resolution: {integrity: sha512-xal3CZX1Xlo/k4ApwCFrHVACi9fBqJ7V+mwhBsuf/1IOKbBy098Fex+Wa/5QMubw09pSZ/u8EY8PWgevJsXp1A==}
     engines: {node: '>=6'}
 
+  siginfo@2.0.0:
+    resolution: {integrity: sha512-ybx0WO1/8bSBLEWXZvEd7gMW3Sn3JFlW3TvX1nREbDLRNQNaeNN8WK0meBwPdAaOI7TtRRRJn/Es1zhrrCHu7g==}
+
   source-map-js@1.2.1:
     resolution: {integrity: sha512-UXWMKhLOwVKb728IUtQPXxfYU+usdybtUrK/8uGE8CQMvrhOpwvzDBwj0QhSL7MQc7vIsISBG8VQ8+IDQxpfQA==}
     engines: {node: '>=0.10.0'}
+
+  stackback@0.0.2:
+    resolution: {integrity: sha512-1XMJE5fQo1jGH6Y/7ebnwPOBEkIEnT4QF32d5R1+VXdXveM0IBMJt8zfaxX1P3QhVwrYe+576+jkANtSS2mBbw==}
+
+  std-env@4.2.0:
+    resolution: {integrity: sha512-oCUKSupKTHX53EyjDtuZQ64pjLJ6yYCtpmEw0goYxtjG9KpbRe8KAsl2tBUGU9DyMcJ0RwJ8GqJAFzMXcXW1Rw==}
 
   svelte-check@4.7.6:
     resolution: {integrity: sha512-t2scM//ZuVbSY/T2w6FSBw1v9s2NEmh/g+sy1lqtosW5ylBV5AF4wFb1Ts9Kf3MbfPDUDJDZ9L436YT0SPTdvw==}
@@ -449,9 +581,20 @@ packages:
     resolution: {integrity: sha512-VT8kSnlEg8069w7AiCcAk3Yf5xvMnrGTagVOmU/OpOLHaHnNqXhWZCH/4EVga/bT/HtWhvE6/fHrXLErx7OnJA==}
     engines: {node: '>=18'}
 
+  tinybench@2.9.0:
+    resolution: {integrity: sha512-0+DUvqWMValLmha6lr4kD8iAMK1HzV0/aKnCtWb9v9641TnP/MFb7Pc2bxoxQjTXAErryXVgUOfv2YqNllqGeg==}
+
+  tinyexec@1.3.0:
+    resolution: {integrity: sha512-QKAl9m8gWWGHV8jZcPeym6j+XULi6tOf1mT83WYJ4Lk2ytW/uwAWkrP0uFsdoYMdueVJ0qs26wZ+23xeB4ibNQ==}
+    engines: {node: '>=18'}
+
   tinyglobby@0.2.17:
     resolution: {integrity: sha512-wXR/dYpcqKmfWpEdZjiKJOwCNFndD0DMnrW/cYjVGttEkBfVgcLFHoNrlj47mjOVic9yyNu65alsgF4NQyTa2g==}
     engines: {node: '>=12.0.0'}
+
+  tinyrainbow@3.1.1:
+    resolution: {integrity: sha512-yau8yJdTt989Mm0Bd/236QnzEiPf2xLLTqUZRUJOo/3CB078LSwzei343DgtJVmfJKJE3TMINY1u42SQsP6mXw==}
+    engines: {node: '>=14.0.0'}
 
   typescript@6.0.3:
     resolution: {integrity: sha512-y2TvuxSZPDyQakkFRPZHKFm+KKVqIisdg9/CZwm9ftvKXLP8NRWj38/ODjNbr43SsoXqNuAisEf1GdCxqWcdBw==}
@@ -511,6 +654,52 @@ packages:
     peerDependenciesMeta:
       vite:
         optional: true
+
+  vitest@4.1.10:
+    resolution: {integrity: sha512-R9jUTe5S4Qb0HCd4TNqpC7oGcrMssMRGXLW80ubjWsW9VH5GF8y1Y0SFLY9AbqSk6nt0PnOx4H4WNJYZ13GUPw==}
+    engines: {node: ^20.0.0 || ^22.0.0 || >=24.0.0}
+    hasBin: true
+    peerDependencies:
+      '@edge-runtime/vm': '*'
+      '@opentelemetry/api': ^1.9.0
+      '@types/node': ^20.0.0 || ^22.0.0 || >=24.0.0
+      '@vitest/browser-playwright': 4.1.10
+      '@vitest/browser-preview': 4.1.10
+      '@vitest/browser-webdriverio': 4.1.10
+      '@vitest/coverage-istanbul': 4.1.10
+      '@vitest/coverage-v8': 4.1.10
+      '@vitest/ui': 4.1.10
+      happy-dom: '*'
+      jsdom: '*'
+      vite: ^6.0.0 || ^7.0.0 || ^8.0.0
+    peerDependenciesMeta:
+      '@edge-runtime/vm':
+        optional: true
+      '@opentelemetry/api':
+        optional: true
+      '@types/node':
+        optional: true
+      '@vitest/browser-playwright':
+        optional: true
+      '@vitest/browser-preview':
+        optional: true
+      '@vitest/browser-webdriverio':
+        optional: true
+      '@vitest/coverage-istanbul':
+        optional: true
+      '@vitest/coverage-v8':
+        optional: true
+      '@vitest/ui':
+        optional: true
+      happy-dom:
+        optional: true
+      jsdom:
+        optional: true
+
+  why-is-node-running@2.3.0:
+    resolution: {integrity: sha512-hUrmaWBdVDcxvYqnyh09zunKzROWjbZTiNy8dBEjkS7ehEDQibXJ7XvlmtbwuTclUiIyN+CyXQD4Vmko8fNm8w==}
+    engines: {node: '>=8'}
+    hasBin: true
 
   zimmerframe@1.1.4:
     resolution: {integrity: sha512-B58NGBEoc8Y9MWWCQGl/gq9xBCe4IiKM0a2x7GZdQKOW5Exr8S1W24J6OgM1njK8xCRGvAJIL/MxXHf6SkmQKQ==}
@@ -582,6 +771,8 @@ snapshots:
 
   '@rolldown/pluginutils@1.0.1': {}
 
+  '@standard-schema/spec@1.1.0': {}
+
   '@sveltejs/acorn-typescript@1.0.13(acorn@8.18.0)':
     dependencies:
       acorn: 8.18.0
@@ -599,15 +790,65 @@ snapshots:
 
   '@thi.ng/api@8.12.27': {}
 
+  '@thi.ng/arrays@2.14.25':
+    dependencies:
+      '@thi.ng/api': 8.12.27
+      '@thi.ng/checks': 3.11.0
+      '@thi.ng/compare': 2.5.15
+      '@thi.ng/equiv': 2.1.116
+      '@thi.ng/errors': 2.6.16
+      '@thi.ng/random': 4.1.53
+
+  '@thi.ng/associative@7.1.45':
+    dependencies:
+      '@thi.ng/api': 8.12.27
+      '@thi.ng/arrays': 2.14.25
+      '@thi.ng/binary': 3.6.16
+      '@thi.ng/checks': 3.11.0
+      '@thi.ng/dcons': 3.2.201
+      '@thi.ng/equiv': 2.1.116
+      '@thi.ng/object-utils': 1.3.20
+      '@thi.ng/transducers': 9.6.42
+
+  '@thi.ng/atom@5.3.69':
+    dependencies:
+      '@thi.ng/api': 8.12.27
+      '@thi.ng/equiv': 2.1.116
+      '@thi.ng/errors': 2.6.16
+      '@thi.ng/paths': 5.2.47
+
   '@thi.ng/binary@3.6.16':
     dependencies:
       '@thi.ng/api': 8.12.27
 
   '@thi.ng/checks@3.11.0': {}
 
+  '@thi.ng/compare@2.5.15':
+    dependencies:
+      '@thi.ng/api': 8.12.27
+
+  '@thi.ng/compose@3.0.64':
+    dependencies:
+      '@thi.ng/api': 8.12.27
+      '@thi.ng/errors': 2.6.16
+
+  '@thi.ng/dcons@3.2.201':
+    dependencies:
+      '@thi.ng/api': 8.12.27
+      '@thi.ng/checks': 3.11.0
+      '@thi.ng/compare': 2.5.15
+      '@thi.ng/equiv': 2.1.116
+      '@thi.ng/errors': 2.6.16
+      '@thi.ng/random': 4.1.53
+      '@thi.ng/transducers': 9.6.42
+
+  '@thi.ng/equiv@2.1.116': {}
+
   '@thi.ng/errors@2.6.16': {}
 
   '@thi.ng/hex@2.4.19': {}
+
+  '@thi.ng/logger@3.3.10': {}
 
   '@thi.ng/math@5.15.16':
     dependencies:
@@ -624,10 +865,32 @@ snapshots:
     dependencies:
       '@thi.ng/api': 8.12.27
 
+  '@thi.ng/object-utils@1.3.20':
+    dependencies:
+      '@thi.ng/api': 8.12.27
+      '@thi.ng/checks': 3.11.0
+
+  '@thi.ng/paths@5.2.47':
+    dependencies:
+      '@thi.ng/api': 8.12.27
+      '@thi.ng/checks': 3.11.0
+      '@thi.ng/errors': 2.6.16
+
   '@thi.ng/random@4.1.53':
     dependencies:
       '@thi.ng/api': 8.12.27
       '@thi.ng/errors': 2.6.16
+
+  '@thi.ng/rstream@9.5.12':
+    dependencies:
+      '@thi.ng/api': 8.12.27
+      '@thi.ng/arrays': 2.14.25
+      '@thi.ng/associative': 7.1.45
+      '@thi.ng/atom': 5.3.69
+      '@thi.ng/checks': 3.11.0
+      '@thi.ng/errors': 2.6.16
+      '@thi.ng/logger': 3.3.10
+      '@thi.ng/transducers': 9.6.42
 
   '@thi.ng/strings@3.12.9':
     dependencies:
@@ -635,6 +898,20 @@ snapshots:
       '@thi.ng/errors': 2.6.16
       '@thi.ng/hex': 2.4.19
       '@thi.ng/memoize': 4.0.51
+
+  '@thi.ng/timestamp@1.1.46': {}
+
+  '@thi.ng/transducers@9.6.42':
+    dependencies:
+      '@thi.ng/api': 8.12.27
+      '@thi.ng/arrays': 2.14.25
+      '@thi.ng/checks': 3.11.0
+      '@thi.ng/compare': 2.5.15
+      '@thi.ng/compose': 3.0.64
+      '@thi.ng/errors': 2.6.16
+      '@thi.ng/math': 5.15.16
+      '@thi.ng/random': 4.1.53
+      '@thi.ng/timestamp': 1.1.46
 
   '@thi.ng/vectors@8.6.38':
     dependencies:
@@ -649,6 +926,13 @@ snapshots:
 
   '@tsconfig/svelte@5.0.8': {}
 
+  '@types/chai@5.2.3':
+    dependencies:
+      '@types/deep-eql': 4.0.2
+      assertion-error: 2.0.1
+
+  '@types/deep-eql@4.0.2': {}
+
   '@types/estree@1.0.9': {}
 
   '@types/node@24.13.3':
@@ -657,17 +941,64 @@ snapshots:
 
   '@types/trusted-types@2.0.7': {}
 
+  '@vitest/expect@4.1.10':
+    dependencies:
+      '@standard-schema/spec': 1.1.0
+      '@types/chai': 5.2.3
+      '@vitest/spy': 4.1.10
+      '@vitest/utils': 4.1.10
+      chai: 6.2.2
+      tinyrainbow: 3.1.1
+
+  '@vitest/mocker@4.1.10(vite@8.2.1(@types/node@24.13.3))':
+    dependencies:
+      '@vitest/spy': 4.1.10
+      estree-walker: 3.0.3
+      magic-string: 0.30.21
+    optionalDependencies:
+      vite: 8.2.1(@types/node@24.13.3)
+
+  '@vitest/pretty-format@4.1.10':
+    dependencies:
+      tinyrainbow: 3.1.1
+
+  '@vitest/runner@4.1.10':
+    dependencies:
+      '@vitest/utils': 4.1.10
+      pathe: 2.0.3
+
+  '@vitest/snapshot@4.1.10':
+    dependencies:
+      '@vitest/pretty-format': 4.1.10
+      '@vitest/utils': 4.1.10
+      magic-string: 0.30.21
+      pathe: 2.0.3
+
+  '@vitest/spy@4.1.10': {}
+
+  '@vitest/utils@4.1.10':
+    dependencies:
+      '@vitest/pretty-format': 4.1.10
+      convert-source-map: 2.0.0
+      tinyrainbow: 3.1.1
+
   acorn@8.18.0: {}
 
   aria-query@5.3.1: {}
 
+  assertion-error@2.0.1: {}
+
   axobject-query@4.1.0: {}
+
+  chai@6.2.2: {}
 
   chokidar@4.0.3:
     dependencies:
       readdirp: 4.1.2
 
   clsx@2.1.1: {}
+
+  convert-source-map@2.0.0: {}
 
   deepmerge@4.3.1: {}
 
@@ -677,11 +1008,19 @@ snapshots:
 
   devalue@5.9.0: {}
 
+  es-module-lexer@2.3.1: {}
+
   esm-env@1.2.2: {}
 
   esrap@2.3.3:
     dependencies:
       '@jridgewell/sourcemap-codec': 1.5.5
+
+  estree-walker@3.0.3:
+    dependencies:
+      '@types/estree': 1.0.9
+
+  expect-type@1.4.0: {}
 
   fdir@6.5.0(picomatch@4.0.5):
     optionalDependencies:
@@ -761,6 +1100,8 @@ snapshots:
 
   obug@2.1.4: {}
 
+  pathe@2.0.3: {}
+
   picocolors@1.1.1: {}
 
   picomatch@4.0.5: {}
@@ -806,7 +1147,13 @@ snapshots:
     dependencies:
       mri: 1.2.0
 
+  siginfo@2.0.0: {}
+
   source-map-js@1.2.1: {}
+
+  stackback@0.0.2: {}
+
+  std-env@4.2.0: {}
 
   svelte-check@4.7.6(picomatch@4.0.5)(svelte@5.56.9)(typescript@6.0.3):
     dependencies:
@@ -842,10 +1189,16 @@ snapshots:
     transitivePeerDependencies:
       - '@typescript-eslint/types'
 
+  tinybench@2.9.0: {}
+
+  tinyexec@1.3.0: {}
+
   tinyglobby@0.2.17:
     dependencies:
       fdir: 6.5.0(picomatch@4.0.5)
       picomatch: 4.0.5
+
+  tinyrainbow@3.1.1: {}
 
   typescript@6.0.3: {}
 
@@ -865,5 +1218,37 @@ snapshots:
   vitefu@1.1.3(vite@8.2.1(@types/node@24.13.3)):
     optionalDependencies:
       vite: 8.2.1(@types/node@24.13.3)
+
+  vitest@4.1.10(@types/node@24.13.3)(vite@8.2.1(@types/node@24.13.3)):
+    dependencies:
+      '@vitest/expect': 4.1.10
+      '@vitest/mocker': 4.1.10(vite@8.2.1(@types/node@24.13.3))
+      '@vitest/pretty-format': 4.1.10
+      '@vitest/runner': 4.1.10
+      '@vitest/snapshot': 4.1.10
+      '@vitest/spy': 4.1.10
+      '@vitest/utils': 4.1.10
+      es-module-lexer: 2.3.1
+      expect-type: 1.4.0
+      magic-string: 0.30.21
+      obug: 2.1.4
+      pathe: 2.0.3
+      picomatch: 4.0.5
+      std-env: 4.2.0
+      tinybench: 2.9.0
+      tinyexec: 1.3.0
+      tinyglobby: 0.2.17
+      tinyrainbow: 3.1.1
+      vite: 8.2.1(@types/node@24.13.3)
+      why-is-node-running: 2.3.0
+    optionalDependencies:
+      '@types/node': 24.13.3
+    transitivePeerDependencies:
+      - msw
+
+  why-is-node-running@2.3.0:
+    dependencies:
+      siginfo: 2.0.0
+      stackback: 0.0.2
 
   zimmerframe@1.1.4: {}
