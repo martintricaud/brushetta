@@ -64,6 +64,32 @@ const expectSurvivesResubscribe = <T>(
   expect(second.values).toEqual([expected(2), expected(3)])
 }
 
+/**
+ * Asserts the same `closeOut: "never"` guarantee on a stream that caches
+ * nothing, which is how the two wheel streams are built. The witness differs
+ * because there is no cached value to redeliver: a new subscriber must receive
+ * nothing until the next event is fired, and must receive that event, which
+ * proves both that the stream stayed live and that it replays no earlier delta.
+ */
+const expectUncachedSurvivesResubscribe = <T>(
+  src: ISubscribable<T>,
+  fire: (step: number) => void,
+  expected: (step: number) => T,
+) => {
+  const first = collect(src)
+  fire(1)
+  expect(first.values).toEqual([expected(1)])
+
+  first.unsubscribe()
+  fire(2)
+  expect(first.values).toEqual([expected(1)])
+
+  const second = collect(src)
+  expect(second.values).toEqual([])
+  fire(3)
+  expect(second.values).toEqual([expected(3)])
+}
+
 describe('createInputStreams', () => {
   it('maps each pointermove to the position within the target', () => {
     const target = new EventTarget()
@@ -160,18 +186,18 @@ describe('createInputStreams', () => {
     )
   })
 
-  it('keeps the wheel stream live across a full unsubscribe and resubscribe', () => {
+  it('keeps the wheel stream live across a resubscribe without replaying a delta', () => {
     const target = new EventTarget()
-    expectSurvivesResubscribe(
+    expectUncachedSurvivesResubscribe(
       createInputStreams(target).wheel,
       (step) => dispatch(target, 'wheel', { deltaY: step, metaKey: false }),
       (step) => step,
     )
   })
 
-  it('keeps the cmd+wheel stream live across a full unsubscribe and resubscribe', () => {
+  it('keeps the cmd+wheel stream live across a resubscribe without replaying a delta', () => {
     const target = new EventTarget()
-    expectSurvivesResubscribe(
+    expectUncachedSurvivesResubscribe(
       createInputStreams(target).cmdWheel,
       (step) => dispatch(target, 'wheel', { deltaY: step, metaKey: true }),
       (step) => step,

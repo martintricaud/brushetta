@@ -1,5 +1,6 @@
 import { reactive, stream } from '@thi.ng/rstream'
 import { afterEach, describe, expect, it } from 'vitest'
+import { createInputStreams } from '../streams/input'
 import { selectedTool, wireWhileSelected } from './selection'
 import { SORTILEGE_DEFAULTS, createSortilegeParams } from './sortilege/params'
 import type { InputStreams, PointerPosition } from './types'
@@ -7,19 +8,31 @@ import { SCALE_BOUNDS, SPEED_BOUNDS, applyWiring, defaultSortilegeWiring } from 
 
 const KEEP_OPEN = { closeOut: 'never' } as const
 
+/** Wheel deltas are not cached; see `WHEEL_DELTA_OPTS` in `streams/input.ts`. */
+const WHEEL_DELTA_OPTS = { closeOut: 'never', cache: false } as const
+
 /**
  * Input streams the test pushes into directly, standing in for the streams
  * `createInputStreams` builds from DOM events: `position`, `wheel` and
- * `cmdWheel` carry no value until one is pushed, and `held` starts false, which
- * is how the real bundle behaves.
+ * `cmdWheel` carry no value until one is pushed, `held` starts false, and the
+ * two wheel streams cache nothing, which is how the real bundle behaves.
  */
 const syntheticInputs = () => {
   const position = stream<PointerPosition>(KEEP_OPEN)
   const held = reactive(false, KEEP_OPEN)
-  const wheel = stream<number>(KEEP_OPEN)
-  const cmdWheel = stream<number>(KEEP_OPEN)
+  const wheel = stream<number>(WHEEL_DELTA_OPTS)
+  const cmdWheel = stream<number>(WHEEL_DELTA_OPTS)
   const inputs: InputStreams = { position, held, wheel, cmdWheel }
   return { inputs, position, held, wheel, cmdWheel }
+}
+
+/**
+ * Dispatches a synthetic wheel event on `target`, carrying the fields the wheel
+ * streams read. Node's `EventTarget` accepts a plain `Event` with extra fields
+ * assigned, so the real input streams run here without a DOM.
+ */
+const dispatchWheel = (target: EventTarget, deltaY: number, metaKey: boolean) => {
+  target.dispatchEvent(Object.assign(new Event('wheel', { cancelable: true }), { deltaY, metaKey }))
 }
 
 /** A `deltaY` large enough that a handful of events reach either clamp. */
@@ -119,6 +132,28 @@ describe('applyWiring', () => {
     const disposeAgain = applyWiring(inputs, params, defaultSortilegeWiring)
     position.next({ x: 3, y: 3 })
     expect(params.position.deref()).toEqual({ x: 3, y: 3 })
+
+    disposeAgain()
+  })
+
+  it('leaves speed and scale untouched when re-applied with no wheel event in between', () => {
+    const target = new EventTarget()
+    const inputs = createInputStreams(target)
+    const params = createSortilegeParams()
+
+    const dispose = applyWiring(inputs, params, defaultSortilegeWiring)
+    dispatchWheel(target, -100, false)
+    dispatchWheel(target, -100, true)
+    const speedAfterWheel = params.speed.deref()
+    const scaleAfterCmdWheel = params.scale.deref()
+    expect(speedAfterWheel).toBeGreaterThan(SORTILEGE_DEFAULTS.speed)
+    expect(scaleAfterCmdWheel).toBeGreaterThan(SORTILEGE_DEFAULTS.scale)
+
+    dispose()
+    const disposeAgain = applyWiring(inputs, params, defaultSortilegeWiring)
+
+    expect(params.speed.deref()).toBe(speedAfterWheel)
+    expect(params.scale.deref()).toBe(scaleAfterCmdWheel)
 
     disposeAgain()
   })

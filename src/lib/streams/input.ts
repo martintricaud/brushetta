@@ -40,6 +40,17 @@ export interface InputStreams {
 const KEEP_OPEN = { closeOut: 'never' } as const
 
 /**
+ * Options for the two wheel-delta streams. A wheel delta is an increment, valid
+ * only at the moment it is fired: rstream caches the last value by default and
+ * pushes it to every new subscriber, so a re-applied wiring would receive the
+ * previous delta and apply it a second time as a fresh multiplicative step,
+ * moving speed or scale with no wheel event. `cache: false` drops the cache, so
+ * these streams deliver only deltas fired while a subscriber is attached, and
+ * `deref()` on them returns undefined.
+ */
+const WHEEL_DELTA_OPTS = { closeOut: 'never', cache: false } as const
+
+/**
  * Creates the raw input streams for `target`, attaching one DOM listener per
  * event kind. `position` reports coordinates relative to `target`, so the caller
  * passes the element those coordinates must belong to, normally the canvas.
@@ -85,7 +96,7 @@ export const createInputStreams = (target: InputTarget): InputStreams => {
     wheelEvents.transform(
       filter((e: WheelEvent) => e.metaKey === withMetaKey),
       map((e: WheelEvent) => e.deltaY),
-      KEEP_OPEN,
+      WHEEL_DELTA_OPTS,
     )
 
   return {
