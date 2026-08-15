@@ -20,6 +20,8 @@
     "vite": "^8.2.0"
   },
   "dependencies": {
+    "@thi.ng/matrices": "^3.0.53",
+    "@thi.ng/vectors": "^8.6.38",
     "remeda": "^2.39.0",
     "runed": "^0.37.1"
   }
