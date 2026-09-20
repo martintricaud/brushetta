@@ -83,6 +83,14 @@
     context this box resolves against, so `inset: 0` covers the canvas and
     nothing else.
 
+    `width` and `height` are set explicitly because `inset: 0` does not stretch
+    this box on its own. An `svg` is a replaced element, and an absolutely
+    positioned replaced element whose width and height are `auto` takes its
+    intrinsic size and ignores the `right` and `bottom` offsets, which for an
+    `svg` with no `width`/`height` attributes is 300 by 150 pixels. Without these
+    two rules the overlay covers only a 300 by 150 corner of the canvas and cuts
+    the outline off at that boundary.
+
     `pointer-events: none` keeps the overlay out of the way of the input
     streams: the canvas beneath must receive every pointer event, because the
     tool is driven from them.
@@ -90,6 +98,8 @@
   svg {
     position: absolute;
     inset: 0;
+    width: 100%;
+    height: 100%;
     pointer-events: none;
   }
 </style>

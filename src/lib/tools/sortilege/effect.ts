@@ -9,8 +9,15 @@ import type { Mask } from './mask'
 import { sortilegeParams } from './params'
 import type { SortilegeValues } from './params'
 
-/** One emission of the join: every parameter, plus the frame that carried it. */
-interface FrameState extends SortilegeValues {
+/**
+ * One emission of the join: every parameter the sort reads, plus the frame that
+ * carried it. `hovering` is left out because the join below does not carry it.
+ * That parameter drives the mask outline and nothing else, so joining it here
+ * would re-emit the tuple on every pointer entry and exit for no gain; leaving
+ * it in this type without joining it would declare a `boolean` field that reads
+ * as `undefined`.
+ */
+interface FrameState extends Omit<SortilegeValues, 'hovering'> {
   readonly frame: number
 }
 
