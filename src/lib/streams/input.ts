@@ -25,6 +25,8 @@ export interface InputStreams {
   readonly position: ISubscribable<PointerPosition>
   /** True while a pointer is held down on the target, false after it is released or cancelled. */
   readonly held: ISubscribable<boolean>
+  /** True while the pointer is over the target, false once it leaves. */
+  readonly hovering: ISubscribable<boolean>
   /** The `deltaY` of wheel events fired without the meta key. */
   readonly wheel: ISubscribable<number>
   /** The `deltaY` of wheel events fired with the meta key held. */
@@ -90,6 +92,20 @@ export const createInputStreams = (target: InputTarget): InputStreams => {
   fromDOMEvent(target, 'pointerup', false, KEEP_OPEN).subscribe(release(), KEEP_OPEN)
   fromDOMEvent(target, 'pointercancel', false, KEEP_OPEN).subscribe(release(), KEEP_OPEN)
 
+  // `hovering` reports presence over the target, which no other stream does:
+  // `position` only moves on `pointermove`, so a consumer that draws at the
+  // cursor would otherwise draw at the top-left corner from page load until the
+  // first move.
+  const hovering: Stream<boolean> = reactive(false, KEEP_OPEN)
+  fromDOMEvent(target, 'pointerenter', false, KEEP_OPEN).subscribe(
+    { next: () => hovering.next(true) },
+    KEEP_OPEN,
+  )
+  fromDOMEvent(target, 'pointerleave', false, KEEP_OPEN).subscribe(
+    { next: () => hovering.next(false) },
+    KEEP_OPEN,
+  )
+
   const wheelEvents = fromDOMEvent(target, 'wheel', { passive: false }, KEEP_OPEN)
   wheelEvents.subscribe({ next: (e: WheelEvent) => e.preventDefault() }, KEEP_OPEN)
   const wheelDelta = (withMetaKey: boolean) =>
@@ -102,6 +118,7 @@ export const createInputStreams = (target: InputTarget): InputStreams => {
   return {
     position,
     held,
+    hovering,
     wheel: wheelDelta(false),
     cmdWheel: wheelDelta(true),
   }

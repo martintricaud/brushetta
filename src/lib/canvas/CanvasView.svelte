@@ -1,4 +1,6 @@
 <script lang="ts">
+  import MaskOverlay from './MaskOverlay.svelte'
+
   interface Props {
     /**
      * The canvas element, bound out to the app once it is mounted. Everything
@@ -15,5 +17,28 @@
   The canvas carries no CSS: its intrinsic size is its bitmap size, so a pointer
   event's offsetX/offsetY are bitmap pixel coordinates, which is what the mask
   and the pixel buffer index with.
+
+  The container exists for the overlay, which is drawn over the canvas rather
+  than onto it; see `MaskOverlay.svelte` for why.
 -->
-<canvas bind:this={element}></canvas>
+<div>
+  <canvas bind:this={element}></canvas>
+  <MaskOverlay />
+</div>
+
+<style>
+  /*
+    The mask outline must sit exactly over the canvas while the canvas keeps its
+    own sizing untouched: `offsetX`/`offsetY` are canvas pixel coordinates only
+    while one canvas pixel is one CSS pixel, so no rule may give the canvas a
+    width, a height or a transform. Default document flow cannot put one element
+    over another, so this container carries the two rules the stacking needs and
+    the canvas carries none: `position: relative` makes it the box the overlay
+    resolves `inset: 0` against, and `width: max-content` makes that box the
+    canvas' own width rather than the width of the page.
+  */
+  div {
+    position: relative;
+    width: max-content;
+  }
+</style>

@@ -26,6 +26,12 @@ export interface SortilegeValues {
   readonly comparator: ComparatorId
   /** True while the tool sorts; the default wiring drives it from the held pointer. */
   readonly engaged: boolean
+  /**
+   * True while the pointer is over the canvas. It drives the mask outline only
+   * and has no effect on sorting: every other parameter here changes what the
+   * tool does to the image, this one changes only what is drawn over it.
+   */
+  readonly hovering: boolean
 }
 
 /** The same parameters as streams, one per value, which is what a wiring writes into. */
@@ -42,6 +48,7 @@ export const SORTILEGE_DEFAULTS: SortilegeValues = {
   shape: 'circle',
   comparator: 'brightness',
   engaged: false,
+  hovering: false,
 }
 
 /** Builds one independent parameter bundle, seeded with the defaults. */
@@ -53,6 +60,7 @@ export const createSortilegeParams = (): SortilegeParams => ({
   shape: reactive(SORTILEGE_DEFAULTS.shape, KEEP_OPEN),
   comparator: reactive(SORTILEGE_DEFAULTS.comparator, KEEP_OPEN),
   engaged: reactive(SORTILEGE_DEFAULTS.engaged, KEEP_OPEN),
+  hovering: reactive(SORTILEGE_DEFAULTS.hovering, KEEP_OPEN),
 })
 
 /**

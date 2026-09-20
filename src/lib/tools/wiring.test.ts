@@ -14,16 +14,18 @@ const WHEEL_DELTA_OPTS = { closeOut: 'never', cache: false } as const
 /**
  * Input streams the test pushes into directly, standing in for the streams
  * `createInputStreams` builds from DOM events: `position`, `wheel` and
- * `cmdWheel` carry no value until one is pushed, `held` starts false, and the
- * two wheel streams cache nothing, which is how the real bundle behaves.
+ * `cmdWheel` carry no value until one is pushed, `held` and `hovering` start
+ * false, and the two wheel streams cache nothing, which is how the real bundle
+ * behaves.
  */
 const syntheticInputs = () => {
   const position = stream<PointerPosition>(KEEP_OPEN)
   const held = reactive(false, KEEP_OPEN)
+  const hovering = reactive(false, KEEP_OPEN)
   const wheel = stream<number>(WHEEL_DELTA_OPTS)
   const cmdWheel = stream<number>(WHEEL_DELTA_OPTS)
-  const inputs: InputStreams = { position, held, wheel, cmdWheel }
-  return { inputs, position, held, wheel, cmdWheel }
+  const inputs: InputStreams = { position, held, hovering, wheel, cmdWheel }
+  return { inputs, position, held, hovering, wheel, cmdWheel }
 }
 
 /**
@@ -40,7 +42,7 @@ const BIG_WHEEL_STEP = 1000
 
 describe('defaultSortilegeWiring', () => {
   it('routes every input to its own parameter', () => {
-    const { inputs, position, held, wheel, cmdWheel } = syntheticInputs()
+    const { inputs, position, held, hovering, wheel, cmdWheel } = syntheticInputs()
     const params = createSortilegeParams()
     applyWiring(inputs, params, defaultSortilegeWiring)
 
@@ -51,6 +53,12 @@ describe('defaultSortilegeWiring', () => {
     expect(params.engaged.deref()).toBe(true)
     held.next(false)
     expect(params.engaged.deref()).toBe(false)
+
+    hovering.next(true)
+    expect(params.hovering.deref()).toBe(true)
+    expect(params.engaged.deref()).toBe(false)
+    hovering.next(false)
+    expect(params.hovering.deref()).toBe(false)
 
     wheel.next(-100)
     expect(params.speed.deref()).toBeGreaterThan(SORTILEGE_DEFAULTS.speed)

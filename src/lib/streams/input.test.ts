@@ -118,6 +118,19 @@ describe('createInputStreams', () => {
     expect(held.values).toEqual([false, true, false, true, false])
   })
 
+  it('hovers between pointerenter and pointerleave', () => {
+    const target = new EventTarget()
+    const hovering = collect(createInputStreams(target).hovering)
+
+    expect(hovering.values).toEqual([false])
+
+    dispatch(target, 'pointerenter', {})
+    dispatch(target, 'pointerleave', {})
+    dispatch(target, 'pointerenter', {})
+
+    expect(hovering.values).toEqual([false, true, false, true])
+  })
+
   it('captures the pointer on pointerdown and releases it on pointerup', () => {
     const target = targetWithCaptureSpies()
     const held = collect(createInputStreams(target).held)
@@ -182,6 +195,15 @@ describe('createInputStreams', () => {
     expectSurvivesResubscribe(
       createInputStreams(target).held,
       (step) => dispatch(target, step % 2 === 1 ? 'pointerdown' : 'pointerup', {}),
+      (step) => step % 2 === 1,
+    )
+  })
+
+  it('keeps the hovering stream live across a full unsubscribe and resubscribe', () => {
+    const target = new EventTarget()
+    expectSurvivesResubscribe(
+      createInputStreams(target).hovering,
+      (step) => dispatch(target, step % 2 === 1 ? 'pointerenter' : 'pointerleave', {}),
       (step) => step % 2 === 1,
     )
   })

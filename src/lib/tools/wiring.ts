@@ -53,13 +53,16 @@ export const applyWiring = <P>(
 
 /**
  * The wiring sortilege starts with: the cursor drives the mask position, the
- * held pointer drives engagement, the wheel scales the sorting speed and
- * meta+wheel scales the mask.
+ * held pointer drives engagement, the pointer's presence over the canvas drives
+ * the mask outline, the wheel scales the sorting speed and meta+wheel scales the
+ * mask.
  */
 export const defaultSortilegeWiring: Wiring<SortilegeParams> = [
   (inputs, params) =>
     inputs.position.subscribe({ next: (position) => params.position.next(position) }),
   (inputs, params) => inputs.held.subscribe({ next: (held) => params.engaged.next(held) }),
+  (inputs, params) =>
+    inputs.hovering.subscribe({ next: (hovering) => params.hovering.next(hovering) }),
   (inputs, params) =>
     inputs.wheel.subscribe({
       next: (deltaY) =>
