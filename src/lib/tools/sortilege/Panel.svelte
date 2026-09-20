@@ -18,7 +18,14 @@
     merge: 'Merge',
   }
   const SHAPES: Record<MaskShape, string> = { circle: 'Circle', square: 'Square' }
-  const COMPARATORS: Record<ComparatorId, string> = { brightness: 'Brightness' }
+  const COMPARATORS: Record<ComparatorId, string> = {
+    brightness: 'Brightness',
+    hue: 'Hue',
+    saturation: 'Saturation',
+    red: 'Red',
+    green: 'Green',
+    blue: 'Blue',
+  }
 
   /**
    * The parameters the panel displays, read through the store adapter: the

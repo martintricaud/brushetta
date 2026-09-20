@@ -13,7 +13,7 @@ export type SortMethod = 'bubble' | 'insertion' | 'merge'
 export type MaskShape = 'circle' | 'square'
 
 /** Identifies the function that ranks two pixels against each other. */
-export type ComparatorId = 'brightness'
+export type ComparatorId = 'brightness' | 'hue' | 'saturation' | 'red' | 'green' | 'blue'
 
 /**
  * A live connection: what applying one connection spec returns, narrowed to the
