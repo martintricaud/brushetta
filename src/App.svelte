@@ -39,13 +39,10 @@
 </script>
 
 <main>
+  <!-- The top bar, holding the file picker, the tool buttons and the selected tool's options. -->
   <header>
     <ImagePicker {canvas} />
+    <Toolbar />
   </header>
   <CanvasView bind:element={canvas} />
 </main>
-
-<!-- The bottom bar region, holding the tool buttons and their popover panels. -->
-<footer>
-  <Toolbar />
-</footer>

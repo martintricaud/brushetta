@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Component } from 'svelte'
+  import { toStore } from '../streams/adapter'
   import { selectedTool } from '../tools/selection'
   import SortilegePanel from '../tools/sortilege/Panel.svelte'
   import type { ToolId } from '../tools/types'
@@ -10,10 +11,8 @@
     readonly id: ToolId
     /** The text on the button. */
     readonly label: string
-    /** The id of this tool's popover, which the button aims its `popovertarget` at. */
-    readonly panelId: string
-    /** The tool's configuration panel, which renders the popover element itself. */
-    readonly Panel: Component<{ id: string }>
+    /** The tool's options, which the toolbar renders while this tool is selected. */
+    readonly Panel: Component
   }
 
   /**
@@ -22,21 +21,31 @@
    * the markup below.
    */
   const TOOLS: readonly ToolEntry[] = [
-    { id: 'sortilege', label: 'Sortilege', panelId: 'sortilege-panel', Panel: SortilegePanel },
+    { id: 'sortilege', label: 'Sortilege', Panel: SortilegePanel },
   ]
+
+  /**
+   * The entry whose panel the toolbar shows, which is the one the tool selection
+   * currently names. The selection is a stream, read here through the store
+   * adapter, so selecting a tool elsewhere swaps the panel shown here.
+   */
+  const selected = toStore(selectedTool)
+  const active = $derived(TOOLS.find((tool) => tool.id === $selected))
 </script>
 
 <!--
   The toolbar is a block element in normal document flow, which is why it spans
-  the width of the page without any CSS. Each button both selects its tool and
-  toggles that tool's popover: `popovertarget` is what the browser acts on, and
-  the click handler is what the tool state hears.
+  the width of the page without any CSS. Each button selects its tool, and the
+  selected tool's options follow the buttons, so the buttons and the options the
+  user is working with occupy the same bar.
 -->
 <div>
   {#each TOOLS as tool (tool.id)}
-    <button type="button" popovertarget={tool.panelId} onclick={() => selectedTool.next(tool.id)}>
+    <button type="button" onclick={() => selectedTool.next(tool.id)}>
       {tool.label}
     </button>
-    <tool.Panel id={tool.panelId} />
   {/each}
+  {#if active !== undefined}
+    <active.Panel />
+  {/if}
 </div>
