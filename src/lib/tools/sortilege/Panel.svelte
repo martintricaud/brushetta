@@ -62,54 +62,54 @@
 <!--
   The tool's options, which the toolbar renders inside the top bar while this
   tool is selected. Each control sits in a bare `<label>`, an inline box in
-  normal document flow, so the controls line up side by side and wrap when the
-  bar runs out of width, with no CSS.
+  normal document flow, and the panel adds no wrapper of its own, because a
+  wrapper would be a block box and would put the options on a line of their own
+  instead of in the bar. The controls therefore line up beside the tool buttons
+  and wrap when the bar runs out of width, with no CSS.
 -->
-<div>
-  <label>
-    Method
-    <select value={$method} onchange={choose(sortilegeParams.method, METHODS)}>
-      {#each Object.entries(METHODS) as [value, label] (value)}
-        <option {value}>{label}</option>
-      {/each}
-    </select>
-  </label>
-  <label>
-    Shape
-    <select value={$shape} onchange={choose(sortilegeParams.shape, SHAPES)}>
-      {#each Object.entries(SHAPES) as [value, label] (value)}
-        <option {value}>{label}</option>
-      {/each}
-    </select>
-  </label>
-  <label>
-    Comparator
-    <select value={$comparator} onchange={choose(sortilegeParams.comparator, COMPARATORS)}>
-      {#each Object.entries(COMPARATORS) as [value, label] (value)}
-        <option {value}>{label}</option>
-      {/each}
-    </select>
-  </label>
-  <label>
-    Speed (operations per frame)
-    <input
-      type="number"
-      min={SPEED_BOUNDS.min}
-      max={SPEED_BOUNDS.max}
-      step="any"
-      value={$speed}
-      oninput={setNumber(sortilegeParams.speed, SPEED_BOUNDS)}
-    />
-  </label>
-  <label>
-    Scale (mask radius in pixels)
-    <input
-      type="number"
-      min={SCALE_BOUNDS.min}
-      max={SCALE_BOUNDS.max}
-      step="any"
-      value={$scale}
-      oninput={setNumber(sortilegeParams.scale, SCALE_BOUNDS)}
-    />
-  </label>
-</div>
+<label>
+  Method
+  <select value={$method} onchange={choose(sortilegeParams.method, METHODS)}>
+    {#each Object.entries(METHODS) as [value, label] (value)}
+      <option {value}>{label}</option>
+    {/each}
+  </select>
+</label>
+<label>
+  Shape
+  <select value={$shape} onchange={choose(sortilegeParams.shape, SHAPES)}>
+    {#each Object.entries(SHAPES) as [value, label] (value)}
+      <option {value}>{label}</option>
+    {/each}
+  </select>
+</label>
+<label>
+  Comparator
+  <select value={$comparator} onchange={choose(sortilegeParams.comparator, COMPARATORS)}>
+    {#each Object.entries(COMPARATORS) as [value, label] (value)}
+      <option {value}>{label}</option>
+    {/each}
+  </select>
+</label>
+<label>
+  Speed (operations per frame)
+  <input
+    type="number"
+    min={SPEED_BOUNDS.min}
+    max={SPEED_BOUNDS.max}
+    step="any"
+    value={$speed}
+    oninput={setNumber(sortilegeParams.speed, SPEED_BOUNDS)}
+  />
+</label>
+<label>
+  Scale (mask radius in pixels)
+  <input
+    type="number"
+    min={SCALE_BOUNDS.min}
+    max={SCALE_BOUNDS.max}
+    step="any"
+    value={$scale}
+    oninput={setNumber(sortilegeParams.scale, SCALE_BOUNDS)}
+  />
+</label>

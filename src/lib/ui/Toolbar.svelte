@@ -34,18 +34,18 @@
 </script>
 
 <!--
-  The toolbar is a block element in normal document flow, which is why it spans
-  the width of the page without any CSS. Each button selects its tool, and the
-  selected tool's options follow the buttons, so the buttons and the options the
-  user is working with occupy the same bar.
+  The toolbar wraps its contents in no element of its own. A wrapper would be a
+  block box, which would put the buttons and the options on a line below the file
+  picker; the requirement is that the picker, the buttons and the options share
+  one bar. A button is an inline box, so the buttons flow beside the picker and
+  the selected tool's options follow them, wrapping when the bar runs out of
+  width, with no CSS.
 -->
-<div>
-  {#each TOOLS as tool (tool.id)}
-    <button type="button" onclick={() => selectedTool.next(tool.id)}>
-      {tool.label}
-    </button>
-  {/each}
-  {#if active !== undefined}
-    <active.Panel />
-  {/if}
-</div>
+{#each TOOLS as tool (tool.id)}
+  <button type="button" onclick={() => selectedTool.next(tool.id)}>
+    {tool.label}
+  </button>
+{/each}
+{#if active !== undefined}
+  <active.Panel />
+{/if}
