@@ -2,29 +2,6 @@ import type { Stream } from '@thi.ng/rstream'
 import { clamp } from 'remeda'
 import type { InputStreams } from './streams'
 
-/**
- * A live connection: what applying one connection spec returns, narrowed to the
- * single method that undoes it. Every rstream subscription satisfies it.
- */
-export interface ActiveConnection {
-  unsubscribe(): boolean
-}
-
-/**
- * One connection spec: subscribes one input stream into one parameter stream
- * and returns the subscription that undoes it. `P` is the parameter bundle of
- * the tool the wiring drives.
- */
-export type Connection<P> = (inputs: InputStreams, params: P) => ActiveConnection
-
-/**
- * A wiring is data, not code baked into the tool: the list of connection specs
- * that bind inputs to a tool's parameters. `applyWiring` turns it into live
- * subscriptions and hands back a disposer, so a wiring can be swapped at
- * runtime by disposing one list and applying another.
- */
-export type Wiring<P> = readonly Connection<P>[]
-
 /** The lowest and highest value the wheel may drive a parameter to. */
 export interface Bounds {
   readonly min: number
@@ -58,15 +35,21 @@ export const scaleByWheel = (
 
 /**
  * Applies every connection in `wiring` and returns a disposer that unsubscribes
- * all of them. The connections are ordinary subscriptions with rstream's
- * default close behavior, because a connection is meant to be disposed;
- * unsubscribing one detaches it from its input stream and leaves that stream
- * live, which is what `KEEP_OPEN` on the inputs guarantees.
+ * all of them. One connection subscribes one input stream into one parameter of
+ * `params` and hands back the subscription that undoes it, which every rstream
+ * subscription is; `P` is the parameter bundle of the tool the wiring drives, so
+ * this module applies a wiring without naming a tool.
+ *
+ * A wiring is data rather than code baked into a tool, so one list can be
+ * disposed and another applied at runtime. The connections are ordinary
+ * subscriptions with rstream's default close behavior, because a connection is
+ * meant to be disposed; unsubscribing one detaches it from its input stream and
+ * leaves that stream live, which is what `KEEP_OPEN` on the inputs guarantees.
  */
 export const applyWiring = <P>(
   inputs: InputStreams,
   params: P,
-  wiring: Wiring<P>,
+  wiring: readonly ((inputs: InputStreams, params: P) => { unsubscribe(): boolean })[],
 ): (() => void) => {
   const connections = wiring.map((connect) => connect(inputs, params))
   return () => {

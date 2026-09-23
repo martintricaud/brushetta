@@ -5,7 +5,7 @@ import type { Point } from '../field/field'
 import { KEEP_OPEN, createInputStreams } from './streams'
 import type { InputStreams } from './streams'
 import { SCALE_BOUNDS, SPEED_BOUNDS, applyWiring, scaleByWheel } from './wiring'
-import type { Bounds, Wiring } from './wiring'
+import type { Bounds } from './wiring'
 
 /** Wheel deltas are not cached; see `WHEEL_DELTA_OPTS` in `streams.ts`. */
 const WHEEL_DELTA_OPTS = { ...KEEP_OPEN, cache: false } as const
@@ -50,15 +50,16 @@ const testParams = (): TestParams => ({
 })
 
 /** The wiring under test: one connection per input, as a tool's own wiring is built. */
-const testWiring: Wiring<TestParams> = [
-  (inputs, params) =>
+const testWiring = [
+  (inputs: InputStreams, params: TestParams) =>
     inputs.position.subscribe({ next: (position) => params.position.next(position) }),
-  (inputs, params) => inputs.held.subscribe({ next: (held) => params.engaged.next(held) }),
-  (inputs, params) =>
+  (inputs: InputStreams, params: TestParams) =>
+    inputs.held.subscribe({ next: (held) => params.engaged.next(held) }),
+  (inputs: InputStreams, params: TestParams) =>
     inputs.wheel.subscribe({
       next: (deltaY) => scaleByWheel(params.speed, TEST_DEFAULTS.speed, SPEED_BOUNDS, deltaY),
     }),
-  (inputs, params) =>
+  (inputs: InputStreams, params: TestParams) =>
     inputs.cmdWheel.subscribe({
       next: (deltaY) => scaleByWheel(params.scale, TEST_DEFAULTS.scale, SCALE_BOUNDS, deltaY),
     }),

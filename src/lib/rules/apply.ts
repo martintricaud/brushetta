@@ -1,20 +1,19 @@
-import { frameClock } from '../../dataflow/streams'
-import { blitRegion } from '../../field/field'
-import type { Field } from '../../field/field'
-import { gatherMask } from '../../mask/mask'
-import type { Mask } from '../../mask/mask'
-import { rankFor } from '../../rules/rank'
-import { createSequence, createStepper, loadSequence, storeSequence } from '../../rules/sort'
-import type { Stepper } from '../../rules/sort'
-import { SORTILEGE_DEFAULTS, sortilegeParams } from './params'
-import type { SortilegeParams, SortilegeValues } from './params'
+import { frameClock } from '../dataflow/streams'
+import { blitRegion } from '../field/field'
+import type { Field } from '../field/field'
+import { gatherMask } from '../mask/mask'
+import type { Mask } from '../mask/mask'
+import type { ParamValues, Params } from '../tool'
+import { rankFor } from './rank'
+import { createSequence, createStepper, loadSequence, storeSequence } from './sort'
+import type { Stepper } from './sort'
 
 /**
  * Every parameter the sort reads, as one frame sees them. `hovering` is absent
  * because it drives the mask outline alone: it changes what is drawn over the
  * image, not what a frame does to it.
  */
-type FrameState = Omit<SortilegeValues, 'hovering'>
+type FrameState = Omit<ParamValues, 'hovering'>
 
 /**
  * The parameters that decide which pixels are gathered and how they are ordered.
@@ -27,9 +26,9 @@ interface GatherState {
   readonly x: number
   readonly y: number
   readonly scale: number
-  readonly shape: SortilegeValues['shape']
-  readonly method: SortilegeValues['method']
-  readonly rank: SortilegeValues['rank']
+  readonly shape: ParamValues['shape']
+  readonly method: ParamValues['method']
+  readonly rank: ParamValues['rank']
 }
 
 /** Everything one gather produced, held together so that no half-gathered state exists. */
@@ -40,19 +39,18 @@ interface Gathered {
 }
 
 /**
- * The value each parameter carries at the moment the frame runs. Every stream in
- * the bundle is seeded by `createSortilegeParams`, so `deref()` answers with a
- * value; the defaults cover the type rstream declares for the general, unseeded
- * case.
+ * The value each parameter carries at the moment the frame runs. `createParams`
+ * seeds every stream, so each `deref()` answers with a value; rstream declares
+ * the general, unseeded case, which the assertions discount.
  */
-const frameState = (params: SortilegeParams): FrameState => ({
-  position: params.position.deref() ?? SORTILEGE_DEFAULTS.position,
-  scale: params.scale.deref() ?? SORTILEGE_DEFAULTS.scale,
-  speed: params.speed.deref() ?? SORTILEGE_DEFAULTS.speed,
-  method: params.method.deref() ?? SORTILEGE_DEFAULTS.method,
-  shape: params.shape.deref() ?? SORTILEGE_DEFAULTS.shape,
-  rank: params.rank.deref() ?? SORTILEGE_DEFAULTS.rank,
-  engaged: params.engaged.deref() ?? SORTILEGE_DEFAULTS.engaged,
+const frameState = (params: Params): FrameState => ({
+  position: params.position.deref()!,
+  scale: params.scale.deref()!,
+  speed: params.speed.deref()!,
+  method: params.method.deref()!,
+  shape: params.shape.deref()!,
+  rank: params.rank.deref()!,
+  engaged: params.engaged.deref()!,
 })
 
 const gatherStateOf = (state: FrameState): GatherState => ({
@@ -83,11 +81,14 @@ const stillMatches = (gathered: GatherState, state: FrameState): boolean =>
   gathered.rank === state.rank
 
 /**
- * Runs the sortilege tool on `field`: while the tool is engaged, each frame
- * advances the sort of the pixels under the mask inside the field's owned
- * buffer, then blits the mask's bounding rect so the sorting is watched as it
- * happens. The transformation is destructive; reloading the image is the way
+ * Runs the sorting rule on `field` with `params`: while the tool is engaged,
+ * each frame advances the sort of the pixels under the mask inside the field's
+ * owned buffer, then blits the mask's bounding rect so the sorting is watched as
+ * it happens. The transformation is destructive; reloading the image is the way
  * back to the original pixels.
+ *
+ * The parameters arrive as an argument, so the rule reads the bundle its caller
+ * hands it and holds no bundle of its own.
  *
  * The frame clock alone drives the handler, which reads each parameter's
  * current value when the frame arrives. Sorting speed is therefore operations
@@ -102,8 +103,7 @@ const stillMatches = (gathered: GatherState, state: FrameState): boolean =>
  * The returned disposer detaches this subscription. It does not stop the frame
  * clock, which is an app-lifetime resource; see `dataflow/streams.ts`.
  */
-export const attachSortilegeEffect = (field: Field): (() => void) => {
-  const params = sortilegeParams
+export const attachRule = (field: Field, params: Params): (() => void) => {
   const sequence = createSequence()
   let current: Gathered | undefined
 
@@ -139,12 +139,12 @@ export const attachSortilegeEffect = (field: Field): (() => void) => {
 
   const subscription = frameClock().subscribe({
     next: onFrame,
-    // Without this handler an exception in `next` unsubscribes the effect for
+    // Without this handler an exception in `next` unsubscribes the rule for
     // good, leaving only a console warning, and the tool goes dead for the rest
     // of the session. Returning true keeps the subscription alive, so the next
     // frame tries again.
     error: (error: unknown): boolean => {
-      console.error('sortilege effect failed on this frame', error)
+      console.error('the rule failed on this frame', error)
       return true
     },
   })

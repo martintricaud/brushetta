@@ -1,18 +1,13 @@
 import type { Stream } from '@thi.ng/rstream'
 import { describe, expect, it } from 'vitest'
-import { toStore } from '../../dataflow/store'
-import { createInputStreams } from '../../dataflow/streams'
-import { SCALE_BOUNDS, SPEED_BOUNDS, applyWiring } from '../../dataflow/wiring'
-import {
-  SORTILEGE_DEFAULTS,
-  createSortilegeParams,
-  defaultSortilegeWiring,
-  sortilegeParams,
-} from './params'
+import { toStore } from './dataflow/store'
+import { createInputStreams } from './dataflow/streams'
+import { SCALE_BOUNDS, SPEED_BOUNDS, applyWiring } from './dataflow/wiring'
+import { DEFAULTS, createParams, defaultWiring, tool } from './tool'
 
 /**
- * Runs the cycle a mounted, unmounted and remounted configuration panel puts a
- * parameter through, reading it the way the panel does: through `toStore`, whose
+ * Runs the cycle a mounted, unmounted and remounted panel puts a parameter
+ * through, reading it the way the panel does: through `toStore`, whose
  * subscription Svelte ends with `unsubscribe()` when the component is destroyed.
  *
  * It reports what each of the two subscribers saw. `whileWatched` is pushed
@@ -51,23 +46,23 @@ const panelCycle = <T>(
  * `KEEP_OPEN` against exactly that, and these are the tests that hold it in
  * place.
  */
-describe('the shared sortilege parameters, read through the store adapter', () => {
+describe("the tool's parameters, read through the store adapter", () => {
   it('delivers the value it holds to the panel that subscribes to it', () => {
-    const { seenWhileMounted } = panelCycle(sortilegeParams.speed, 11, 22, 33)
-    expect(seenWhileMounted).toEqual([SORTILEGE_DEFAULTS.speed, 11])
+    const { seenWhileMounted } = panelCycle(tool.params.speed, 11, 22, 33)
+    expect(seenWhileMounted).toEqual([DEFAULTS.speed, 11])
   })
 
   it('records values while no panel is subscribed and delivers them to the next one', () => {
-    const speed = panelCycle(sortilegeParams.speed, 110, 220, 330)
+    const speed = panelCycle(tool.params.speed, 110, 220, 330)
     expect(speed.seenAfterRemount).toEqual([220, 330])
 
-    const scale = panelCycle(sortilegeParams.scale, 12, 24, 36)
+    const scale = panelCycle(tool.params.scale, 12, 24, 36)
     expect(scale.seenAfterRemount).toEqual([24, 36])
 
-    const method = panelCycle(sortilegeParams.method, 'insertion', 'merge', 'bubble')
+    const method = panelCycle(tool.params.method, 'insertion', 'merge', 'bubble')
     expect(method.seenAfterRemount).toEqual(['merge', 'bubble'])
 
-    const shape = panelCycle(sortilegeParams.shape, 'square', 'circle', 'square')
+    const shape = panelCycle(tool.params.shape, 'square', 'circle', 'square')
     expect(shape.seenAfterRemount).toEqual(['circle', 'square'])
   })
 })
@@ -84,11 +79,11 @@ const dispatch = <T extends object>(target: EventTarget, type: string, fields: T
 /** A `deltaY` large enough that a handful of events reach either clamp. */
 const BIG_WHEEL_STEP = 1000
 
-describe('defaultSortilegeWiring', () => {
+describe('defaultWiring', () => {
   it('routes every input to its own parameter', () => {
     const target = new EventTarget()
-    const params = createSortilegeParams()
-    applyWiring(createInputStreams(target), params, defaultSortilegeWiring)
+    const params = createParams()
+    applyWiring(createInputStreams(target), params, defaultWiring)
 
     dispatch(target, 'pointermove', { offsetX: 20, offsetY: 30 })
     expect(params.position.deref()).toEqual({ x: 20, y: 30 })
@@ -105,24 +100,24 @@ describe('defaultSortilegeWiring', () => {
     expect(params.hovering.deref()).toBe(false)
 
     dispatch(target, 'wheel', { deltaY: -100, metaKey: false })
-    expect(params.speed.deref()).toBeGreaterThan(SORTILEGE_DEFAULTS.speed)
-    expect(params.scale.deref()).toBe(SORTILEGE_DEFAULTS.scale)
+    expect(params.speed.deref()).toBeGreaterThan(DEFAULTS.speed)
+    expect(params.scale.deref()).toBe(DEFAULTS.scale)
 
     const speedBeforeCmdWheel = params.speed.deref()
     dispatch(target, 'wheel', { deltaY: -100, metaKey: true })
-    expect(params.scale.deref()).toBeGreaterThan(SORTILEGE_DEFAULTS.scale)
+    expect(params.scale.deref()).toBeGreaterThan(DEFAULTS.scale)
     expect(params.speed.deref()).toBe(speedBeforeCmdWheel)
 
     dispatch(target, 'wheel', { deltaY: 200, metaKey: false })
-    expect(params.speed.deref()).toBeLessThan(SORTILEGE_DEFAULTS.speed)
+    expect(params.speed.deref()).toBeLessThan(DEFAULTS.speed)
     dispatch(target, 'wheel', { deltaY: 200, metaKey: true })
-    expect(params.scale.deref()).toBeLessThan(SORTILEGE_DEFAULTS.scale)
+    expect(params.scale.deref()).toBeLessThan(DEFAULTS.scale)
   })
 
   it('clamps speed and scale at the bounds the wheel drives them within', () => {
     const target = new EventTarget()
-    const params = createSortilegeParams()
-    applyWiring(createInputStreams(target), params, defaultSortilegeWiring)
+    const params = createParams()
+    applyWiring(createInputStreams(target), params, defaultWiring)
 
     const spin = (deltaY: number, metaKey: boolean) => {
       for (let i = 0; i < 20; i++) dispatch(target, 'wheel', { deltaY, metaKey })
