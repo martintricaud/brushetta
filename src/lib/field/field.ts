@@ -1,8 +1,3 @@
-export interface Point {
-  readonly x: number
-  readonly y: number
-}
-
 export type Region = {
   readonly x: number
   readonly y: number
@@ -39,9 +34,8 @@ export const pixelsOf = (rgba: Uint8ClampedArray): Pixels => ({
 })
 
 /**
- * The field owns the pixels; the canvas shows them. Mutating the buffer and
- * blitting it costs 0.030 ms at scale 200, against 0.288 ms to read the region
- * back and write it whole.
+ * The field owns the pixels; the canvas shows them. Blitting the mutated buffer
+ * costs 0.030 ms at scale 200, against 0.288 ms to read the region back and write it whole.
  */
 export interface Field {
   readonly canvas: HTMLCanvasElement

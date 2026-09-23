@@ -1,12 +1,12 @@
-import type { Point } from '../field/field'
 import { fromDOMEvent, fromRAF, reactive } from '@thi.ng/rstream'
 import type { ISubscribable, Stream } from '@thi.ng/rstream'
 import { dedupe, filter, map } from '@thi.ng/transducers'
+import { Vec2 } from '@thi.ng/vectors/vec2'
 
-/** A wiring swap unsubscribes every connection; `never` keeps the stream open across it. */
+/** `never` keeps the stream open across a wiring swap. */
 export const KEEP_OPEN = { closeOut: 'never' } as const
 
-/** A cached delta would reach each new subscriber as a second wheel step. */
+/** A cached delta would replay to each new subscriber. */
 const WHEEL_DELTA_OPTS = { ...KEEP_OPEN, cache: false } as const
 
 export interface InputTarget extends EventTarget {
@@ -15,19 +15,20 @@ export interface InputTarget extends EventTarget {
 }
 
 export interface InputStreams {
-  readonly position: ISubscribable<Point>
+  readonly position: ISubscribable<Vec2>
   readonly held: ISubscribable<boolean>
   readonly hovering: ISubscribable<boolean>
   readonly wheel: ISubscribable<number>
   readonly cmdWheel: ISubscribable<number>
 }
 
-const samePoint = (a: Point, b: Point): boolean => a.x === b.x && a.y === b.y
+const samePosition = (a: Vec2, b: Vec2): boolean => a.x === b.x && a.y === b.y
 
 export const createInputStreams = (target: InputTarget): InputStreams => {
+  // Vec2 is mutable: each event builds its own and nothing writes it.
   const position = fromDOMEvent(target, 'pointermove', false, KEEP_OPEN).transform(
-    map((e: PointerEvent): Point => ({ x: e.offsetX, y: e.offsetY })),
-    dedupe<Point>(samePoint),
+    map((e: PointerEvent): Vec2 => new Vec2([e.offsetX, e.offsetY])),
+    dedupe<Vec2>(samePosition),
     KEEP_OPEN,
   )
 
@@ -38,7 +39,7 @@ export const createInputStreams = (target: InputTarget): InputStreams => {
       held.next(true)
     },
   }
-  // rstream tags each subscriber object, so these two events need two.
+  // rstream tags each subscriber object; two events need two.
   const release = () => ({
     next: (e: PointerEvent) => {
       target.releasePointerCapture?.(e.pointerId)

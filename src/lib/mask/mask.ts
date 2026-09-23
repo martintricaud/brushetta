@@ -1,10 +1,10 @@
+import type { Vec2 } from '@thi.ng/vectors/vec2'
 import { clamp } from 'remeda'
 import { Region } from '../field/field'
-import type { Point } from '../field/field'
 
 export type MaskShape = 'circle' | 'square'
 
-export const maskBounds = (centre: Point, scale: number): Region => ({
+export const maskBounds = (centre: Vec2, scale: number): Region => ({
   x: centre.x - scale,
   y: centre.y - scale,
   width: scale * 2,
@@ -28,7 +28,7 @@ export const Mask = {
 
 export const gatherMask = (
   shape: MaskShape,
-  centre: Point,
+  centre: Vec2,
   scale: number,
   canvas: { readonly width: number; readonly height: number },
 ): Mask => {
@@ -64,7 +64,7 @@ export type OutlineGeometry =
 
 export const outlineGeometry = (
   shape: MaskShape,
-  centre: Point,
+  centre: Vec2,
   scale: number,
 ): OutlineGeometry => {
   const { x, y, width, height } = maskBounds(centre, scale)

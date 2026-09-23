@@ -1,4 +1,5 @@
 import type { Stream } from '@thi.ng/rstream'
+import { Vec2 } from '@thi.ng/vectors/vec2'
 import { describe, expect, it } from 'vitest'
 import { toStore } from './dataflow/store'
 import { createInputStreams } from './dataflow/streams'
@@ -28,6 +29,13 @@ const panelCycle = <T>(
 
   return { seenWhileMounted, seenAfterRemount }
 }
+
+describe('DEFAULTS', () => {
+  it('holds a position of its own rather than the shared Vec2.ZERO', () => {
+    expect(DEFAULTS.position).not.toBe(Vec2.ZERO)
+    expect(DEFAULTS.position).toEqual(Vec2.ZERO)
+  })
+})
 
 describe("the tool's parameters, read through the store adapter", () => {
   it('delivers the value it holds to the panel that subscribes to it', () => {
@@ -63,7 +71,7 @@ describe('defaultWiring', () => {
     applyWiring(createInputStreams(target), params, defaultWiring)
 
     dispatch(target, 'pointermove', { offsetX: 20, offsetY: 30 })
-    expect(params.position.deref()).toEqual({ x: 20, y: 30 })
+    expect(params.position.deref()).toEqual(new Vec2([20, 30]))
 
     dispatch(target, 'pointerdown', { pointerId: 1 })
     expect(params.engaged.deref()).toBe(true)

@@ -1,3 +1,4 @@
+import { Vec2 } from '@thi.ng/vectors/vec2'
 import { describe, expect, it } from 'vitest'
 import type { Region } from '../field/field'
 import { Mask, gatherMask, maskBounds, outlineGeometry } from './mask'
@@ -51,7 +52,7 @@ const MASKS: Mask[] = [
 
 describe('maskBounds', () => {
   it('spans the scale either side of the centre on each axis', () => {
-    expect(maskBounds({ x: 40, y: 25 }, 12)).toEqual({
+    expect(maskBounds(new Vec2([40, 25]), 12)).toEqual({
       x: 28,
       y: 13,
       width: 24,
@@ -75,7 +76,7 @@ describe('Mask', () => {
 
 describe('gatherMask', () => {
   it('gathers a square as every pixel within the scale on both axes', () => {
-    const mask = gatherMask('square', { x: 5, y: 5 }, 2, CANVAS)
+    const mask = gatherMask('square', new Vec2([5, 5]), 2, CANVAS)
 
     expect(mask.rect).toEqual({ x: 3, y: 3, width: 5, height: 5 })
     expect(mask.offsets.length).toBe(25)
@@ -93,7 +94,7 @@ describe('gatherMask', () => {
   })
 
   it('gathers a circle as the pixels within the scale by distance, in row-major order', () => {
-    const mask = gatherMask('circle', { x: 5, y: 5 }, 2, CANVAS)
+    const mask = gatherMask('circle', new Vec2([5, 5]), 2, CANVAS)
 
     expect(mask.rect).toEqual({ x: 3, y: 3, width: 5, height: 5 })
     expect(Array.from(mask.offsets)).toEqual([35, 44, 45, 46, 53, 54, 55, 56, 57, 64, 65, 66, 75])
@@ -115,13 +116,13 @@ describe('gatherMask', () => {
   })
 
   it('clips both shapes to the canvas at a corner', () => {
-    const square = gatherMask('square', { x: 0, y: 0 }, 2, CANVAS)
+    const square = gatherMask('square', new Vec2([0, 0]), 2, CANVAS)
     expect(square.rect).toEqual({ x: 0, y: 0, width: 3, height: 3 })
     expect(square.offsets.length).toBe(9)
     expect(coordinates(square)[0]).toEqual([0, 0])
     expect(coordinates(square)[8]).toEqual([2, 2])
 
-    const circle = gatherMask('circle', { x: 0, y: 0 }, 2, CANVAS)
+    const circle = gatherMask('circle', new Vec2([0, 0]), 2, CANVAS)
     expect(circle.rect).toEqual({ x: 0, y: 0, width: 3, height: 3 })
     expect(Array.from(circle.offsets)).toEqual([0, 1, 2, 10, 11, 20])
     expect(coordinates(circle)).toEqual([
@@ -135,7 +136,7 @@ describe('gatherMask', () => {
   })
 
   it('clips at the far edges, where the canvas ends before the mask does', () => {
-    const mask = gatherMask('square', { x: 9, y: 9 }, 3, CANVAS)
+    const mask = gatherMask('square', new Vec2([9, 9]), 3, CANVAS)
 
     expect(mask.rect).toEqual({ x: 6, y: 6, width: 4, height: 4 })
     expect(mask.offsets.length).toBe(16)
@@ -143,7 +144,7 @@ describe('gatherMask', () => {
   })
 
   it('gathers nothing when the mask lies entirely off the canvas', () => {
-    const mask = gatherMask('circle', { x: -5, y: 4 }, 2, CANVAS)
+    const mask = gatherMask('circle', new Vec2([-5, 4]), 2, CANVAS)
 
     expect(mask.rect).toEqual({ x: 0, y: 0, width: 0, height: 0 })
     expect(mask.offsets.length).toBe(0)
@@ -155,7 +156,7 @@ describe('gatherMask', () => {
         for (const x of CENTRES) {
           for (const y of CENTRES) {
             for (const scale of SCALES) {
-              const centre = { x, y }
+              const centre = new Vec2([x, y])
               const bounds = maskBounds(centre, scale)
               const mask = gatherMask(shape, centre, scale, canvas)
 
@@ -183,7 +184,7 @@ describe('gatherMask', () => {
 
 describe('outlineGeometry', () => {
   it('draws a circle of the given radius on the given centre', () => {
-    expect(outlineGeometry('circle', { x: 40, y: 25 }, 12)).toEqual({
+    expect(outlineGeometry('circle', new Vec2([40, 25]), 12)).toEqual({
       shape: 'circle',
       cx: 40,
       cy: 25,
@@ -192,7 +193,7 @@ describe('outlineGeometry', () => {
   })
 
   it('draws a square of twice the scale, centred on the given centre', () => {
-    expect(outlineGeometry('square', { x: 40, y: 25 }, 12)).toEqual({
+    expect(outlineGeometry('square', new Vec2([40, 25]), 12)).toEqual({
       shape: 'square',
       x: 28,
       y: 13,
@@ -205,7 +206,7 @@ describe('outlineGeometry', () => {
       for (const x of CENTRES) {
         for (const y of CENTRES) {
           for (const scale of SCALES) {
-            const centre = { x, y }
+            const centre = new Vec2([x, y])
             const box = extent(outlineGeometry(shape, centre, scale))
             const mask = gatherMask(shape, centre, scale, SWEEP_CANVAS)
 

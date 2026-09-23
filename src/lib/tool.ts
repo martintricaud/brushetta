@@ -1,9 +1,9 @@
 import { reactive } from '@thi.ng/rstream'
 import type { Stream } from '@thi.ng/rstream'
+import { Vec2 } from '@thi.ng/vectors/vec2'
 import { KEEP_OPEN } from './dataflow/streams'
 import type { InputStreams } from './dataflow/streams'
 import { SCALE_BOUNDS, SPEED_BOUNDS, scaleByWheel } from './dataflow/wiring'
-import type { Point } from './field/field'
 import type { MaskShape } from './mask/mask'
 import type { RankId } from './rules/rank'
 import type { SortMethod } from './rules/sort'
@@ -11,7 +11,7 @@ import { bounded, choice } from './ui/field'
 import type { Field } from './ui/field'
 
 export interface ParamValues {
-  readonly position: Point
+  readonly position: Vec2
   /** Radius of a circular mask, or half-width of a square one, in canvas pixels. */
   readonly scale: number
   /** Sort operations per frame: comparisons plus swaps or writes. */
@@ -29,7 +29,7 @@ export type Params = {
 }
 
 export const DEFAULTS: ParamValues = {
-  position: { x: 0, y: 0 },
+  position: Vec2.ZERO.copy(),
   scale: 48,
   speed: 2000,
   method: 'bubble',

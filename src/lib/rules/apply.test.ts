@@ -1,3 +1,4 @@
+import { Vec2 } from '@thi.ng/vectors/vec2'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { frameClock } from '../dataflow/streams'
 import { createField } from '../field/field'
@@ -119,11 +120,16 @@ describe('attachRule', () => {
   it('advances the sort once per frame, whatever is written between frames', () => {
     const stub = stubField([250, 200, 150, 100, 50, 0])
     const params = createParams()
-    setParams(params, { position: { x: 2.5, y: 0.5 }, scale: 3, shape: 'square', speed: WHOLE_SORT })
+    setParams(params, {
+      position: new Vec2([2.5, 0.5]),
+      scale: 3,
+      shape: 'square',
+      speed: WHOLE_SORT,
+    })
     detach = attachRule(stub.field, params)
 
     params.engaged.next(true)
-    params.position.next({ x: 2.4, y: 0.5 })
+    params.position.next(new Vec2([2.4, 0.5]))
     params.speed.next(WHOLE_SORT)
     expect(stub.blits()).toEqual([])
     expect(stub.row()).toEqual([250, 200, 150, 100, 50, 0])
@@ -132,7 +138,7 @@ describe('attachRule', () => {
     expect(stub.blits()).toEqual([{ x: 0, y: 0, width: 6, height: 1 }])
     expect(stub.row()).toEqual([0, 50, 100, 150, 200, 250])
 
-    params.position.next({ x: 2.6, y: 0.5 })
+    params.position.next(new Vec2([2.6, 0.5]))
     params.speed.next(WHOLE_SORT / 2)
     params.rank.next('red')
     expect(stub.blits().length).toBe(1)
@@ -148,7 +154,7 @@ describe('attachRule', () => {
     const stub = stubField([250, 200, 150, 100, 50, 0])
     const params = createParams()
     // Two operations per frame, so the sort spans many frames.
-    setParams(params, { position: { x: 2.5, y: 0.5 }, scale: 3, shape: 'square', speed: 2 })
+    setParams(params, { position: new Vec2([2.5, 0.5]), scale: 3, shape: 'square', speed: 2 })
     detach = attachRule(stub.field, params)
     params.engaged.next(true)
 
@@ -161,33 +167,38 @@ describe('attachRule', () => {
   it('gathers at most once per frame, however many pointer events arrive', () => {
     const stub = stubField([250, 200, 150, 100, 50, 0])
     const params = createParams()
-    setParams(params, { position: { x: 2.5, y: 0.5 }, scale: 3, shape: 'square', speed: 1 })
+    setParams(params, { position: new Vec2([2.5, 0.5]), scale: 3, shape: 'square', speed: 1 })
     detach = attachRule(stub.field, params)
     params.engaged.next(true)
     vi.mocked(gatherMask).mockClear()
 
-    for (const x of [0.5, 1.5, 2.5, 3.5, 4.5]) params.position.next({ x, y: 0.5 })
+    for (const x of [0.5, 1.5, 2.5, 3.5, 4.5]) params.position.next(new Vec2([x, 0.5]))
     tick()
     expect(vi.mocked(gatherMask)).toHaveBeenCalledTimes(1)
-    expect(vi.mocked(gatherMask).mock.calls[0][1]).toEqual({ x: 4.5, y: 0.5 })
+    expect(vi.mocked(gatherMask).mock.calls[0][1]).toEqual(new Vec2([4.5, 0.5]))
 
-    for (const x of [1.5, 2.5, 3.5]) params.position.next({ x, y: 0.5 })
+    for (const x of [1.5, 2.5, 3.5]) params.position.next(new Vec2([x, 0.5]))
     tick()
     expect(vi.mocked(gatherMask)).toHaveBeenCalledTimes(2)
-    expect(vi.mocked(gatherMask).mock.calls[1][1]).toEqual({ x: 3.5, y: 0.5 })
+    expect(vi.mocked(gatherMask).mock.calls[1][1]).toEqual(new Vec2([3.5, 0.5]))
   })
 
   it('gathers at the new mask when the position changes', () => {
     const stub = stubField([40, 30, 20, 10, 240, 230, 220, 210])
     const params = createParams()
-    setParams(params, { position: { x: 1.5, y: 0.5 }, scale: 2, shape: 'square', speed: WHOLE_SORT })
+    setParams(params, {
+      position: new Vec2([1.5, 0.5]),
+      scale: 2,
+      shape: 'square',
+      speed: WHOLE_SORT,
+    })
     detach = attachRule(stub.field, params)
 
     params.engaged.next(true)
     tick()
     expect(stub.row()).toEqual([10, 20, 30, 40, 240, 230, 220, 210])
 
-    params.position.next({ x: 5.5, y: 0.5 })
+    params.position.next(new Vec2([5.5, 0.5]))
     tick()
     expect(stub.row()).toEqual([10, 20, 30, 40, 210, 220, 230, 240])
     expect(stub.blits()).toEqual([
@@ -200,7 +211,7 @@ describe('attachRule', () => {
     const stub = stubField([250, 200, 150, 100, 50, 0])
     const params = createParams()
     setParams(params, {
-      position: { x: 2.5, y: 0.5 },
+      position: new Vec2([2.5, 0.5]),
       scale: 3,
       shape: 'square',
       speed: WHOLE_SORT,

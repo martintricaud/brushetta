@@ -1,10 +1,10 @@
 <script lang="ts">
-  import type { Point } from '../field/field'
+  import type { Vec2 } from '@thi.ng/vectors/vec2'
   import { outlineGeometry } from './mask'
   import type { MaskShape } from './mask'
 
   interface Props {
-    position: Point
+    position: Vec2
     scale: number
     shape: MaskShape
     engaged: boolean

@@ -1,5 +1,6 @@
 import { reactive } from '@thi.ng/rstream'
 import type { ISubscribable } from '@thi.ng/rstream'
+import { Vec2 } from '@thi.ng/vectors/vec2'
 import { describe, expect, it, vi } from 'vitest'
 import { toStore } from './store'
 import { KEEP_OPEN, createInputStreams, frameClock } from './streams'
@@ -79,10 +80,7 @@ describe('createInputStreams', () => {
     dispatch(target, 'pointermove', { offsetX: 12, offsetY: 34 })
     dispatch(target, 'pointermove', { offsetX: 56, offsetY: 78 })
 
-    expect(position.values).toEqual([
-      { x: 12, y: 34 },
-      { x: 56, y: 78 },
-    ])
+    expect(position.values).toEqual([new Vec2([12, 34]), new Vec2([56, 78])])
   })
 
   it('emits once for two pointer events reporting the same pixel', () => {
@@ -95,11 +93,19 @@ describe('createInputStreams', () => {
     dispatch(target, 'pointermove', { offsetX: 12, offsetY: 35 })
     dispatch(target, 'pointermove', { offsetX: 12, offsetY: 34 })
 
-    expect(position.values).toEqual([
-      { x: 12, y: 34 },
-      { x: 12, y: 35 },
-      { x: 12, y: 34 },
-    ])
+    expect(position.values).toEqual([new Vec2([12, 34]), new Vec2([12, 35]), new Vec2([12, 34])])
+  })
+
+  it('leaves a delivered position untouched when the next pointer event arrives', () => {
+    const target = new EventTarget()
+    const position = collect(createInputStreams(target).position)
+
+    dispatch(target, 'pointermove', { offsetX: 12, offsetY: 34 })
+    const delivered = position.values[0]
+    dispatch(target, 'pointermove', { offsetX: 56, offsetY: 78 })
+
+    expect([delivered.x, delivered.y]).toEqual([12, 34])
+    expect(position.values[1]).not.toBe(delivered)
   })
 
   it('holds while the pointer is down and releases on pointerup or pointercancel', () => {
@@ -184,7 +190,7 @@ describe('createInputStreams', () => {
     expectSurvivesResubscribe(
       createInputStreams(target).position,
       (step) => dispatch(target, 'pointermove', { offsetX: step, offsetY: step }),
-      (step) => ({ x: step, y: step }),
+      (step) => new Vec2([step, step]),
     )
   })
 

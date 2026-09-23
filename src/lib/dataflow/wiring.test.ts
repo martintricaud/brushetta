@@ -1,7 +1,7 @@
 import { reactive, stream } from '@thi.ng/rstream'
 import type { Stream } from '@thi.ng/rstream'
+import { Vec2 } from '@thi.ng/vectors/vec2'
 import { describe, expect, it } from 'vitest'
-import type { Point } from '../field/field'
 import { KEEP_OPEN, createInputStreams } from './streams'
 import type { InputStreams } from './streams'
 import { Bounds, SCALE_BOUNDS, SPEED_BOUNDS, applyWiring, scaleByWheel } from './wiring'
@@ -10,7 +10,7 @@ import { Bounds, SCALE_BOUNDS, SPEED_BOUNDS, applyWiring, scaleByWheel } from '.
 const WHEEL_DELTA_OPTS = { ...KEEP_OPEN, cache: false } as const
 
 const syntheticInputs = () => {
-  const position = stream<Point>(KEEP_OPEN)
+  const position = stream<Vec2>(KEEP_OPEN)
   const held = reactive(false, KEEP_OPEN)
   const hovering = reactive(false, KEEP_OPEN)
   const wheel = stream<number>(WHEEL_DELTA_OPTS)
@@ -21,16 +21,16 @@ const syntheticInputs = () => {
 
 /** `applyWiring` is generic over the bundle, so these tests own theirs and name no tool. */
 interface TestParams {
-  readonly position: Stream<Point>
+  readonly position: Stream<Vec2>
   readonly engaged: Stream<boolean>
   readonly speed: Stream<number>
   readonly scale: Stream<number>
 }
 
-const TEST_DEFAULTS = { position: { x: 0, y: 0 }, engaged: false, speed: 2000, scale: 48 }
+const TEST_DEFAULTS = { position: new Vec2([0, 0]), engaged: false, speed: 2000, scale: 48 }
 
 const testParams = (): TestParams => ({
-  position: reactive<Point>(TEST_DEFAULTS.position, KEEP_OPEN),
+  position: reactive<Vec2>(TEST_DEFAULTS.position, KEEP_OPEN),
   engaged: reactive(TEST_DEFAULTS.engaged, KEEP_OPEN),
   speed: reactive(TEST_DEFAULTS.speed, KEEP_OPEN),
   scale: reactive(TEST_DEFAULTS.scale, KEEP_OPEN),
@@ -117,31 +117,28 @@ describe('applyWiring', () => {
     const params = testParams()
     const dispose = applyWiring(inputs, params, testWiring)
 
-    position.next({ x: 1, y: 1 })
+    position.next(new Vec2([1, 1]))
     wheel.next(-100)
     const speedWhenDisposed = params.speed.deref()
     dispose()
 
-    const seen: Point[] = []
+    const seen: Vec2[] = []
     const observer = inputs.position.subscribe({
-      next: (value: Point) => {
+      next: (value: Vec2) => {
         seen.push(value)
       },
     })
 
-    position.next({ x: 2, y: 2 })
+    position.next(new Vec2([2, 2]))
     held.next(true)
     wheel.next(-100)
     cmdWheel.next(-100)
 
-    expect(params.position.deref()).toEqual({ x: 1, y: 1 })
+    expect(params.position.deref()).toEqual(new Vec2([1, 1]))
     expect(params.engaged.deref()).toBe(false)
     expect(params.speed.deref()).toBe(speedWhenDisposed)
     expect(params.scale.deref()).toBe(TEST_DEFAULTS.scale)
-    expect(seen).toEqual([
-      { x: 1, y: 1 },
-      { x: 2, y: 2 },
-    ])
+    expect(seen).toEqual([new Vec2([1, 1]), new Vec2([2, 2])])
 
     observer.unsubscribe()
   })
@@ -151,14 +148,14 @@ describe('applyWiring', () => {
     const params = testParams()
 
     const dispose = applyWiring(inputs, params, testWiring)
-    position.next({ x: 1, y: 1 })
+    position.next(new Vec2([1, 1]))
     dispose()
-    position.next({ x: 2, y: 2 })
-    expect(params.position.deref()).toEqual({ x: 1, y: 1 })
+    position.next(new Vec2([2, 2]))
+    expect(params.position.deref()).toEqual(new Vec2([1, 1]))
 
     const disposeAgain = applyWiring(inputs, params, testWiring)
-    position.next({ x: 3, y: 3 })
-    expect(params.position.deref()).toEqual({ x: 3, y: 3 })
+    position.next(new Vec2([3, 3]))
+    expect(params.position.deref()).toEqual(new Vec2([3, 3]))
 
     disposeAgain()
   })
