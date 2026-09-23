@@ -1,4 +1,4 @@
-import { sync } from '@thi.ng/rstream'
+import { frameClock } from '../../dataflow/streams'
 import { blitRegion } from '../../field/field'
 import type { Field } from '../../field/field'
 import { gatherMask } from '../../mask/mask'
@@ -6,21 +6,15 @@ import type { Mask } from '../../mask/mask'
 import { rankFor } from '../../rules/rank'
 import { createSequence, createStepper, loadSequence, storeSequence } from '../../rules/sort'
 import type { Stepper } from '../../rules/sort'
-import { frameClock } from '../../streams/raf'
-import { sortilegeParams } from './params'
-import type { SortilegeValues } from './params'
+import { SORTILEGE_DEFAULTS, sortilegeParams } from './params'
+import type { SortilegeParams, SortilegeValues } from './params'
 
 /**
- * One emission of the join: every parameter the sort reads, plus the frame that
- * carried it. `hovering` is left out because the join below does not carry it.
- * That parameter drives the mask outline and nothing else, so joining it here
- * would re-emit the tuple on every pointer entry and exit for no gain; leaving
- * it in this type without joining it would declare a `boolean` field that reads
- * as `undefined`.
+ * Every parameter the sort reads, as one frame sees them. `hovering` is absent
+ * because it drives the mask outline alone: it changes what is drawn over the
+ * image, not what a frame does to it.
  */
-interface FrameState extends Omit<SortilegeValues, 'hovering'> {
-  readonly frame: number
-}
+type FrameState = Omit<SortilegeValues, 'hovering'>
 
 /**
  * The parameters that decide which pixels are gathered and how they are ordered.
@@ -45,6 +39,22 @@ interface Gathered {
   readonly stepper: Stepper
 }
 
+/**
+ * The value each parameter carries at the moment the frame runs. Every stream in
+ * the bundle is seeded by `createSortilegeParams`, so `deref()` answers with a
+ * value; the defaults cover the type rstream declares for the general, unseeded
+ * case.
+ */
+const frameState = (params: SortilegeParams): FrameState => ({
+  position: params.position.deref() ?? SORTILEGE_DEFAULTS.position,
+  scale: params.scale.deref() ?? SORTILEGE_DEFAULTS.scale,
+  speed: params.speed.deref() ?? SORTILEGE_DEFAULTS.speed,
+  method: params.method.deref() ?? SORTILEGE_DEFAULTS.method,
+  shape: params.shape.deref() ?? SORTILEGE_DEFAULTS.shape,
+  rank: params.rank.deref() ?? SORTILEGE_DEFAULTS.rank,
+  engaged: params.engaged.deref() ?? SORTILEGE_DEFAULTS.engaged,
+})
+
 const gatherStateOf = (state: FrameState): GatherState => ({
   x: state.position.x,
   y: state.position.y,
@@ -57,8 +67,12 @@ const gatherStateOf = (state: FrameState): GatherState => ({
 /**
  * Whether `gathered` was made for the parameters `state` now carries. It
  * compares field by field rather than by identity, because the position stream
- * emits a fresh object on every pointer event, including ones that report the
- * pixel the mask is already centred on.
+ * carries a fresh object per pointer event and the panel writes a fresh scale
+ * per keystroke.
+ *
+ * The six comparisons are written out rather than delegated to a deep-equality
+ * function, which costs 40 times as much for `equiv` and 72 times as much for
+ * remeda's `isDeepEqual` over a million calls. This runs once per frame.
  */
 const stillMatches = (gathered: GatherState, state: FrameState): boolean =>
   gathered.x === state.position.x &&
@@ -75,21 +89,23 @@ const stillMatches = (gathered: GatherState, state: FrameState): boolean =>
  * happens. The transformation is destructive; reloading the image is the way
  * back to the original pixels.
  *
- * The join emits on every parameter change as well as on every frame, so the
- * handler acts only when the frame counter has moved and lets the other
- * emissions do nothing but refresh the tuple. Sorting speed is therefore
- * operations per frame, whatever rate the pointer events arrive at.
+ * The frame clock alone drives the handler, which reads each parameter's
+ * current value when the frame arrives. Sorting speed is therefore operations
+ * per frame, whatever rate the pointer events come in at, and a pointer that
+ * moves several times within one frame costs one gather. Joining the parameters
+ * with the clock instead would emit once per parameter write on top of once per
+ * frame: measured with 50 writes injected between frames, such a join emits 65
+ * times across 15 frames, of which 50 carry no new frame and do nothing, where
+ * the clock alone emits 16 times across 16 frames and each emission carries the
+ * latest value of every parameter.
  *
  * The returned disposer detaches this subscription. It does not stop the frame
- * clock, which is an app-lifetime resource (see `streams/raf.ts`), and it leaves
- * the join attached to the parameter streams, because the join is created with
- * `closeOut: "never"` for the reason `streams/input.ts` records.
+ * clock, which is an app-lifetime resource; see `dataflow/streams.ts`.
  */
 export const attachSortilegeEffect = (field: Field): (() => void) => {
   const params = sortilegeParams
   const sequence = createSequence()
   let current: Gathered | undefined
-  let lastFrame = -1
 
   const gather = (state: FrameState): Gathered | undefined => {
     // The mask is clipped to the owned buffer rather than to the canvas element,
@@ -104,12 +120,13 @@ export const attachSortilegeEffect = (field: Field): (() => void) => {
     }
   }
 
-  const onFrame = (state: FrameState): void => {
-    if (state.frame === lastFrame) return
-    lastFrame = state.frame
+  const onFrame = (): void => {
+    const state = frameState(params)
     if (!state.engaged) {
       // Dropping the gather makes the next engagement read the buffer as this
-      // one left it, rather than resume over pixels that have since moved.
+      // one left it, rather than resume over pixels that have since moved. The
+      // handler runs on every frame whether or not the tool is engaged, so a
+      // frame reaches this branch as soon as the pointer is released.
       current = undefined
       return
     }
@@ -120,21 +137,7 @@ export const attachSortilegeEffect = (field: Field): (() => void) => {
     blitRegion(field, current.mask.rect)
   }
 
-  const join = sync({
-    src: {
-      position: params.position,
-      scale: params.scale,
-      speed: params.speed,
-      method: params.method,
-      shape: params.shape,
-      rank: params.rank,
-      engaged: params.engaged,
-      frame: frameClock(),
-    },
-    closeOut: 'never',
-  })
-
-  const subscription = join.subscribe({
+  const subscription = frameClock().subscribe({
     next: onFrame,
     // Without this handler an exception in `next` unsubscribes the effect for
     // good, leaving only a console warning, and the tool goes dead for the rest

@@ -1,9 +1,8 @@
 import { reactive } from '@thi.ng/rstream'
 import type { ISubscribable } from '@thi.ng/rstream'
 import { describe, expect, it, vi } from 'vitest'
-import { toStore } from './adapter'
-import { createInputStreams } from './input'
-import { frameClock } from './raf'
+import { toStore } from './store'
+import { KEEP_OPEN, createInputStreams, frameClock } from './streams'
 
 /**
  * Dispatches a synthetic event carrying the fields the streams read. Node's
@@ -40,10 +39,10 @@ const collect = <T>(src: ISubscribable<T>) => {
 }
 
 /**
- * Asserts the `closeOut: "never"` guarantee on one stream: after its last
- * subscriber leaves, the stream stays live, so a later subscriber receives the
- * cached value and every value fired afterwards. `fire(step)` triggers one input
- * event and `expected(step)` is the value the stream must then carry.
+ * Asserts the `KEEP_OPEN` guarantee on one stream: after its last subscriber
+ * leaves, the stream stays live, so a later subscriber receives the cached value
+ * and every value fired afterwards. `fire(step)` triggers one input event and
+ * `expected(step)` is the value the stream must then carry.
  */
 const expectSurvivesResubscribe = <T>(
   src: ISubscribable<T>,
@@ -65,11 +64,11 @@ const expectSurvivesResubscribe = <T>(
 }
 
 /**
- * Asserts the same `closeOut: "never"` guarantee on a stream that caches
- * nothing, which is how the two wheel streams are built. The witness differs
- * because there is no cached value to redeliver: a new subscriber must receive
- * nothing until the next event is fired, and must receive that event, which
- * proves both that the stream stayed live and that it replays no earlier delta.
+ * Asserts the same `KEEP_OPEN` guarantee on a stream that caches nothing, which
+ * is how the two wheel streams are built. The witness differs because there is
+ * no cached value to redeliver: a new subscriber must receive nothing until the
+ * next event is fired, and must receive that event, which proves both that the
+ * stream stayed live and that it replays no earlier delta.
  */
 const expectUncachedSurvivesResubscribe = <T>(
   src: ISubscribable<T>,
@@ -101,6 +100,23 @@ describe('createInputStreams', () => {
     expect(position.values).toEqual([
       { x: 12, y: 34 },
       { x: 56, y: 78 },
+    ])
+  })
+
+  it('emits once for two pointer events reporting the same pixel', () => {
+    const target = new EventTarget()
+    const position = collect(createInputStreams(target).position)
+
+    dispatch(target, 'pointermove', { offsetX: 12, offsetY: 34 })
+    dispatch(target, 'pointermove', { offsetX: 12, offsetY: 34 })
+    dispatch(target, 'pointermove', { offsetX: 12, offsetY: 35 })
+    dispatch(target, 'pointermove', { offsetX: 12, offsetY: 35 })
+    dispatch(target, 'pointermove', { offsetX: 12, offsetY: 34 })
+
+    expect(position.values).toEqual([
+      { x: 12, y: 34 },
+      { x: 12, y: 35 },
+      { x: 12, y: 34 },
     ])
   })
 
@@ -229,7 +245,7 @@ describe('createInputStreams', () => {
 
 describe('toStore', () => {
   it('delivers the cached value and every later value to a plain callback', () => {
-    const src = reactive('a', { closeOut: 'never' })
+    const src = reactive('a', KEEP_OPEN)
     const seen: string[] = []
 
     const sub = toStore(src).subscribe((value) => {

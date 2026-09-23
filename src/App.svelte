@@ -2,12 +2,11 @@
   import Canvas from './lib/field/Canvas.svelte'
   import Outline from './lib/mask/Outline.svelte'
   import { createField } from './lib/field/field'
-  import { toStore } from './lib/streams/adapter'
-  import { createInputStreams } from './lib/streams/input'
+  import { createInputStreams } from './lib/dataflow/streams'
+  import { toStore } from './lib/dataflow/store'
   import { selectedTool, wireWhileSelected } from './lib/tools/selection'
   import { attachSortilegeEffect } from './lib/tools/sortilege/effect'
-  import { sortilegeParams } from './lib/tools/sortilege/params'
-  import { defaultSortilegeWiring } from './lib/tools/wiring'
+  import { defaultSortilegeWiring, sortilegeParams } from './lib/tools/sortilege/params'
   import ImagePicker from './lib/ui/ImagePicker.svelte'
   import Toolbar from './lib/ui/Toolbar.svelte'
 
@@ -44,9 +43,9 @@
    * the toolbar rewrites the selection from then on.
    *
    * The disposer detaches what this app attached. It leaves the input streams
-   * and their DOM listeners in place: they are created with `closeOut: "never"`
-   * so that a wiring swap cannot close them, and the app holds them for as long
-   * as the page lives.
+   * and their DOM listeners in place: they are created with `KEEP_OPEN` so that
+   * a wiring swap cannot close them, and the app holds them for as long as the
+   * page lives.
    */
   $effect(() => {
     if (canvas === undefined || field === undefined) return

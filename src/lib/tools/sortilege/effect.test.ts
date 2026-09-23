@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { frameClock } from '../../dataflow/streams'
 import { createField } from '../../field/field'
 import type { Region } from '../../field/field'
-import { frameClock } from '../../streams/raf'
+import { gatherMask } from '../../mask/mask'
 import { attachSortilegeEffect } from './effect'
 import { SORTILEGE_DEFAULTS, sortilegeParams } from './params'
 import type { SortilegeValues } from './params'
@@ -11,12 +12,23 @@ import type { SortilegeValues } from './params'
  * driven by `requestAnimationFrame`, which Node does not provide and which no
  * test could step one frame at a time. `frameClock` returns the same stream on
  * every call, as the real module does, so the effect and the tests below share
- * it.
+ * it. Everything else the dataflow exports is the real thing.
  */
-vi.mock('../../streams/raf', async () => {
+vi.mock('../../dataflow/streams', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../dataflow/streams')>()
   const { reactive } = await import('@thi.ng/rstream')
-  const clock = reactive(0, { closeOut: 'never' } as const)
-  return { frameClock: () => clock }
+  const clock = reactive(0, actual.KEEP_OPEN)
+  return { ...actual, frameClock: () => clock }
+})
+
+/**
+ * The mask, wrapped in a spy that calls straight through. A gather is otherwise
+ * invisible to a test when it changes no pixel, and the count of gathers per
+ * frame is what one case below asserts.
+ */
+vi.mock('../../mask/mask', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../mask/mask')>()
+  return { ...actual, gatherMask: vi.fn(actual.gatherMask) }
 })
 
 const clock = frameClock()
@@ -136,33 +148,72 @@ afterEach(() => {
 })
 
 describe('attachSortilegeEffect', () => {
-  it('advances the sort only when the frame counter moves', () => {
+  it('advances the sort once per frame, whatever is written between frames', () => {
     const stub = stubField([250, 200, 150, 100, 50, 0])
     setParams({ position: { x: 2.5, y: 0.5 }, scale: 3, shape: 'square', speed: WHOLE_SORT })
     detach = attachSortilegeEffect(stub.field)
 
-    // Engaging and moving the mask emit the join without moving the frame
-    // counter, and a sort step costs a frame, not an emission.
+    // Engaging and moving the mask write parameters, and a sort step costs a
+    // frame, not a write.
     sortilegeParams.engaged.next(true)
     sortilegeParams.position.next({ x: 2.4, y: 0.5 })
     sortilegeParams.speed.next(WHOLE_SORT)
     expect(stub.blits()).toEqual([])
     expect(stub.row()).toEqual([250, 200, 150, 100, 50, 0])
 
+    // One frame, one step: the frame reads the values the writes above left.
     tick()
     expect(stub.blits()).toEqual([{ x: 0, y: 0, width: 6, height: 1 }])
     expect(stub.row()).toEqual([0, 50, 100, 150, 200, 250])
 
-    // The same holds once sorting has started: emissions between two frames
-    // change what the next frame works on, and nothing else.
+    // The same holds once sorting has started: writes between two frames change
+    // what the next frame works on, and nothing else.
     sortilegeParams.position.next({ x: 2.6, y: 0.5 })
     sortilegeParams.speed.next(WHOLE_SORT / 2)
+    sortilegeParams.rank.next('red')
     expect(stub.blits().length).toBe(1)
     expect(stub.row()).toEqual([0, 50, 100, 150, 200, 250])
+
+    tick()
+    expect(stub.blits().length).toBe(2)
 
     // The field owns the pixels, so the whole stroke ran without reading the
     // canvas back once.
     expect(stub.reads()).toBe(0)
+  })
+
+  it('keeps advancing the sort over frames in which nothing is written', () => {
+    const stub = stubField([250, 200, 150, 100, 50, 0])
+    // One comparison and one swap per frame, so ordering six pixels takes many
+    // frames and each frame's progress is visible.
+    setParams({ position: { x: 2.5, y: 0.5 }, scale: 3, shape: 'square', speed: 2 })
+    detach = attachSortilegeEffect(stub.field)
+    sortilegeParams.engaged.next(true)
+
+    // A held, motionless pointer writes no parameter. The clock alone carries
+    // these frames, and the sort runs to completion across them.
+    for (let i = 0; i < 100; i++) tick()
+
+    expect(stub.row()).toEqual([0, 50, 100, 150, 200, 250])
+    expect(stub.blits().length).toBeGreaterThan(1)
+  })
+
+  it('gathers at most once per frame, however many pointer events arrive', () => {
+    const stub = stubField([250, 200, 150, 100, 50, 0])
+    setParams({ position: { x: 2.5, y: 0.5 }, scale: 3, shape: 'square', speed: 1 })
+    detach = attachSortilegeEffect(stub.field)
+    sortilegeParams.engaged.next(true)
+    vi.mocked(gatherMask).mockClear()
+
+    for (const x of [0.5, 1.5, 2.5, 3.5, 4.5]) sortilegeParams.position.next({ x, y: 0.5 })
+    tick()
+    expect(vi.mocked(gatherMask)).toHaveBeenCalledTimes(1)
+    expect(vi.mocked(gatherMask).mock.calls[0][1]).toEqual({ x: 4.5, y: 0.5 })
+
+    for (const x of [1.5, 2.5, 3.5]) sortilegeParams.position.next({ x, y: 0.5 })
+    tick()
+    expect(vi.mocked(gatherMask)).toHaveBeenCalledTimes(2)
+    expect(vi.mocked(gatherMask).mock.calls[1][1]).toEqual({ x: 3.5, y: 0.5 })
   })
 
   it('gathers at the new mask when the position changes', () => {

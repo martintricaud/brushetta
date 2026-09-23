@@ -1,9 +1,9 @@
 <script lang="ts">
   import type { Stream } from '@thi.ng/rstream'
-  import { toStore } from '../../streams/adapter'
+  import { toStore } from '../../dataflow/store'
+  import { SCALE_BOUNDS, SPEED_BOUNDS } from '../../dataflow/wiring'
+  import type { Bounds } from '../../dataflow/wiring'
   import type { MaskShape, RankId, SortMethod } from '../types'
-  import { SCALE_BOUNDS, SPEED_BOUNDS } from '../wiring'
-  import type { Bounds } from '../wiring'
   import { sortilegeParams } from './params'
 
   /**

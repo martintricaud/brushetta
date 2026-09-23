@@ -1,10 +1,8 @@
 import { reactive } from '@thi.ng/rstream'
 import type { Stream } from '@thi.ng/rstream'
+import { KEEP_OPEN } from '../dataflow/streams'
+import { applyWiring } from '../dataflow/wiring'
 import type { InputStreams, ToolId, Wiring } from './types'
-import { applyWiring } from './wiring'
-
-/** See `streams/input.ts` for why every long-lived stream is created this way. */
-const KEEP_OPEN = { closeOut: 'never' } as const
 
 /** The tool the toolbar has selected, or null while no tool is selected. */
 export const selectedTool: Stream<ToolId | null> = reactive<ToolId | null>(null, KEEP_OPEN)

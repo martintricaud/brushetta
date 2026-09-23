@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Component } from 'svelte'
-  import { toStore } from '../streams/adapter'
+  import { toStore } from '../dataflow/store'
   import { selectedTool } from '../tools/selection'
   import SortilegePanel from '../tools/sortilege/Panel.svelte'
   import type { ToolId } from '../tools/types'

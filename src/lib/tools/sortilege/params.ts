@@ -1,14 +1,8 @@
 import { reactive } from '@thi.ng/rstream'
 import type { Stream } from '@thi.ng/rstream'
-import type { MaskShape, Point, RankId, SortMethod } from '../types'
-
-/**
- * Every parameter stream is created with `closeOut: "never"`, because a wiring
- * swap unsubscribes all connections before attaching new ones and the
- * parameters must survive that gap; see `streams/input.ts` for the full
- * reasoning.
- */
-const KEEP_OPEN = { closeOut: 'never' } as const
+import { KEEP_OPEN } from '../../dataflow/streams'
+import { SCALE_BOUNDS, SPEED_BOUNDS, scaleByWheel } from '../../dataflow/wiring'
+import type { MaskShape, Point, RankId, SortMethod, Wiring } from '../types'
 
 /** The parameters of the sortilege tool as plain values. */
 export interface SortilegeValues {
@@ -71,3 +65,31 @@ export const createSortilegeParams = (): SortilegeParams => ({
  * drive this shared one.
  */
 export const sortilegeParams: SortilegeParams = createSortilegeParams()
+
+/**
+ * The wiring sortilege starts with: the cursor drives the mask position, the
+ * held pointer drives engagement, the pointer's presence over the canvas drives
+ * the mask outline, the wheel scales the sorting speed and meta+wheel scales the
+ * mask.
+ *
+ * It lives beside the parameters it writes into, because it names them and
+ * falls back to their defaults. `dataflow/` holds the machinery a wiring is
+ * made of and knows no tool.
+ */
+export const defaultSortilegeWiring: Wiring<SortilegeParams> = [
+  (inputs, params) =>
+    inputs.position.subscribe({ next: (position) => params.position.next(position) }),
+  (inputs, params) => inputs.held.subscribe({ next: (held) => params.engaged.next(held) }),
+  (inputs, params) =>
+    inputs.hovering.subscribe({ next: (hovering) => params.hovering.next(hovering) }),
+  (inputs, params) =>
+    inputs.wheel.subscribe({
+      next: (deltaY) =>
+        scaleByWheel(params.speed, SORTILEGE_DEFAULTS.speed, SPEED_BOUNDS, deltaY),
+    }),
+  (inputs, params) =>
+    inputs.cmdWheel.subscribe({
+      next: (deltaY) =>
+        scaleByWheel(params.scale, SORTILEGE_DEFAULTS.scale, SCALE_BOUNDS, deltaY),
+    }),
+]
