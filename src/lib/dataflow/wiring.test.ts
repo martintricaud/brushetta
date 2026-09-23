@@ -6,16 +6,9 @@ import { KEEP_OPEN, createInputStreams } from './streams'
 import type { InputStreams } from './streams'
 import { Bounds, SCALE_BOUNDS, SPEED_BOUNDS, applyWiring, scaleByWheel } from './wiring'
 
-/** Wheel deltas are not cached; see `WHEEL_DELTA_OPTS` in `streams.ts`. */
+/** Mirrors `WHEEL_DELTA_OPTS` in `streams.ts`. */
 const WHEEL_DELTA_OPTS = { ...KEEP_OPEN, cache: false } as const
 
-/**
- * Input streams the test pushes into directly, standing in for the streams
- * `createInputStreams` builds from DOM events: `position`, `wheel` and
- * `cmdWheel` carry no value until one is pushed, `held` and `hovering` start
- * false, and the two wheel streams cache nothing, which is how the real bundle
- * behaves.
- */
 const syntheticInputs = () => {
   const position = stream<Point>(KEEP_OPEN)
   const held = reactive(false, KEEP_OPEN)
@@ -26,11 +19,7 @@ const syntheticInputs = () => {
   return { inputs, position, held, hovering, wheel, cmdWheel }
 }
 
-/**
- * A parameter bundle standing in for a tool's, holding the four kinds of value
- * a wiring drives: a position, a flag and two wheel-scaled numbers. `applyWiring`
- * is generic over the bundle, so these tests own theirs and name no tool.
- */
+/** `applyWiring` is generic over the bundle, so these tests own theirs and name no tool. */
 interface TestParams {
   readonly position: Stream<Point>
   readonly engaged: Stream<boolean>
@@ -38,7 +27,6 @@ interface TestParams {
   readonly scale: Stream<number>
 }
 
-/** The value each test parameter carries until the wiring writes into it. */
 const TEST_DEFAULTS = { position: { x: 0, y: 0 }, engaged: false, speed: 2000, scale: 48 }
 
 const testParams = (): TestParams => ({
@@ -48,7 +36,6 @@ const testParams = (): TestParams => ({
   scale: reactive(TEST_DEFAULTS.scale, KEEP_OPEN),
 })
 
-/** The wiring under test: one connection per input, as a tool's own wiring is built. */
 const testWiring = [
   (inputs: InputStreams, params: TestParams) =>
     inputs.position.subscribe({ next: (position) => params.position.next(position) }),
@@ -64,11 +51,6 @@ const testWiring = [
     }),
 ]
 
-/**
- * Dispatches a synthetic wheel event on `target`, carrying the fields the wheel
- * streams read. Node's `EventTarget` accepts a plain `Event` with extra fields
- * assigned, so the real input streams run here without a DOM.
- */
 const dispatchWheel = (target: EventTarget, deltaY: number, metaKey: boolean) => {
   target.dispatchEvent(Object.assign(new Event('wheel', { cancelable: true }), { deltaY, metaKey }))
 }

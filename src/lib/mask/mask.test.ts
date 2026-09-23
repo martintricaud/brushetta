@@ -3,36 +3,27 @@ import type { Region } from '../field/field'
 import { Mask, gatherMask, maskBounds, outlineGeometry } from './mask'
 import type { MaskShape, OutlineGeometry } from './mask'
 
-/** A canvas ten pixels on each side, big enough to hold a small mask and to clip one. */
+/** Ten a side: big enough to hold a small mask and to clip one. */
 const CANVAS = { width: 10, height: 10 }
 
-/** The offset the canvas grid gives pixel (x, y), which is what `gatherMask` returns. */
 const offsetOf = (x: number, y: number): number => y * CANVAS.width + x
 
-/**
- * The canvas coordinates the mask's offsets stand for, which is what the
- * expectations below are written in: an offset indexes the canvas' own pixel
- * grid, so the canvas width is the stride both here and in `gatherMask`.
- */
 const coordinates = (mask: Mask): [number, number][] =>
   Array.from(mask.offsets, (offset) => [offset % CANVAS.width, Math.floor(offset / CANVAS.width)])
 
-/** A canvas large enough to hold every mask the sweeps below gather, unclipped. */
+/** Large enough that no sweep below is clipped. */
 const SWEEP_CANVAS = { width: 100, height: 100 }
 
-/** A canvas small enough that the same sweep is clipped at the right and bottom edges. */
+/** Small enough that the same sweeps clip at the right and bottom edges. */
 const CLIPPING_CANVAS = { width: 40, height: 40 }
 
-/** The centres the sweeps below use, on both axes, in canvas pixels. */
 const CENTRES = [20, 33.5, 50]
 
-/** The half-extents the sweeps below use, in canvas pixels. */
+/** Half-extents, in canvas pixels. */
 const SCALES = [2, 5.5, 12]
 
-/** The two shapes, swept together wherever a property holds for both. */
 const SHAPES: MaskShape[] = ['circle', 'square']
 
-/** The outline's box. */
 const extent = (geometry: OutlineGeometry): Region =>
   geometry.shape === 'circle'
     ? {
@@ -168,8 +159,7 @@ describe('gatherMask', () => {
               const bounds = maskBounds(centre, scale)
               const mask = gatherMask(shape, centre, scale, canvas)
 
-              // A mask clipped away entirely reports the zero rect, which names
-              // no region and so is not compared against the extent.
+              // The zero rect names no region, so there is nothing to compare.
               if (mask.rect.width === 0) {
                 expect(mask.rect).toEqual({ x: 0, y: 0, width: 0, height: 0 })
                 expect(mask.offsets.length).toBe(0)
@@ -219,17 +209,14 @@ describe('outlineGeometry', () => {
             const box = extent(outlineGeometry(shape, centre, scale))
             const mask = gatherMask(shape, centre, scale, SWEEP_CANVAS)
 
-            // Clipping can only shrink the rect, so the invariant tests the
-            // geometry only while the whole mask lies inside the canvas.
+            // Clipping only shrinks the rect, so the invariant needs an unclipped mask.
             expect(box.x).toBeGreaterThanOrEqual(0)
             expect(box.y).toBeGreaterThanOrEqual(0)
             expect(box.x + box.width).toBeLessThanOrEqual(SWEEP_CANVAS.width - 1)
             expect(box.y + box.height).toBeLessThanOrEqual(SWEEP_CANVAS.height - 1)
             expect(mask.offsets.length).toBeGreaterThan(0)
 
-            // `gatherMask` measures a pixel from its own integer coordinate, so
-            // the rect covers the coordinates `rect.x` to `rect.x + width - 1`,
-            // and every one of them must fall inside the outline's box.
+            // A pixel is measured from its own integer coordinate, hence the -1.
             expect(mask.rect.x).toBeGreaterThanOrEqual(box.x)
             expect(mask.rect.y).toBeGreaterThanOrEqual(box.y)
             expect(mask.rect.x + mask.rect.width - 1).toBeLessThanOrEqual(box.x + box.width)

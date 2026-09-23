@@ -4,7 +4,7 @@ import { KEEP_OPEN } from '../dataflow/streams'
 import type { Bounds } from '../dataflow/wiring'
 import { bounded, choice } from './field'
 
-/** A parameter type with three members, standing in for a tool's own union. */
+/** Stands in for a tool's own union. */
 type Flavour = 'salt' | 'sugar' | 'vinegar'
 
 const FLAVOURS: Record<Flavour, string> = {
@@ -42,8 +42,7 @@ describe('choice', () => {
     field.choose('pepper')
     expect(param.deref()).toBe('salt')
 
-    // A select reports its value as a string, and `Object.prototype` carries
-    // names a naive membership test would accept.
+    // `Object.prototype` carries names a naive membership test would accept.
     field.choose('toString')
     expect(param.deref()).toBe('salt')
   })
@@ -96,8 +95,7 @@ describe('bounded', () => {
     field.set(LOUDNESS.min - 1)
     expect(param.deref()).toBe(5)
 
-    // An empty or unparsable number input reports `NaN`, which fails both
-    // comparisons.
+    // An empty number input reports `NaN`, which fails both comparisons.
     field.set(Number.NaN)
     expect(param.deref()).toBe(5)
   })

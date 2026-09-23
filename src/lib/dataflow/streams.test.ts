@@ -5,10 +5,8 @@ import { toStore } from './store'
 import { KEEP_OPEN, createInputStreams, frameClock } from './streams'
 
 /**
- * Dispatches a synthetic event carrying the fields the streams read. Node's
- * `EventTarget` accepts a plain `Event` with extra fields assigned, so these
- * tests need no DOM environment. Events are cancelable so that a test can
- * observe `preventDefault()`.
+ * A plain `Event` with fields assigned: Node's `EventTarget` needs no DOM.
+ * Cancelable, so `preventDefault()` is observable.
  */
 const dispatch = <T extends object>(target: EventTarget, type: string, fields: T) => {
   const event = Object.assign(new Event(type, { cancelable: true }), fields)
@@ -16,18 +14,13 @@ const dispatch = <T extends object>(target: EventTarget, type: string, fields: T
   return event
 }
 
-/**
- * An event target carrying spies for the two pointer-capture methods, standing
- * in for the canvas element. Node's `EventTarget` has no pointer capture of its
- * own, so the spies are what makes the capture calls observable in these tests.
- */
+/** Node's `EventTarget` has no pointer capture, so spies stand in for it. */
 const targetWithCaptureSpies = () =>
   Object.assign(new EventTarget(), {
     setPointerCapture: vi.fn<(pointerId: number) => void>(),
     releasePointerCapture: vi.fn<(pointerId: number) => void>(),
   })
 
-/** Subscribes to `src` and records everything it delivers until `unsubscribe` is called. */
 const collect = <T>(src: ISubscribable<T>) => {
   const values: T[] = []
   const sub = src.subscribe({
@@ -38,12 +31,7 @@ const collect = <T>(src: ISubscribable<T>) => {
   return { values, unsubscribe: () => sub.unsubscribe() }
 }
 
-/**
- * Asserts the `KEEP_OPEN` guarantee on one stream: after its last subscriber
- * leaves, the stream stays live, so a later subscriber receives the cached value
- * and every value fired afterwards. `fire(step)` triggers one input event and
- * `expected(step)` is the value the stream must then carry.
- */
+/** The `KEEP_OPEN` guarantee: the stream outlives its last subscriber. */
 const expectSurvivesResubscribe = <T>(
   src: ISubscribable<T>,
   fire: (step: number) => void,
@@ -63,13 +51,7 @@ const expectSurvivesResubscribe = <T>(
   expect(second.values).toEqual([expected(2), expected(3)])
 }
 
-/**
- * Asserts the same `KEEP_OPEN` guarantee on a stream that caches nothing, which
- * is how the two wheel streams are built. The witness differs because there is
- * no cached value to redeliver: a new subscriber must receive nothing until the
- * next event is fired, and must receive that event, which proves both that the
- * stream stayed live and that it replays no earlier delta.
- */
+/** The same guarantee without a cache: nothing reaches a new subscriber until the next event. */
 const expectUncachedSurvivesResubscribe = <T>(
   src: ISubscribable<T>,
   fire: (step: number) => void,

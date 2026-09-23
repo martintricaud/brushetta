@@ -5,16 +5,7 @@ import { createInputStreams } from './dataflow/streams'
 import { SCALE_BOUNDS, SPEED_BOUNDS, applyWiring } from './dataflow/wiring'
 import { DEFAULTS, createParams, defaultWiring, tool } from './tool'
 
-/**
- * Runs the cycle a mounted, unmounted and remounted panel puts a parameter
- * through, reading it the way the panel does: through `toStore`, whose
- * subscription Svelte ends with `unsubscribe()` when the component is destroyed.
- *
- * It reports what each of the two subscribers saw. `whileWatched` is pushed
- * while the first subscriber is attached, `whileUnwatched` while the parameter
- * has no subscriber at all, and `afterResubscribe` while the second one is
- * attached.
- */
+/** Svelte ends a panel's subscription on destroy, which is the unsubscribe here. */
 const panelCycle = <T>(
   param: Stream<T>,
   whileWatched: T,
@@ -38,14 +29,6 @@ const panelCycle = <T>(
   return { seenWhileMounted, seenAfterRemount }
 }
 
-/**
- * The panel is the first thing to unsubscribe a parameter stream, so it is the
- * first thing that would close one: under rstream's default close mode a stream
- * closes when its last subscriber leaves, and the closed stream would drop every
- * later value, leaving the tool deaf to the wiring. The bundle is built with
- * `KEEP_OPEN` against exactly that, and these are the tests that hold it in
- * place.
- */
 describe("the tool's parameters, read through the store adapter", () => {
   it('delivers the value it holds to the panel that subscribes to it', () => {
     const { seenWhileMounted } = panelCycle(tool.params.speed, 11, 22, 33)
@@ -67,16 +50,10 @@ describe("the tool's parameters, read through the store adapter", () => {
   })
 })
 
-/**
- * Dispatches a synthetic pointer or wheel event on `target`, carrying the fields
- * the input streams read. Node's `EventTarget` accepts a plain `Event` with
- * extra fields assigned, so the real input streams run here without a DOM.
- */
 const dispatch = <T extends object>(target: EventTarget, type: string, fields: T): void => {
   target.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), fields))
 }
 
-/** A `deltaY` large enough that a handful of events reach either clamp. */
 const BIG_WHEEL_STEP = 1000
 
 describe('defaultWiring', () => {

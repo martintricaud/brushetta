@@ -6,12 +6,7 @@ import type { Sequence, SortMethod } from './sort'
 
 const METHODS: SortMethod[] = ['bubble', 'insertion', 'merge']
 
-/**
- * A sequence of grey pixels, one per level, each carrying its starting slot in
- * its alpha channel. `brightness` ignores alpha and returns the grey level, so a
- * level is the pixel's rank and the alpha says where that pixel started, which
- * is how the tests below read a permutation back out of the sequence.
- */
+/** Each pixel carries its starting slot in alpha, which `brightness` ignores. */
 const sequenceOf = (levels: readonly number[]) => {
   const rgba = new Uint8ClampedArray(levels.length * 4)
   levels.forEach((level, i) => {
@@ -24,25 +19,20 @@ const sequenceOf = (levels: readonly number[]) => {
   return { sequence, rgba, pixels, offsets }
 }
 
-/** The grey levels the sequence's slots now rank, in slot order. */
 const levelsOf = (sequence: Sequence): number[] =>
   Array.from(sequence.keys.subarray(0, sequence.length), (key) => Math.round(key))
 
-/**
- * The starting slot of the pixel now in each slot, read back through the pixel
- * buffer so that the check covers `storeSequence` and never depends on how a
- * platform packs the four channels into a word.
- */
+/** Read back through the buffer, so the check covers `storeSequence` and no word packing. */
 const originsOf = ({ sequence, rgba, pixels, offsets }: ReturnType<typeof sequenceOf>): number[] => {
   storeSequence(sequence, offsets, pixels)
   return Array.from({ length: sequence.length }, (_, i) => rgba[i * 4 + 3])
 }
 
-/** Sorted by level, keeping equal levels in their starting order, as all three steppers do. */
+/** Stable, as all three steppers are. */
 const stableOrder = (levels: readonly number[]): number[] =>
   levels.map((_, i) => i).sort((a, b) => levels[a] - levels[b])
 
-/** Steps until the stepper reports it is done, with a ceiling so a stuck stepper fails loudly. */
+/** The ceiling makes a stuck stepper fail loudly. */
 const stepToCompletion = (method: SortMethod, sequence: Sequence, budget: number): number => {
   const stepper = createStepper(method, sequence)
   let steps = 0
@@ -89,7 +79,7 @@ describe.each(METHODS)('the %s stepper', (method) => {
 })
 
 describe('a stepper against a reference sort', () => {
-  /** Levels chosen with many duplicates, so that an unstable stepper would show up. */
+  /** Many duplicates, so an unstable stepper shows up. */
   const noisy = Array.from({ length: 64 }, (_, i) => (i * 37) % 8)
 
   it.each(METHODS)('leaves %s holding the same order as a stable reference sort', (method) => {
@@ -102,7 +92,7 @@ describe('a stepper against a reference sort', () => {
 })
 
 describe('the operation budget', () => {
-  /** Reversed, so every comparison costs a move and progress is easy to bound. */
+  /** Reversed, so every comparison costs a move. */
   const reversed = Array.from({ length: 40 }, (_, i) => 40 - i)
 
   it.each(['bubble', 'insertion'] as const)(

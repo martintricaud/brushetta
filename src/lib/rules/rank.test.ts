@@ -2,23 +2,13 @@ import { describe, expect, it } from 'vitest'
 import { blue, brightness, green, hue, rankFor, red, saturation } from './rank'
 import type { RankId } from './rank'
 
-/**
- * An RGBA buffer holding the pixels given, in order. A rank takes the whole
- * buffer and an index into it, so every test that cares about the index builds a
- * buffer of more than one pixel: a rank that ignored its index would still pass
- * on a one-pixel buffer.
- */
+/** More than one pixel, because a rank ignoring its index would pass on one. */
 const buffer = (...pixels: [number, number, number, number][]): Uint8ClampedArray =>
   new Uint8ClampedArray(pixels.flat())
 
-/** An opaque pixel of the colour given, for a buffer built by `buffer`. */
 const opaque = (r: number, g: number, b: number): [number, number, number, number] => [r, g, b, 255]
 
-/**
- * Every rank id, as a record keyed by the type: adding a seventh rank stops this
- * file compiling until the test below covers it too, the same mechanism the
- * panel's record of labels uses.
- */
+/** Keyed by the type, so a seventh rank stops this file compiling. */
 const ALL_IDS: Record<RankId, true> = {
   brightness: true,
   hue: true,

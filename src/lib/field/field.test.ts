@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { Region, blitRegion, createField, drawImage, pixelsOf } from './field'
 
-/** An `ImageData` of `width` x `height`, which Node does not provide a constructor for. */
+/** Node provides no `ImageData` constructor. */
 const imageData = (width: number, height: number, data?: ImageDataArray): ImageData => ({
   colorSpace: 'srgb',
   data: data ?? new Uint8ClampedArray(width * height * 4),
@@ -9,14 +9,12 @@ const imageData = (width: number, height: number, data?: ImageDataArray): ImageD
   height,
 })
 
-/** An opaque grey per pixel, which is enough to tell one row of pixels from another. */
 const greys = (levels: readonly number[]): ImageDataArray => {
   const rgba = new Uint8ClampedArray(levels.length * 4)
   levels.forEach((level, x) => rgba.set([level, level, level, 255], x * 4))
   return rgba
 }
 
-/** What the stubbed decoder hands back for a file, standing in for a decoded image. */
 interface StubBitmap {
   readonly width: number
   readonly height: number
@@ -24,10 +22,7 @@ interface StubBitmap {
   readonly close: () => void
 }
 
-/**
- * A file the stubbed `createImageBitmap` decodes back into the greys it was
- * built from, so a test names an image by its pixels and never by its bytes.
- */
+/** Names an image by its pixels, never by its bytes. */
 const imageFile = (levels: readonly number[]): Blob => ({ levels }) as unknown as Blob
 
 vi.stubGlobal('createImageBitmap', async (file: Blob): Promise<StubBitmap> => {
@@ -35,14 +30,6 @@ vi.stubGlobal('createImageBitmap', async (file: Blob): Promise<StubBitmap> => {
   return { width: levels.length, height: 1, levels, close: () => {} }
 })
 
-/**
- * A canvas one row tall whose displayed pixels live in `screen`, with the four
- * context calls the field makes: `createImageData` for a canvas nothing has been
- * drawn on, `drawImage` for a decode, `getImageData` for the read-back that
- * follows it, and `putImageData` for the blit. `reads` counts the read-backs and
- * `blits` records the dirty rectangle each blit was given, so a test can tell
- * what reached the canvas and how.
- */
 const stubCanvas = (width: number) => {
   let screen = new Uint8ClampedArray(width * 4)
   const blits: (Region | undefined)[] = []
@@ -53,8 +40,7 @@ const stubCanvas = (width: number) => {
     drawImage: (bitmap: StubBitmap): void => {
       screen = greys(bitmap.levels)
     },
-    // The field only ever reads the whole canvas back, so the stub hands over
-    // the whole screen rather than honouring a sub-rectangle it never receives.
+    // The field reads only the whole canvas back, so the stub ignores sub-rectangles.
     getImageData: (): ImageData => {
       reads++
       return imageData(screen.length / 4, 1, screen.slice())
@@ -90,7 +76,6 @@ const stubCanvas = (width: number) => {
 
   return {
     element,
-    /** The grey level of every pixel the canvas displays, left to right. */
     row: (): number[] => Array.from({ length: screen.length / 4 }, (_, x) => screen[x * 4]),
     blits: (): (Region | undefined)[] => blits,
     reads: (): number => reads,
@@ -147,8 +132,7 @@ describe('drawImage', () => {
     await drawImage(imageFile([10, 20, 30, 40]), field)
     const first = field.image
 
-    // A sort would have left the buffer holding pixels the new image must not
-    // inherit, so the second load overwrites every one of them.
+    // Dirties the buffer, as a sort would, so the second load must overwrite it.
     field.pixels.rgba.set([255, 255, 255, 255])
     await drawImage(imageFile([50, 60, 70]), field)
 
@@ -169,8 +153,6 @@ describe('blitRegion', () => {
     field.pixels.rgba.set(greys([11, 22, 33, 44]))
     blitRegion(field, { x: 1, y: 0, width: 2, height: 1 })
 
-    // The two pixels outside the region still show what the image load put
-    // there, although the buffer has since changed underneath them.
     expect(canvas.row()).toEqual([10, 22, 33, 40])
     expect(canvas.blits()).toEqual([{ x: 1, y: 0, width: 2, height: 1 }])
   })
