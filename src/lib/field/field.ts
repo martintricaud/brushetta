@@ -9,11 +9,30 @@ export interface Point {
 }
 
 /** An axis-aligned region of the canvas, in canvas pixels. */
-export interface Region {
+export type Region = {
   readonly x: number
   readonly y: number
   readonly width: number
   readonly height: number
+}
+
+const emptyRegion: Region = { x: 0, y: 0, width: 0, height: 0 }
+
+export const Region = {
+  empty: emptyRegion,
+  union: (a: Region, b: Region): Region => {
+    // Zero area is the neutral.
+    if (a.width <= 0 || a.height <= 0) return b
+    if (b.width <= 0 || b.height <= 0) return a
+    const x = Math.min(a.x, b.x)
+    const y = Math.min(a.y, b.y)
+    return {
+      x,
+      y,
+      width: Math.max(a.x + a.width, b.x + b.width) - x,
+      height: Math.max(a.y + a.height, b.y + b.height) - y,
+    }
+  },
 }
 
 /**

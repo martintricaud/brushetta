@@ -3,9 +3,19 @@ import { clamp } from 'remeda'
 import type { InputStreams } from './streams'
 
 /** The lowest and highest value the wheel may drive a parameter to. */
-export interface Bounds {
+export type Bounds = {
   readonly min: number
   readonly max: number
+}
+
+const unbounded: Bounds = { min: -Infinity, max: Infinity }
+
+export const Bounds = {
+  unbounded,
+  intersect: (a: Bounds, b: Bounds): Bounds => ({
+    min: Math.max(a.min, b.min),
+    max: Math.min(a.max, b.max),
+  }),
 }
 
 /** Sorting speed stays between one operation per frame and a million. */

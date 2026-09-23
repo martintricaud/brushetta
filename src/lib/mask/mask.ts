@@ -1,46 +1,19 @@
 import { clamp } from 'remeda'
-import type { Region } from '../field/field'
+import { Region } from '../field/field'
 import type { Point } from '../field/field'
 
 /** The shape of the region a mask covers around its centre. */
 export type MaskShape = 'circle' | 'square'
 
-/** The pixel dimensions a mask is clipped to, which a canvas element satisfies. */
-export interface CanvasBounds {
-  readonly width: number
-  readonly height: number
-}
-
-/**
- * The box one mask spans before any clipping, as its four edges in canvas
- * pixels. The edges are fractional, because a centre and a half-extent are.
- */
-export interface MaskBounds {
-  readonly left: number
-  readonly top: number
-  readonly right: number
-  readonly bottom: number
-}
-
-/**
- * The box a mask centred on `centre` with half-extent `scale` spans: `scale`
- * pixels either side of the centre on each axis. Both shapes span this same
- * box, because the shape decides which pixels inside the box are covered rather
- * than how far the mask reaches.
- *
- * This is the one statement of that extent. `gatherMask` clips these edges to
- * the canvas to decide which pixels it gathers, and `outlineGeometry` draws
- * them, so the outline and the gathered pixels agree by construction.
- */
-export const maskBounds = (centre: Point, scale: number): MaskBounds => ({
-  left: centre.x - scale,
-  top: centre.y - scale,
-  right: centre.x + scale,
-  bottom: centre.y + scale,
+export const maskBounds = (centre: Point, scale: number): Region => ({
+  x: centre.x - scale,
+  y: centre.y - scale,
+  width: scale * 2,
+  height: scale * 2,
 })
 
 /** The pixels one mask covers, and the rectangle they sit inside. */
-export interface Mask {
+export type Mask = {
   /**
    * The mask's bounding box, clipped to the canvas. It names the dirty
    * rectangle a blit passes once the masked pixels have changed.
@@ -58,34 +31,30 @@ export interface Mask {
   readonly offsets: Int32Array
 }
 
-/** What a mask lying entirely outside the canvas covers. */
-const EMPTY_RECT: Region = { x: 0, y: 0, width: 0, height: 0 }
-const EMPTY_OFFSETS = new Int32Array(0)
+const emptyMask: Mask = { rect: Region.empty, offsets: new Int32Array(0) }
 
-/**
- * Collects the pixels the mask covers when it is centred on `centre` with
- * half-extent `scale`: for a square, every pixel within `scale` of the centre on
- * both axes; for a circle, every pixel within `scale` of the centre by Euclidean
- * distance. The result is clipped to `canvas`, and a mask lying entirely outside
- * it comes back with a zero-sized rect and no offsets, which the caller must
- * treat as nothing to sort.
- */
+export const Mask = {
+  empty: emptyMask,
+  union: (a: Mask, b: Mask): Mask => ({
+    rect: Region.union(a.rect, b.rect),
+    offsets: Int32Array.from(new Set([...a.offsets, ...b.offsets])).sort(),
+  }),
+}
+
+/** A mask wholly off the canvas gathers nothing, which the caller must skip. */
 export const gatherMask = (
   shape: MaskShape,
   centre: Point,
   scale: number,
-  canvas: CanvasBounds,
+  canvas: { readonly width: number; readonly height: number },
 ): Mask => {
   const bounds = maskBounds(centre, scale)
-  // Each edge is clipped to the canvas first and rounded inward to a whole pixel
-  // after. The order is free — `ceil` and `floor` are monotone and a canvas'
-  // dimensions are whole pixels — and it keeps `-0` out of the rect, which is
-  // what `Math.ceil` returns for an edge lying just outside the left or top one.
-  const left = Math.ceil(clamp(bounds.left, { min: 0 }))
-  const right = Math.floor(clamp(bounds.right, { max: canvas.width - 1 }))
-  const top = Math.ceil(clamp(bounds.top, { min: 0 }))
-  const bottom = Math.floor(clamp(bounds.bottom, { max: canvas.height - 1 }))
-  if (right < left || bottom < top) return { rect: EMPTY_RECT, offsets: EMPTY_OFFSETS }
+  // -0 would survive clamp.
+  const left = Math.ceil(clamp(bounds.x, { min: 0 }))
+  const right = Math.floor(clamp(bounds.x + bounds.width, { max: canvas.width - 1 }))
+  const top = Math.ceil(clamp(bounds.y, { min: 0 }))
+  const bottom = Math.floor(clamp(bounds.y + bounds.height, { max: canvas.height - 1 }))
+  if (right < left || bottom < top) return Mask.empty
 
   const rect: Region = { x: left, y: top, width: right - left + 1, height: bottom - top + 1 }
   const offsets = new Int32Array(rect.width * rect.height)
@@ -128,20 +97,13 @@ export type OutlineGeometry =
   | { readonly shape: 'circle'; readonly cx: number; readonly cy: number; readonly r: number }
   | { readonly shape: 'square'; readonly x: number; readonly y: number; readonly size: number }
 
-/**
- * The outline of a mask of `shape` centred on `centre` with half-extent
- * `scale`: a circle inscribed in the box `maskBounds` returns, or that box
- * itself. Both are drawn from that one box, which is the extent `gatherMask`
- * clips its pixels to, so the outline contains every pixel that mask sorts.
- */
 export const outlineGeometry = (
   shape: MaskShape,
   centre: Point,
   scale: number,
 ): OutlineGeometry => {
-  const { left, top, right, bottom } = maskBounds(centre, scale)
-  const size = right - left
+  const { x, y, width, height } = maskBounds(centre, scale)
   return shape === 'circle'
-    ? { shape, cx: left + size / 2, cy: top + (bottom - top) / 2, r: size / 2 }
-    : { shape, x: left, y: top, size }
+    ? { shape, cx: x + width / 2, cy: y + height / 2, r: width / 2 }
+    : { shape, x, y, size: width }
 }

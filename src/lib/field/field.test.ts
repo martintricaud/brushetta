@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { blitRegion, createField, drawImage, pixelsOf } from './field'
-import type { Region } from './field'
+import { Region, blitRegion, createField, drawImage, pixelsOf } from './field'
 
 /** An `ImageData` of `width` x `height`, which Node does not provide a constructor for. */
 const imageData = (width: number, height: number, data?: ImageDataArray): ImageData => ({
@@ -97,6 +96,25 @@ const stubCanvas = (width: number) => {
     reads: (): number => reads,
   }
 }
+
+const REGIONS: Region[] = [
+  { x: 3, y: 2, width: 2, height: 2 },
+  { x: 8, y: 1, width: 3, height: 1 },
+  { x: -2, y: 6, width: 1, height: 4 },
+]
+
+describe('Region', () => {
+  const [a, b, c] = REGIONS
+
+  it('leaves a region away from the origin unchanged when unioned with the empty one', () => {
+    expect(Region.union(Region.empty, a)).toEqual(a)
+    expect(Region.union(a, Region.empty)).toEqual(a)
+  })
+
+  it('unions three regions to the same region whichever pair is unioned first', () => {
+    expect(Region.union(Region.union(a, b), c)).toEqual(Region.union(a, Region.union(b, c)))
+  })
+})
 
 describe('createField', () => {
   it('owns a transparent buffer the size of the canvas, read back from nothing', () => {

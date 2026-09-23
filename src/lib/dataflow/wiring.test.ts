@@ -4,8 +4,7 @@ import { describe, expect, it } from 'vitest'
 import type { Point } from '../field/field'
 import { KEEP_OPEN, createInputStreams } from './streams'
 import type { InputStreams } from './streams'
-import { SCALE_BOUNDS, SPEED_BOUNDS, applyWiring, scaleByWheel } from './wiring'
-import type { Bounds } from './wiring'
+import { Bounds, SCALE_BOUNDS, SPEED_BOUNDS, applyWiring, scaleByWheel } from './wiring'
 
 /** Wheel deltas are not cached; see `WHEEL_DELTA_OPTS` in `streams.ts`. */
 const WHEEL_DELTA_OPTS = { ...KEEP_OPEN, cache: false } as const
@@ -76,6 +75,27 @@ const dispatchWheel = (target: EventTarget, deltaY: number, metaKey: boolean) =>
 
 /** A `deltaY` large enough that a handful of events reach either clamp. */
 const BIG_WHEEL_STEP = 1000
+
+const BOUNDS: Bounds[] = [
+  { min: 0, max: 10 },
+  { min: 5, max: 20 },
+  { min: -5, max: 8 },
+]
+
+describe('Bounds', () => {
+  const [a, b, c] = BOUNDS
+
+  it('leaves bounds unchanged when intersected with the unbounded ones on either side', () => {
+    expect(Bounds.intersect(Bounds.unbounded, a)).toEqual(a)
+    expect(Bounds.intersect(a, Bounds.unbounded)).toEqual(a)
+  })
+
+  it('intersects three bounds to the same bounds whichever pair is intersected first', () => {
+    expect(Bounds.intersect(Bounds.intersect(a, b), c)).toEqual(
+      Bounds.intersect(a, Bounds.intersect(b, c)),
+    )
+  })
+})
 
 describe('scaleByWheel', () => {
   const bounds: Bounds = { min: 10, max: 1000 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { gatherMask, maskBounds, outlineGeometry } from './mask'
-import type { CanvasBounds, Mask, MaskBounds, MaskShape, OutlineGeometry } from './mask'
+import type { Region } from '../field/field'
+import { Mask, gatherMask, maskBounds, outlineGeometry } from './mask'
+import type { MaskShape, OutlineGeometry } from './mask'
 
 /** A canvas ten pixels on each side, big enough to hold a small mask and to clip one. */
 const CANVAS = { width: 10, height: 10 }
@@ -31,38 +32,53 @@ const SCALES = [2, 5.5, 12]
 /** The two shapes, swept together wherever a property holds for both. */
 const SHAPES: MaskShape[] = ['circle', 'square']
 
-/** The outline's bounding box, whichever of the two shapes it is. */
-const extent = (geometry: OutlineGeometry): MaskBounds =>
+/** The outline's box. */
+const extent = (geometry: OutlineGeometry): Region =>
   geometry.shape === 'circle'
     ? {
-        left: geometry.cx - geometry.r,
-        top: geometry.cy - geometry.r,
-        right: geometry.cx + geometry.r,
-        bottom: geometry.cy + geometry.r,
+        x: geometry.cx - geometry.r,
+        y: geometry.cy - geometry.r,
+        width: geometry.r * 2,
+        height: geometry.r * 2,
       }
-    : {
-        left: geometry.x,
-        top: geometry.y,
-        right: geometry.x + geometry.size,
-        bottom: geometry.y + geometry.size,
-      }
+    : { x: geometry.x, y: geometry.y, width: geometry.size, height: geometry.size }
 
-/** The offsets of `mask` that fall outside `bounds`, read against `canvas`' stride. */
-const outside = (mask: Mask, bounds: MaskBounds, canvas: CanvasBounds): number[] =>
+const outside = (mask: Mask, bounds: Region, canvas: { width: number }): number[] =>
   Array.from(mask.offsets).filter((offset) => {
     const x = offset % canvas.width
     const y = Math.floor(offset / canvas.width)
-    return x < bounds.left || x > bounds.right || y < bounds.top || y > bounds.bottom
+    return (
+      x < bounds.x || x > bounds.x + bounds.width || y < bounds.y || y > bounds.y + bounds.height
+    )
   })
+
+const MASKS: Mask[] = [
+  { rect: { x: 3, y: 2, width: 2, height: 2 }, offsets: Int32Array.from([23, 24, 33, 34]) },
+  { rect: { x: 8, y: 1, width: 2, height: 1 }, offsets: Int32Array.from([18, 19]) },
+  { rect: { x: 0, y: 6, width: 1, height: 3 }, offsets: Int32Array.from([60, 70, 80]) },
+]
 
 describe('maskBounds', () => {
   it('spans the scale either side of the centre on each axis', () => {
     expect(maskBounds({ x: 40, y: 25 }, 12)).toEqual({
-      left: 28,
-      top: 13,
-      right: 52,
-      bottom: 37,
+      x: 28,
+      y: 13,
+      width: 24,
+      height: 24,
     })
+  })
+})
+
+describe('Mask', () => {
+  const [a, b, c] = MASKS
+
+  it('leaves a mask away from the origin unchanged when unioned with the empty one', () => {
+    expect(Mask.union(Mask.empty, a)).toEqual(a)
+    expect(Mask.union(a, Mask.empty)).toEqual(a)
+  })
+
+  it('unions three masks to the same mask whichever pair is unioned first', () => {
+    expect(Mask.union(Mask.union(a, b), c)).toEqual(Mask.union(a, Mask.union(b, c)))
   })
 })
 
@@ -160,10 +176,12 @@ describe('gatherMask', () => {
                 continue
               }
 
-              expect(mask.rect.x).toBeGreaterThanOrEqual(bounds.left)
-              expect(mask.rect.y).toBeGreaterThanOrEqual(bounds.top)
-              expect(mask.rect.x + mask.rect.width - 1).toBeLessThanOrEqual(bounds.right)
-              expect(mask.rect.y + mask.rect.height - 1).toBeLessThanOrEqual(bounds.bottom)
+              const right = bounds.x + bounds.width
+              const bottom = bounds.y + bounds.height
+              expect(mask.rect.x).toBeGreaterThanOrEqual(bounds.x)
+              expect(mask.rect.y).toBeGreaterThanOrEqual(bounds.y)
+              expect(mask.rect.x + mask.rect.width - 1).toBeLessThanOrEqual(right)
+              expect(mask.rect.y + mask.rect.height - 1).toBeLessThanOrEqual(bottom)
               expect(outside(mask, bounds, canvas)).toEqual([])
             }
           }
@@ -203,19 +221,19 @@ describe('outlineGeometry', () => {
 
             // Clipping can only shrink the rect, so the invariant tests the
             // geometry only while the whole mask lies inside the canvas.
-            expect(box.left).toBeGreaterThanOrEqual(0)
-            expect(box.top).toBeGreaterThanOrEqual(0)
-            expect(box.right).toBeLessThanOrEqual(SWEEP_CANVAS.width - 1)
-            expect(box.bottom).toBeLessThanOrEqual(SWEEP_CANVAS.height - 1)
+            expect(box.x).toBeGreaterThanOrEqual(0)
+            expect(box.y).toBeGreaterThanOrEqual(0)
+            expect(box.x + box.width).toBeLessThanOrEqual(SWEEP_CANVAS.width - 1)
+            expect(box.y + box.height).toBeLessThanOrEqual(SWEEP_CANVAS.height - 1)
             expect(mask.offsets.length).toBeGreaterThan(0)
 
             // `gatherMask` measures a pixel from its own integer coordinate, so
             // the rect covers the coordinates `rect.x` to `rect.x + width - 1`,
             // and every one of them must fall inside the outline's box.
-            expect(mask.rect.x).toBeGreaterThanOrEqual(box.left)
-            expect(mask.rect.y).toBeGreaterThanOrEqual(box.top)
-            expect(mask.rect.x + mask.rect.width - 1).toBeLessThanOrEqual(box.right)
-            expect(mask.rect.y + mask.rect.height - 1).toBeLessThanOrEqual(box.bottom)
+            expect(mask.rect.x).toBeGreaterThanOrEqual(box.x)
+            expect(mask.rect.y).toBeGreaterThanOrEqual(box.y)
+            expect(mask.rect.x + mask.rect.width - 1).toBeLessThanOrEqual(box.x + box.width)
+            expect(mask.rect.y + mask.rect.height - 1).toBeLessThanOrEqual(box.y + box.height)
           }
         }
       }
