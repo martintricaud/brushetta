@@ -1,5 +1,7 @@
 <script lang="ts">
-  import MaskOverlay from '../canvas/MaskOverlay.svelte'
+  import Outline from '../mask/Outline.svelte'
+  import type { MaskShape } from '../mask/mask'
+  import type { PointerPosition } from '../streams/input'
 
   interface Props {
     /**
@@ -8,9 +10,24 @@
      * from this reference.
      */
     element?: HTMLCanvasElement
+    /** Centre of the mask outline, in canvas pixels. */
+    position: PointerPosition
+    /** Radius of a circular mask, or half-width of a square one, in canvas pixels. */
+    scale: number
+    /** Which of the two shapes the outline draws. */
+    shape: MaskShape
+    /** True while the tool is working on the pixels under the mask. */
+    engaged: boolean
+    /** True while the pointer is over the canvas. */
+    hovering: boolean
   }
 
-  let { element = $bindable() }: Props = $props()
+  /**
+   * The five outline values are passed straight through to `Outline`. They come
+   * from the app, which reads them off the tool's parameters, so neither the
+   * canvas nor the outline depends on a tool.
+   */
+  let { element = $bindable(), position, scale, shape, engaged, hovering }: Props = $props()
 </script>
 
 <!--
@@ -19,11 +36,11 @@
   and the pixel buffer index with.
 
   The container exists for the overlay, which is drawn over the canvas rather
-  than onto it; see `MaskOverlay.svelte` for why.
+  than onto it; see `Outline.svelte` for why.
 -->
 <div>
   <canvas bind:this={element}></canvas>
-  <MaskOverlay />
+  <Outline {position} {scale} {shape} {engaged} {hovering} />
 </div>
 
 <style>

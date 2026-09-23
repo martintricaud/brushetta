@@ -1,6 +1,7 @@
 <script lang="ts">
   import Canvas from './lib/field/Canvas.svelte'
   import { createField } from './lib/field/field'
+  import { toStore } from './lib/streams/adapter'
   import { createInputStreams } from './lib/streams/input'
   import { selectedTool, wireWhileSelected } from './lib/tools/selection'
   import { attachSortilegeEffect } from './lib/tools/sortilege/effect'
@@ -19,6 +20,19 @@
    * built for the life of the page.
    */
   let field = $derived(canvas === undefined ? undefined : createField(canvas))
+
+  /**
+   * The five values the mask outline is drawn from, read here as Svelte stores
+   * and handed to `Canvas`, which forwards them to the outline. Reading them
+   * here is what keeps the field and the mask independent of any tool, and the
+   * outline follows every change to them however it was made: the pointer, the
+   * wheel or the panel's own fields.
+   */
+  const position = toStore(sortilegeParams.position)
+  const scale = toStore(sortilegeParams.scale)
+  const shape = toStore(sortilegeParams.shape)
+  const engaged = toStore(sortilegeParams.engaged)
+  const hovering = toStore(sortilegeParams.hovering)
 
   /**
    * Connects the tool to the canvas once the canvas is mounted. The app owns the
@@ -53,5 +67,12 @@
     <ImagePicker {field} />
     <Toolbar />
   </header>
-  <Canvas bind:element={canvas} />
+  <Canvas
+    bind:element={canvas}
+    position={$position}
+    scale={$scale}
+    shape={$shape}
+    engaged={$engaged}
+    hovering={$hovering}
+  />
 </main>

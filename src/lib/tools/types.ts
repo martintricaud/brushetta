@@ -9,8 +9,8 @@ export type ToolId = 'sortilege'
 /** How sortilege orders the pixels it has gathered. */
 export type SortMethod = 'bubble' | 'insertion' | 'merge'
 
-/** The shape of the region sortilege gathers around the cursor. */
-export type MaskShape = 'circle' | 'square'
+/** The shape of the region sortilege gathers around the cursor. Declared by the mask. */
+export type { MaskShape } from '../mask/mask'
 
 /** Identifies the function that ranks two pixels against each other. */
 export type ComparatorId = 'brightness' | 'hue' | 'saturation' | 'red' | 'green' | 'blue'

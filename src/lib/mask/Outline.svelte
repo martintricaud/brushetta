@@ -1,7 +1,27 @@
 <script lang="ts">
-  import { toStore } from '../streams/adapter'
-  import { sortilegeParams } from '../tools/sortilege/params'
-  import { outlineGeometry } from './outline'
+  import type { PointerPosition } from '../streams/input'
+  import { outlineGeometry } from './mask'
+  import type { MaskShape } from './mask'
+
+  interface Props {
+    /** Centre of the mask, in canvas pixels. */
+    position: PointerPosition
+    /** Radius of a circular mask, or half-width of a square one, in canvas pixels. */
+    scale: number
+    /** Which of the two shapes the outline draws. */
+    shape: MaskShape
+    /** True while the tool is working on the pixels under the mask. */
+    engaged: boolean
+    /** True while the pointer is over the canvas. */
+    hovering: boolean
+  }
+
+  /**
+   * The five values arrive as props rather than from a parameter bundle, so the
+   * outline draws whatever its parent hands it and this component depends on no
+   * tool.
+   */
+  let { position, scale, shape, engaged, hovering }: Props = $props()
 
   /**
    * The two strokes the outline is drawn with, backdrop first: a wide white
@@ -15,31 +35,20 @@
   ]
 
   /**
-   * The parameters the outline is drawn from, read through the store adapter, so
-   * the outline follows every change to them however it was made: the pointer,
-   * the wheel or the panel's own fields.
-   */
-  const position = toStore(sortilegeParams.position)
-  const scale = toStore(sortilegeParams.scale)
-  const shape = toStore(sortilegeParams.shape)
-  const engaged = toStore(sortilegeParams.engaged)
-  const hovering = toStore(sortilegeParams.hovering)
-
-  /**
    * The outline shows while the pointer is over the canvas, and while the tool
    * is engaged. The second condition matters because the canvas captures the
    * pointer on `pointerdown`, so a drag that leaves the canvas keeps sorting,
    * and the outline must not vanish mid-stroke.
    */
-  const visible = $derived($hovering || $engaged)
-  const geometry = $derived(outlineGeometry($shape, $position, $scale))
+  const visible = $derived(hovering || engaged)
+  const geometry = $derived(outlineGeometry(shape, position, scale))
 </script>
 
 <!--
   The outline is stacked over the canvas rather than drawn onto it, because the
-  sortilege effect reads the mask's pixels back from the canvas and writes them
-  again every frame, so anything drawn there would be gathered and sorted along
-  with the image.
+  field owns the canvas' pixels and the canvas only shows them: anything drawn
+  straight onto the canvas is absent from the field's buffer, and the next blit
+  of a rectangle covering it paints it away.
 
   The SVG carries no `viewBox` and no `width`/`height` attributes: its box comes
   from the rules below, which stretch it over the canvas, and with no `viewBox`
