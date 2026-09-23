@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { createField } from '../../field/field'
+import type { Region } from '../../field/field'
 import { frameClock } from '../../streams/raf'
 import { attachSortilegeEffect } from './effect'
 import { SORTILEGE_DEFAULTS, sortilegeParams } from './params'
@@ -28,50 +30,81 @@ const tick = (): void => {
 }
 
 /**
- * A canvas whose pixels live in one array: `getImageData` copies a rect out of
- * it and `putImageData` copies a rect back in, which is all `readRegion` and
- * `writeRegion` ask of a canvas. `writes` counts the write-backs, which is how the
- * tests tell a frame that sorted something from a frame that did nothing.
+ * A field over a stub canvas, seeded once with `levels`. The field owns the
+ * pixels the effect sorts; the canvas holds only what a blit has put there, so
+ * `row` answers what a viewer would see. `blits` records the dirty rectangle
+ * each `putImageData` was given, which is how the tests tell a frame that sorted
+ * something from a frame that did nothing and how they tell a rectangle blit
+ * from a whole-canvas one. `reads` counts `getImageData` calls, which a stroke
+ * must never make.
  *
- * The canvas is one row of opaque greys, so `brightness` ranks a pixel by its
- * grey level and one number per pixel describes the whole canvas.
+ * The field is one row of opaque greys, so `brightness` ranks a pixel by its
+ * grey level and one number per pixel describes the whole field.
  */
-const stubCanvas = (levels: readonly number[]) => {
+const stubField = (levels: readonly number[]) => {
   const width = levels.length
   const height = 1
-  const data = new Uint8ClampedArray(width * height * 4)
-  let writes = 0
-
-  const setRow = (values: readonly number[]): void => {
-    values.forEach((level, x) => data.set([level, level, level, 255], x * 4))
-  }
+  const screen = new Uint8ClampedArray(width * height * 4)
+  const blits: (Region | undefined)[] = []
+  let reads = 0
 
   const context = {
-    getImageData: (x: number, y: number, w: number, h: number): ImageData => {
-      const out = new Uint8ClampedArray(w * h * 4)
-      for (let line = 0; line < h; line++) {
-        const from = ((y + line) * width + x) * 4
-        out.set(data.subarray(from, from + w * 4), line * w * 4)
-      }
-      return { colorSpace: 'srgb', data: out, width: w, height: h }
+    createImageData: (w: number, h: number): ImageData => ({
+      colorSpace: 'srgb',
+      data: new Uint8ClampedArray(w * h * 4),
+      width: w,
+      height: h,
+    }),
+    getImageData: (): ImageData => {
+      reads++
+      return { colorSpace: 'srgb', data: screen.slice(), width, height }
     },
-    putImageData: (image: ImageData, x: number, y: number): void => {
-      writes++
-      for (let line = 0; line < image.height; line++) {
-        const from = line * image.width * 4
-        data.set(image.data.subarray(from, from + image.width * 4), ((y + line) * width + x) * 4)
+    putImageData: (
+      image: ImageData,
+      dx: number,
+      dy: number,
+      x?: number,
+      y?: number,
+      w?: number,
+      h?: number,
+    ): void => {
+      const dirty =
+        x !== undefined && y !== undefined && w !== undefined && h !== undefined
+          ? { x, y, width: w, height: h }
+          : undefined
+      blits.push(dirty)
+      const from = dirty ?? { x: 0, y: 0, width: image.width, height: image.height }
+      for (let line = 0; line < from.height; line++) {
+        const at = ((from.y + line) * image.width + from.x) * 4
+        const to = ((dy + from.y + line) * width + dx + from.x) * 4
+        screen.set(image.data.subarray(at, at + from.width * 4), to)
       }
     },
   }
 
-  setRow(levels)
+  const element = { width, height, getContext: () => context } as unknown as HTMLCanvasElement
+  const field = createField(element)
+
+  /**
+   * Puts `values` in both the owned buffer and the canvas, which is what an
+   * image load does: it replaces the pixels the effect will gather next without
+   * going through the effect.
+   */
+  const paint = (values: readonly number[]): void => {
+    values.forEach((level, x) => {
+      field.pixels.rgba.set([level, level, level, 255], x * 4)
+      screen.set([level, level, level, 255], x * 4)
+    })
+  }
+
+  paint(levels)
   return {
-    element: { width, height, getContext: () => context } as unknown as HTMLCanvasElement,
-    /** The grey level of every pixel, left to right. */
-    row: (): number[] => Array.from({ length: width }, (_, x) => data[x * 4]),
-    /** Overwrites the pixels behind the effect's back, standing in for a fresh image. */
-    setRow,
-    writes: (): number => writes,
+    field,
+    /** The grey level of every pixel the canvas displays, left to right. */
+    row: (): number[] => Array.from({ length: width }, (_, x) => screen[x * 4]),
+    paint,
+    blits: (): (Region | undefined)[] => blits,
+    reads: (): number => reads,
   }
 }
 
@@ -104,49 +137,57 @@ afterEach(() => {
 
 describe('attachSortilegeEffect', () => {
   it('advances the sort only when the frame counter moves', () => {
-    const canvas = stubCanvas([250, 200, 150, 100, 50, 0])
+    const stub = stubField([250, 200, 150, 100, 50, 0])
     setParams({ position: { x: 2.5, y: 0.5 }, scale: 3, shape: 'square', speed: WHOLE_SORT })
-    detach = attachSortilegeEffect(canvas.element)
+    detach = attachSortilegeEffect(stub.field)
 
     // Engaging and moving the mask emit the join without moving the frame
     // counter, and a sort step costs a frame, not an emission.
     sortilegeParams.engaged.next(true)
     sortilegeParams.position.next({ x: 2.4, y: 0.5 })
     sortilegeParams.speed.next(WHOLE_SORT)
-    expect(canvas.writes()).toBe(0)
-    expect(canvas.row()).toEqual([250, 200, 150, 100, 50, 0])
+    expect(stub.blits()).toEqual([])
+    expect(stub.row()).toEqual([250, 200, 150, 100, 50, 0])
 
     tick()
-    expect(canvas.writes()).toBe(1)
-    expect(canvas.row()).toEqual([0, 50, 100, 150, 200, 250])
+    expect(stub.blits()).toEqual([{ x: 0, y: 0, width: 6, height: 1 }])
+    expect(stub.row()).toEqual([0, 50, 100, 150, 200, 250])
 
     // The same holds once sorting has started: emissions between two frames
     // change what the next frame works on, and nothing else.
     sortilegeParams.position.next({ x: 2.6, y: 0.5 })
     sortilegeParams.speed.next(WHOLE_SORT / 2)
-    expect(canvas.writes()).toBe(1)
-    expect(canvas.row()).toEqual([0, 50, 100, 150, 200, 250])
+    expect(stub.blits().length).toBe(1)
+    expect(stub.row()).toEqual([0, 50, 100, 150, 200, 250])
+
+    // The field owns the pixels, so the whole stroke ran without reading the
+    // canvas back once.
+    expect(stub.reads()).toBe(0)
   })
 
   it('gathers at the new mask when the position changes', () => {
-    const canvas = stubCanvas([40, 30, 20, 10, 240, 230, 220, 210])
+    const stub = stubField([40, 30, 20, 10, 240, 230, 220, 210])
     setParams({ position: { x: 1.5, y: 0.5 }, scale: 2, shape: 'square', speed: WHOLE_SORT })
-    detach = attachSortilegeEffect(canvas.element)
+    detach = attachSortilegeEffect(stub.field)
 
     sortilegeParams.engaged.next(true)
     tick()
-    expect(canvas.row()).toEqual([10, 20, 30, 40, 240, 230, 220, 210])
+    expect(stub.row()).toEqual([10, 20, 30, 40, 240, 230, 220, 210])
 
     sortilegeParams.position.next({ x: 5.5, y: 0.5 })
     tick()
     // The right half is now sorted and the left half is untouched: the frame
-    // gathered the pixels the moved mask covers, not the ones it held.
-    expect(canvas.row()).toEqual([10, 20, 30, 40, 210, 220, 230, 240])
-    expect(canvas.writes()).toBe(2)
+    // gathered the pixels the moved mask covers, not the ones it held, and each
+    // frame showed just that half.
+    expect(stub.row()).toEqual([10, 20, 30, 40, 210, 220, 230, 240])
+    expect(stub.blits()).toEqual([
+      { x: 0, y: 0, width: 4, height: 1 },
+      { x: 4, y: 0, width: 4, height: 1 },
+    ])
   })
 
-  it('restarts the sort over the pixels the canvas now holds when the method changes', () => {
-    const canvas = stubCanvas([250, 200, 150, 100, 50, 0])
+  it('restarts the sort over the pixels the field now holds when the method changes', () => {
+    const stub = stubField([250, 200, 150, 100, 50, 0])
     setParams({
       position: { x: 2.5, y: 0.5 },
       scale: 3,
@@ -154,25 +195,26 @@ describe('attachSortilegeEffect', () => {
       speed: WHOLE_SORT,
       method: 'bubble',
     })
-    detach = attachSortilegeEffect(canvas.element)
+    detach = attachSortilegeEffect(stub.field)
 
     sortilegeParams.engaged.next(true)
     tick()
-    expect(canvas.row()).toEqual([0, 50, 100, 150, 200, 250])
+    expect(stub.row()).toEqual([0, 50, 100, 150, 200, 250])
 
     // A finished sort holds still: the frames that follow write nothing, so the
-    // pixels written here from the outside survive them.
-    canvas.setRow([0, 50, 250, 100, 200, 150])
+    // pixels painted here from the outside survive them.
+    stub.paint([0, 50, 250, 100, 200, 150])
     tick()
     tick()
-    expect(canvas.writes()).toBe(1)
-    expect(canvas.row()).toEqual([0, 50, 250, 100, 200, 150])
+    expect(stub.blits().length).toBe(1)
+    expect(stub.row()).toEqual([0, 50, 250, 100, 200, 150])
 
-    // Changing the method starts a new machine over a fresh read of the canvas,
-    // so the sort runs again and orders the pixels written from the outside.
+    // Changing the method starts a new machine over a fresh gather from the
+    // field's buffer, so the sort runs again and orders the pixels painted from
+    // the outside.
     sortilegeParams.method.next('insertion')
     tick()
-    expect(canvas.writes()).toBe(2)
-    expect(canvas.row()).toEqual([0, 50, 100, 150, 200, 250])
+    expect(stub.blits().length).toBe(2)
+    expect(stub.row()).toEqual([0, 50, 100, 150, 200, 250])
   })
 })

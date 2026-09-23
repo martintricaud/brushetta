@@ -5,16 +5,16 @@ import type { Mask } from './mask'
 /** A canvas ten pixels on each side, big enough to hold a small mask and to clip one. */
 const CANVAS = { width: 10, height: 10 }
 
+/** The offset the canvas grid gives pixel (x, y), which is what `gatherMask` returns. */
+const offsetOf = (x: number, y: number): number => y * CANVAS.width + x
+
 /**
  * The canvas coordinates the mask's offsets stand for, which is what the
- * expectations below are written in: an offset indexes the mask's own rect, so
- * reading it back through the rect proves the rect and the offsets agree.
+ * expectations below are written in: an offset indexes the canvas' own pixel
+ * grid, so the canvas width is the stride both here and in `gatherMask`.
  */
 const coordinates = (mask: Mask): [number, number][] =>
-  Array.from(mask.offsets, (offset) => [
-    mask.rect.x + (offset % mask.rect.width),
-    mask.rect.y + Math.floor(offset / mask.rect.width),
-  ])
+  Array.from(mask.offsets, (offset) => [offset % CANVAS.width, Math.floor(offset / CANVAS.width)])
 
 describe('gatherMask', () => {
   it('gathers a square as every pixel within the scale on both axes', () => {
@@ -22,7 +22,9 @@ describe('gatherMask', () => {
 
     expect(mask.rect).toEqual({ x: 3, y: 3, width: 5, height: 5 })
     expect(mask.offsets.length).toBe(25)
-    expect(Array.from(mask.offsets)).toEqual(Array.from({ length: 25 }, (_, i) => i))
+    expect(Array.from(mask.offsets)).toEqual(
+      [3, 4, 5, 6, 7].flatMap((y) => [3, 4, 5, 6, 7].map((x) => offsetOf(x, y))),
+    )
     expect(coordinates(mask).slice(0, 6)).toEqual([
       [3, 3],
       [4, 3],
@@ -37,7 +39,7 @@ describe('gatherMask', () => {
     const mask = gatherMask('circle', { x: 5, y: 5 }, 2, CANVAS)
 
     expect(mask.rect).toEqual({ x: 3, y: 3, width: 5, height: 5 })
-    expect(Array.from(mask.offsets)).toEqual([2, 6, 7, 8, 10, 11, 12, 13, 14, 16, 17, 18, 22])
+    expect(Array.from(mask.offsets)).toEqual([35, 44, 45, 46, 53, 54, 55, 56, 57, 64, 65, 66, 75])
     expect(coordinates(mask)).toEqual([
       [5, 3],
       [4, 4],
@@ -64,7 +66,7 @@ describe('gatherMask', () => {
 
     const circle = gatherMask('circle', { x: 0, y: 0 }, 2, CANVAS)
     expect(circle.rect).toEqual({ x: 0, y: 0, width: 3, height: 3 })
-    expect(Array.from(circle.offsets)).toEqual([0, 1, 2, 3, 4, 6])
+    expect(Array.from(circle.offsets)).toEqual([0, 1, 2, 10, 11, 20])
     expect(coordinates(circle)).toEqual([
       [0, 0],
       [1, 0],

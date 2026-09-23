@@ -1,6 +1,6 @@
 import { sync } from '@thi.ng/rstream'
-import { pixelsOf, readRegion, writeRegion } from '../../field/field'
-import type { Pixels } from '../../field/field'
+import { blitRegion } from '../../field/field'
+import type { Field } from '../../field/field'
 import { frameClock } from '../../streams/raf'
 import { comparatorFor } from './comparators'
 import { createRun, createSortMachine, loadRun, storeRun } from './machines'
@@ -42,9 +42,6 @@ interface GatherState {
 interface Gathered {
   readonly state: GatherState
   readonly mask: Mask
-  /** The pixels of the mask's bounding region, read once and written back each frame. */
-  readonly image: ImageData
-  readonly pixels: Pixels
   readonly machine: SortMachine
 }
 
@@ -72,11 +69,11 @@ const stillMatches = (gathered: GatherState, state: FrameState): boolean =>
   gathered.comparator === state.comparator
 
 /**
- * Runs the sortilege tool on `canvas`: while the tool is engaged, each frame
- * advances the sort of the pixels under the mask and writes the mask's bounding
- * rect back to the canvas, so the sorting is watched as it happens. The
- * transformation is destructive; reloading the image is the way back to the
- * original pixels.
+ * Runs the sortilege tool on `field`: while the tool is engaged, each frame
+ * advances the sort of the pixels under the mask inside the field's owned
+ * buffer, then blits the mask's bounding rect so the sorting is watched as it
+ * happens. The transformation is destructive; reloading the image is the way
+ * back to the original pixels.
  *
  * The join emits on every parameter change as well as on every frame, so the
  * handler acts only when the frame counter has moved and lets the other
@@ -88,23 +85,21 @@ const stillMatches = (gathered: GatherState, state: FrameState): boolean =>
  * the join attached to the parameter streams, because the join is created with
  * `closeOut: "never"` for the reason `streams/input.ts` records.
  */
-export const attachSortilegeEffect = (canvas: HTMLCanvasElement): (() => void) => {
+export const attachSortilegeEffect = (field: Field): (() => void) => {
   const params = sortilegeParams
   const run = createRun()
   let current: Gathered | undefined
   let lastFrame = -1
 
   const gather = (state: FrameState): Gathered | undefined => {
-    const mask = gatherMask(state.shape, state.position, state.scale, canvas)
+    // The mask is clipped to the owned buffer rather than to the canvas element,
+    // because its offsets index that buffer.
+    const mask = gatherMask(state.shape, state.position, state.scale, field.image)
     if (mask.offsets.length === 0) return undefined
-    const image = readRegion(canvas, mask.rect)
-    const pixels = pixelsOf(image.data)
-    loadRun(run, mask.offsets, pixels, comparatorFor(state.comparator))
+    loadRun(run, mask.offsets, field.pixels, comparatorFor(state.comparator))
     return {
       state: gatherStateOf(state),
       mask,
-      image,
-      pixels,
       machine: createSortMachine(state.method, run),
     }
   }
@@ -113,7 +108,7 @@ export const attachSortilegeEffect = (canvas: HTMLCanvasElement): (() => void) =
     if (state.frame === lastFrame) return
     lastFrame = state.frame
     if (!state.engaged) {
-      // Dropping the gather makes the next engagement read the canvas as this
+      // Dropping the gather makes the next engagement read the buffer as this
       // one left it, rather than resume over pixels that have since moved.
       current = undefined
       return
@@ -121,8 +116,8 @@ export const attachSortilegeEffect = (canvas: HTMLCanvasElement): (() => void) =
     if (current === undefined || !stillMatches(current.state, state)) current = gather(state)
     if (current === undefined || current.machine.done) return
     current.machine.step(state.speed)
-    storeRun(run, current.mask.offsets, current.pixels)
-    writeRegion(canvas, current.mask.rect, current.image)
+    storeRun(run, current.mask.offsets, field.pixels)
+    blitRegion(field, current.mask.rect)
   }
 
   const join = sync({
@@ -142,9 +137,9 @@ export const attachSortilegeEffect = (canvas: HTMLCanvasElement): (() => void) =
   const subscription = join.subscribe({
     next: onFrame,
     // Without this handler an exception in `next` unsubscribes the effect for
-    // good, leaving only a console warning: `getImageData` throws on a canvas
-    // tainted by a cross-origin image. Returning true keeps the subscription
-    // alive, so the next frame tries again.
+    // good, leaving only a console warning, and the tool goes dead for the rest
+    // of the session. Returning true keeps the subscription alive, so the next
+    // frame tries again.
     error: (error: unknown): boolean => {
       console.error('sortilege effect failed on this frame', error)
       return true

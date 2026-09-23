@@ -7,18 +7,21 @@ export interface CanvasBounds {
   readonly height: number
 }
 
-/** The pixels one mask covers, ready for a rect-scoped read and write. */
+/** The pixels one mask covers, and the rectangle they sit inside. */
 export interface Mask {
-  /** The mask's bounding box, clipped to the canvas. */
+  /**
+   * The mask's bounding box, clipped to the canvas. It names the dirty
+   * rectangle a blit passes once the masked pixels have changed.
+   */
   readonly rect: Region
   /**
-   * The masked pixels in row-major order, each as an index into `rect`'s own
-   * pixel grid: pixel (x, y) of the canvas is at
-   * `(y - rect.y) * rect.width + (x - rect.x)`.
+   * The masked pixels in row-major order, each as an index into the canvas' own
+   * pixel grid: pixel (x, y) is at `y * bounds.width + x`, for the `bounds` the
+   * mask was gathered against.
    *
-   * The indices are relative to the rect rather than to the canvas because
-   * `readRegion` hands back exactly that grid, so the effect indexes the pixels it
-   * read without converting a coordinate per pixel per frame.
+   * The indices are canvas-relative because the effect indexes the field's
+   * owned full-canvas buffer directly. Nothing copies the rect's pixels out of
+   * that buffer, so nothing converts a coordinate per pixel per frame either.
    */
   readonly offsets: Int32Array
 }
@@ -53,12 +56,12 @@ export const gatherMask = (
   const radiusSquared = scale * scale
   let count = 0
   for (let y = top; y <= bottom; y++) {
-    const row = (y - top) * rect.width
+    const row = y * bounds.width
     const dy = y - centre.y
     for (let x = left; x <= right; x++) {
       const dx = x - centre.x
       if (isCircle && dx * dx + dy * dy > radiusSquared) continue
-      offsets[count++] = row + (x - left)
+      offsets[count++] = row + x
     }
   }
   // A circle leaves the corners of its bounding box out, so the filled prefix is

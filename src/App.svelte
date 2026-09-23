@@ -1,5 +1,6 @@
 <script lang="ts">
   import Canvas from './lib/field/Canvas.svelte'
+  import { createField } from './lib/field/field'
   import { createInputStreams } from './lib/streams/input'
   import { selectedTool, wireWhileSelected } from './lib/tools/selection'
   import { attachSortilegeEffect } from './lib/tools/sortilege/effect'
@@ -10,6 +11,14 @@
 
   /** Set by `Canvas` once its canvas is in the document. */
   let canvas = $state<HTMLCanvasElement>()
+
+  /**
+   * The pixels every tool works on, owned here because the image picker fills
+   * them and the sorting effect rewrites them, and both must see one buffer.
+   * The canvas reference changes once, when `Canvas` mounts, so one field is
+   * built for the life of the page.
+   */
+  let field = $derived(canvas === undefined ? undefined : createField(canvas))
 
   /**
    * Connects the tool to the canvas once the canvas is mounted. The app owns the
@@ -25,10 +34,10 @@
    * as the page lives.
    */
   $effect(() => {
-    if (canvas === undefined) return
+    if (canvas === undefined || field === undefined) return
     const inputs = createInputStreams(canvas)
     const unwire = wireWhileSelected('sortilege', inputs, sortilegeParams, defaultSortilegeWiring)
-    const detach = attachSortilegeEffect(canvas)
+    const detach = attachSortilegeEffect(field)
     selectedTool.next('sortilege')
     return () => {
       selectedTool.next(null)
@@ -41,7 +50,7 @@
 <main>
   <!-- The top bar, holding the file picker, the tool buttons and the selected tool's options. -->
   <header>
-    <ImagePicker {canvas} />
+    <ImagePicker {field} />
     <Toolbar />
   </header>
   <Canvas bind:element={canvas} />
