@@ -1,5 +1,5 @@
 <script lang="ts">
-  import CanvasView from './lib/canvas/CanvasView.svelte'
+  import Canvas from './lib/field/Canvas.svelte'
   import { createInputStreams } from './lib/streams/input'
   import { selectedTool, wireWhileSelected } from './lib/tools/selection'
   import { attachSortilegeEffect } from './lib/tools/sortilege/effect'
@@ -8,7 +8,7 @@
   import ImagePicker from './lib/ui/ImagePicker.svelte'
   import Toolbar from './lib/ui/Toolbar.svelte'
 
-  /** Set by `CanvasView` once its canvas is in the document. */
+  /** Set by `Canvas` once its canvas is in the document. */
   let canvas = $state<HTMLCanvasElement>()
 
   /**
@@ -44,5 +44,5 @@
     <ImagePicker {canvas} />
     <Toolbar />
   </header>
-  <CanvasView bind:element={canvas} />
+  <Canvas bind:element={canvas} />
 </main>

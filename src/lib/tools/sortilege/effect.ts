@@ -1,9 +1,10 @@
 import { sync } from '@thi.ng/rstream'
-import { readRect, writeRect } from '../../canvas/buffer'
+import { pixelsOf, readRegion, writeRegion } from '../../field/field'
+import type { Pixels } from '../../field/field'
 import { frameClock } from '../../streams/raf'
 import { comparatorFor } from './comparators'
-import { createRun, createSortMachine, loadRun, storeRun, viewPixels } from './machines'
-import type { PixelView, SortMachine } from './machines'
+import { createRun, createSortMachine, loadRun, storeRun } from './machines'
+import type { SortMachine } from './machines'
 import { gatherMask } from './mask'
 import type { Mask } from './mask'
 import { sortilegeParams } from './params'
@@ -41,9 +42,9 @@ interface GatherState {
 interface Gathered {
   readonly state: GatherState
   readonly mask: Mask
-  /** The pixels of the mask's bounding rect, read once and written back each frame. */
+  /** The pixels of the mask's bounding region, read once and written back each frame. */
   readonly image: ImageData
-  readonly pixels: PixelView
+  readonly pixels: Pixels
   readonly machine: SortMachine
 }
 
@@ -96,8 +97,8 @@ export const attachSortilegeEffect = (canvas: HTMLCanvasElement): (() => void) =
   const gather = (state: FrameState): Gathered | undefined => {
     const mask = gatherMask(state.shape, state.position, state.scale, canvas)
     if (mask.offsets.length === 0) return undefined
-    const image = readRect(canvas, mask.rect)
-    const pixels = viewPixels(image.data)
+    const image = readRegion(canvas, mask.rect)
+    const pixels = pixelsOf(image.data)
     loadRun(run, mask.offsets, pixels, comparatorFor(state.comparator))
     return {
       state: gatherStateOf(state),
@@ -121,7 +122,7 @@ export const attachSortilegeEffect = (canvas: HTMLCanvasElement): (() => void) =
     if (current === undefined || current.machine.done) return
     current.machine.step(state.speed)
     storeRun(run, current.mask.offsets, current.pixels)
-    writeRect(canvas, current.mask.rect, current.image)
+    writeRegion(canvas, current.mask.rect, current.image)
   }
 
   const join = sync({

@@ -1,4 +1,4 @@
-import type { Rect } from '../../canvas/buffer'
+import type { Region } from '../../field/field'
 import type { MaskShape, PointerPosition } from '../types'
 
 /** The pixel dimensions a mask is clipped to, which a canvas element satisfies. */
@@ -10,21 +10,21 @@ export interface CanvasBounds {
 /** The pixels one mask covers, ready for a rect-scoped read and write. */
 export interface Mask {
   /** The mask's bounding box, clipped to the canvas. */
-  readonly rect: Rect
+  readonly rect: Region
   /**
    * The masked pixels in row-major order, each as an index into `rect`'s own
    * pixel grid: pixel (x, y) of the canvas is at
    * `(y - rect.y) * rect.width + (x - rect.x)`.
    *
    * The indices are relative to the rect rather than to the canvas because
-   * `readRect` hands back exactly that grid, so the effect indexes the pixels it
+   * `readRegion` hands back exactly that grid, so the effect indexes the pixels it
    * read without converting a coordinate per pixel per frame.
    */
   readonly offsets: Int32Array
 }
 
 /** What a mask lying entirely outside the canvas covers. */
-const EMPTY_RECT: Rect = { x: 0, y: 0, width: 0, height: 0 }
+const EMPTY_RECT: Region = { x: 0, y: 0, width: 0, height: 0 }
 const EMPTY_OFFSETS = new Int32Array(0)
 
 /**
@@ -47,7 +47,7 @@ export const gatherMask = (
   const bottom = Math.min(bounds.height - 1, Math.floor(centre.y + scale))
   if (right < left || bottom < top) return { rect: EMPTY_RECT, offsets: EMPTY_OFFSETS }
 
-  const rect: Rect = { x: left, y: top, width: right - left + 1, height: bottom - top + 1 }
+  const rect: Region = { x: left, y: top, width: right - left + 1, height: bottom - top + 1 }
   const offsets = new Int32Array(rect.width * rect.height)
   const isCircle = shape === 'circle'
   const radiusSquared = scale * scale

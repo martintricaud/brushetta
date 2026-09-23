@@ -29,8 +29,8 @@ const tick = (): void => {
 
 /**
  * A canvas whose pixels live in one array: `getImageData` copies a rect out of
- * it and `putImageData` copies a rect back in, which is all `readRect` and
- * `writeRect` ask of a canvas. `writes` counts the write-backs, which is how the
+ * it and `putImageData` copies a rect back in, which is all `readRegion` and
+ * `writeRegion` ask of a canvas. `writes` counts the write-backs, which is how the
  * tests tell a frame that sorted something from a frame that did nothing.
  *
  * The canvas is one row of opaque greys, so `brightness` ranks a pixel by its

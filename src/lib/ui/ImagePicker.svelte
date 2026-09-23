@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { loadImageToCanvas } from '../canvas/buffer'
+  import { drawImage } from '../field/field'
 
   interface Props {
     /** The canvas the chosen image is drawn onto; undefined until it is mounted. */
@@ -25,7 +25,7 @@
     const file = input.files?.[0]
     if (file === undefined || canvas === undefined) return
     try {
-      await loadImageToCanvas(file, canvas)
+      await drawImage(file, canvas)
       input.value = ''
     } catch (error) {
       console.error('could not draw the chosen image', error)

@@ -1,26 +1,6 @@
+import type { Pixels } from '../../field/field'
 import type { SortMethod } from '../types'
 import type { PixelRank } from './comparators'
-
-/**
- * One pixel buffer seen two ways at once: `rgba` reads a pixel's channels, which
- * is what ranking needs, and `words` moves a whole pixel in a single assignment,
- * which is what sorting needs. Both views share one buffer, so a write through
- * `words` is visible through `rgba`.
- */
-export interface PixelView {
-  readonly rgba: Uint8ClampedArray
-  readonly words: Uint32Array
-}
-
-/**
- * Builds both views over `rgba`, which is normally the `data` of an `ImageData`
- * read back from the canvas. The words carry the four channels in whatever order
- * the platform packs them; nothing here interprets a word, it only moves it.
- */
-export const viewPixels = (rgba: Uint8ClampedArray): PixelView => ({
-  rgba,
-  words: new Uint32Array(rgba.buffer, rgba.byteOffset, rgba.length >> 2),
-})
 
 /**
  * The slots a sort machine reorders: `keys[i]` ranks the pixel in slot `i` and
@@ -61,7 +41,7 @@ export const createRun = (): SortRun => ({
 export const loadRun = (
   run: SortRun,
   offsets: Int32Array,
-  pixels: PixelView,
+  pixels: Pixels,
   rank: PixelRank,
 ): void => {
   const length = offsets.length
@@ -84,7 +64,7 @@ export const loadRun = (
  * lands on the `i`-th masked pixel in row-major order. The sequence may be
  * partly sorted: this is what makes sorting progress visible.
  */
-export const storeRun = (run: SortRun, offsets: Int32Array, pixels: PixelView): void => {
+export const storeRun = (run: SortRun, offsets: Int32Array, pixels: Pixels): void => {
   const { values, length } = run
   const { words } = pixels
   for (let i = 0; i < length; i++) words[offsets[i]] = values[i]

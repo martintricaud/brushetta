@@ -1,11 +1,11 @@
 <script lang="ts">
-  import MaskOverlay from './MaskOverlay.svelte'
+  import MaskOverlay from '../canvas/MaskOverlay.svelte'
 
   interface Props {
     /**
      * The canvas element, bound out to the app once it is mounted. Everything
-     * that touches pixels (the image picker, and from Checkpoint 4 the sorting
-     * effect) works from this reference.
+     * that touches pixels — the image picker and the sorting effect — works
+     * from this reference.
      */
     element?: HTMLCanvasElement
   }

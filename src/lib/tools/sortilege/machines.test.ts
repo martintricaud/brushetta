@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { pixelsOf } from '../../field/field'
 import type { SortMethod } from '../types'
 import { brightness } from './comparators'
-import { createRun, createSortMachine, loadRun, storeRun, viewPixels } from './machines'
+import { createRun, createSortMachine, loadRun, storeRun } from './machines'
 import type { SortRun } from './machines'
 
 const METHODS: SortMethod[] = ['bubble', 'insertion', 'merge']
@@ -17,7 +18,7 @@ const sequenceOf = (levels: readonly number[]) => {
   levels.forEach((level, i) => {
     rgba.set([level, level, level, i], i * 4)
   })
-  const pixels = viewPixels(rgba)
+  const pixels = pixelsOf(rgba)
   const offsets = Int32Array.from(levels, (_, i) => i)
   const run = createRun()
   loadRun(run, offsets, pixels, brightness)
@@ -150,7 +151,7 @@ describe('the operation budget', () => {
 describe('loadRun', () => {
   it('ranks each masked pixel by brightness and carries the pixel itself along', () => {
     const rgba = new Uint8ClampedArray([255, 255, 255, 255, 0, 0, 0, 255, 255, 0, 0, 255])
-    const pixels = viewPixels(rgba)
+    const pixels = pixelsOf(rgba)
     const run = createRun()
 
     loadRun(run, Int32Array.from([2, 0]), pixels, brightness)

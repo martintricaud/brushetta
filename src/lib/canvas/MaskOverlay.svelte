@@ -79,7 +79,7 @@
   /*
     The outline must sit exactly over the canvas while the canvas keeps its own
     sizing untouched, and default document flow cannot put one element over
-    another. The container in `CanvasView.svelte` supplies the positioning
+    another. The container in `Canvas.svelte` supplies the positioning
     context this box resolves against, so `inset: 0` covers the canvas and
     nothing else.
 
