@@ -1,6 +1,6 @@
 import { reactive } from '@thi.ng/rstream'
 import type { Stream } from '@thi.ng/rstream'
-import type { ComparatorId, MaskShape, Point, SortMethod } from '../types'
+import type { MaskShape, Point, RankId, SortMethod } from '../types'
 
 /**
  * Every parameter stream is created with `closeOut: "never"`, because a wiring
@@ -22,8 +22,8 @@ export interface SortilegeValues {
   readonly method: SortMethod
   /** Which shape the mask gathers. */
   readonly shape: MaskShape
-  /** Which comparator ranks two pixels. */
-  readonly comparator: ComparatorId
+  /** Which rank function ranks each gathered pixel. */
+  readonly rank: RankId
   /** True while the tool sorts; the default wiring drives it from the held pointer. */
   readonly engaged: boolean
   /**
@@ -46,7 +46,7 @@ export const SORTILEGE_DEFAULTS: SortilegeValues = {
   speed: 2000,
   method: 'bubble',
   shape: 'circle',
-  comparator: 'brightness',
+  rank: 'brightness',
   engaged: false,
   hovering: false,
 }
@@ -58,7 +58,7 @@ export const createSortilegeParams = (): SortilegeParams => ({
   speed: reactive(SORTILEGE_DEFAULTS.speed, KEEP_OPEN),
   method: reactive(SORTILEGE_DEFAULTS.method, KEEP_OPEN),
   shape: reactive(SORTILEGE_DEFAULTS.shape, KEEP_OPEN),
-  comparator: reactive(SORTILEGE_DEFAULTS.comparator, KEEP_OPEN),
+  rank: reactive(SORTILEGE_DEFAULTS.rank, KEEP_OPEN),
   engaged: reactive(SORTILEGE_DEFAULTS.engaged, KEEP_OPEN),
   hovering: reactive(SORTILEGE_DEFAULTS.hovering, KEEP_OPEN),
 })

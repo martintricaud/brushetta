@@ -1,11 +1,12 @@
-import type { ComparatorId } from '../types'
+/** Identifies the function that ranks a pixel. */
+export type RankId = 'brightness' | 'hue' | 'saturation' | 'red' | 'green' | 'blue'
 
 /**
  * Ranks one pixel of an RGBA byte buffer: `rgba` is the buffer and `pixel` the
  * pixel's index in it, so its red channel sits at byte `pixel * 4`.
  *
  * Ranking each pixel with a number is how this tool expresses "compare two
- * pixels": the mask ranks every gathered pixel once, and the sort machines then
+ * pixels": the mask ranks every gathered pixel once, and the steppers then
  * order the sequence by ascending rank, comparing two numbers instead of
  * re-deriving a colour from the buffer on every comparison.
  */
@@ -82,8 +83,8 @@ export const hue: PixelRank = (rgba, pixel) => {
   return 60 * ((sixths + 6) % 6)
 }
 
-/** Every comparator the tool offers, under the id its parameter stream carries. */
-const COMPARATORS: Record<ComparatorId, PixelRank> = {
+/** Every rank the tool offers, under the id its parameter stream carries. */
+const RANKS: Record<RankId, PixelRank> = {
   brightness,
   hue,
   saturation,
@@ -93,4 +94,4 @@ const COMPARATORS: Record<ComparatorId, PixelRank> = {
 }
 
 /** The rank function `id` names. */
-export const comparatorFor = (id: ComparatorId): PixelRank => COMPARATORS[id]
+export const rankFor = (id: RankId): PixelRank => RANKS[id]

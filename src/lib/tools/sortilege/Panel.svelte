@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Stream } from '@thi.ng/rstream'
   import { toStore } from '../../streams/adapter'
-  import type { ComparatorId, MaskShape, SortMethod } from '../types'
+  import type { MaskShape, RankId, SortMethod } from '../types'
   import { SCALE_BOUNDS, SPEED_BOUNDS } from '../wiring'
   import type { Bounds } from '../wiring'
   import { sortilegeParams } from './params'
@@ -18,7 +18,7 @@
     merge: 'Merge',
   }
   const SHAPES: Record<MaskShape, string> = { circle: 'Circle', square: 'Square' }
-  const COMPARATORS: Record<ComparatorId, string> = {
+  const RANKS: Record<RankId, string> = {
     brightness: 'Brightness',
     hue: 'Hue',
     saturation: 'Saturation',
@@ -34,7 +34,7 @@
    */
   const method = toStore(sortilegeParams.method)
   const shape = toStore(sortilegeParams.shape)
-  const comparator = toStore(sortilegeParams.comparator)
+  const rank = toStore(sortilegeParams.rank)
   const speed = toStore(sortilegeParams.speed)
   const scale = toStore(sortilegeParams.scale)
 
@@ -92,8 +92,8 @@
 </label>
 <label>
   Comparator
-  <select value={$comparator} onchange={choose(sortilegeParams.comparator, COMPARATORS)}>
-    {#each Object.entries(COMPARATORS) as [value, label] (value)}
+  <select value={$rank} onchange={choose(sortilegeParams.rank, RANKS)}>
+    {#each Object.entries(RANKS) as [value, label] (value)}
       <option {value}>{label}</option>
     {/each}
   </select>

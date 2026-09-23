@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { ComparatorId } from '../types'
-import { blue, brightness, comparatorFor, green, hue, red, saturation } from './comparators'
+import { blue, brightness, green, hue, rankFor, red, saturation } from './rank'
+import type { RankId } from './rank'
 
 /**
  * An RGBA buffer holding the pixels given, in order. A rank takes the whole
@@ -15,11 +15,11 @@ const buffer = (...pixels: [number, number, number, number][]): Uint8ClampedArra
 const opaque = (r: number, g: number, b: number): [number, number, number, number] => [r, g, b, 255]
 
 /**
- * Every comparator id, as a record keyed by the type: adding a seventh
- * comparator stops this file compiling until the test below covers it too, the
- * same mechanism the panel's record of labels uses.
+ * Every rank id, as a record keyed by the type: adding a seventh rank stops this
+ * file compiling until the test below covers it too, the same mechanism the
+ * panel's record of labels uses.
  */
-const ALL_IDS: Record<ComparatorId, true> = {
+const ALL_IDS: Record<RankId, true> = {
   brightness: true,
   hue: true,
   saturation: true,
@@ -27,20 +27,20 @@ const ALL_IDS: Record<ComparatorId, true> = {
   green: true,
   blue: true,
 }
-const ids = Object.keys(ALL_IDS) as ComparatorId[]
+const ids = Object.keys(ALL_IDS) as RankId[]
 
-describe('comparatorFor', () => {
-  it('returns a rank function for every comparator id', () => {
-    for (const id of ids) expect(typeof comparatorFor(id)).toBe('function')
+describe('rankFor', () => {
+  it('returns a rank function for every rank id', () => {
+    for (const id of ids) expect(typeof rankFor(id)).toBe('function')
   })
 
   it('returns the rank each id names, so no id is registered against another rank', () => {
-    expect(comparatorFor('brightness')).toBe(brightness)
-    expect(comparatorFor('hue')).toBe(hue)
-    expect(comparatorFor('saturation')).toBe(saturation)
-    expect(comparatorFor('red')).toBe(red)
-    expect(comparatorFor('green')).toBe(green)
-    expect(comparatorFor('blue')).toBe(blue)
+    expect(rankFor('brightness')).toBe(brightness)
+    expect(rankFor('hue')).toBe(hue)
+    expect(rankFor('saturation')).toBe(saturation)
+    expect(rankFor('red')).toBe(red)
+    expect(rankFor('green')).toBe(green)
+    expect(rankFor('blue')).toBe(blue)
   })
 })
 

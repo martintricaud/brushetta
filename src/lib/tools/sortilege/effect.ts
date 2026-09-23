@@ -3,10 +3,10 @@ import { blitRegion } from '../../field/field'
 import type { Field } from '../../field/field'
 import { gatherMask } from '../../mask/mask'
 import type { Mask } from '../../mask/mask'
+import { rankFor } from '../../rules/rank'
+import { createSequence, createStepper, loadSequence, storeSequence } from '../../rules/sort'
+import type { Stepper } from '../../rules/sort'
 import { frameClock } from '../../streams/raf'
-import { comparatorFor } from './comparators'
-import { createRun, createSortMachine, loadRun, storeRun } from './machines'
-import type { SortMachine } from './machines'
 import { sortilegeParams } from './params'
 import type { SortilegeValues } from './params'
 
@@ -35,14 +35,14 @@ interface GatherState {
   readonly scale: number
   readonly shape: SortilegeValues['shape']
   readonly method: SortilegeValues['method']
-  readonly comparator: SortilegeValues['comparator']
+  readonly rank: SortilegeValues['rank']
 }
 
 /** Everything one gather produced, held together so that no half-gathered state exists. */
 interface Gathered {
   readonly state: GatherState
   readonly mask: Mask
-  readonly machine: SortMachine
+  readonly stepper: Stepper
 }
 
 const gatherStateOf = (state: FrameState): GatherState => ({
@@ -51,7 +51,7 @@ const gatherStateOf = (state: FrameState): GatherState => ({
   scale: state.scale,
   shape: state.shape,
   method: state.method,
-  comparator: state.comparator,
+  rank: state.rank,
 })
 
 /**
@@ -66,7 +66,7 @@ const stillMatches = (gathered: GatherState, state: FrameState): boolean =>
   gathered.scale === state.scale &&
   gathered.shape === state.shape &&
   gathered.method === state.method &&
-  gathered.comparator === state.comparator
+  gathered.rank === state.rank
 
 /**
  * Runs the sortilege tool on `field`: while the tool is engaged, each frame
@@ -87,7 +87,7 @@ const stillMatches = (gathered: GatherState, state: FrameState): boolean =>
  */
 export const attachSortilegeEffect = (field: Field): (() => void) => {
   const params = sortilegeParams
-  const run = createRun()
+  const sequence = createSequence()
   let current: Gathered | undefined
   let lastFrame = -1
 
@@ -96,11 +96,11 @@ export const attachSortilegeEffect = (field: Field): (() => void) => {
     // because its offsets index that buffer.
     const mask = gatherMask(state.shape, state.position, state.scale, field.image)
     if (mask.offsets.length === 0) return undefined
-    loadRun(run, mask.offsets, field.pixels, comparatorFor(state.comparator))
+    loadSequence(sequence, mask.offsets, field.pixels, rankFor(state.rank))
     return {
       state: gatherStateOf(state),
       mask,
-      machine: createSortMachine(state.method, run),
+      stepper: createStepper(state.method, sequence),
     }
   }
 
@@ -114,9 +114,9 @@ export const attachSortilegeEffect = (field: Field): (() => void) => {
       return
     }
     if (current === undefined || !stillMatches(current.state, state)) current = gather(state)
-    if (current === undefined || current.machine.done) return
-    current.machine.step(state.speed)
-    storeRun(run, current.mask.offsets, field.pixels)
+    if (current === undefined || current.stepper.done) return
+    current.stepper.step(state.speed)
+    storeSequence(sequence, current.mask.offsets, field.pixels)
     blitRegion(field, current.mask.rect)
   }
 
@@ -127,7 +127,7 @@ export const attachSortilegeEffect = (field: Field): (() => void) => {
       speed: params.speed,
       method: params.method,
       shape: params.shape,
-      comparator: params.comparator,
+      rank: params.rank,
       engaged: params.engaged,
       frame: frameClock(),
     },

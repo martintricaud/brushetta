@@ -1,9 +1,11 @@
-import type { Pixels } from '../../field/field'
-import type { SortMethod } from '../types'
-import type { PixelRank } from './comparators'
+import type { Pixels } from '../field/field'
+import type { PixelRank } from './rank'
+
+/** How the gathered pixels are incrementally ordered. */
+export type SortMethod = 'bubble' | 'insertion' | 'merge'
 
 /**
- * The slots a sort machine reorders: `keys[i]` ranks the pixel in slot `i` and
+ * The slots a stepper reorders: `keys[i]` ranks the pixel in slot `i` and
  * `values[i]` is that pixel packed as one word. The two arrays are always
  * reordered together, so the ranks stay attached to their pixels.
  *
@@ -12,20 +14,20 @@ import type { PixelRank } from './comparators'
  * far. Re-gathering happens on every pointer move while the tool is engaged, so
  * this reuse is what keeps a moving mask from allocating per frame.
  */
-export interface SortRun {
+export interface Sequence {
   length: number
   keys: Float64Array
   values: Uint32Array
   /**
    * Where a merge assembles its result before copying it back. Stays empty until
-   * a merge machine asks for it, so the two in-place methods never pay for it.
+   * a merge stepper asks for it, so the two in-place methods never pay for it.
    */
   auxKeys: Float64Array
   auxValues: Uint32Array
 }
 
-/** Builds an empty run, whose buffers `loadRun` grows on demand. */
-export const createRun = (): SortRun => ({
+/** Builds an empty sequence, whose buffers `loadSequence` grows on demand. */
+export const createSequence = (): Sequence => ({
   length: 0,
   keys: new Float64Array(0),
   values: new Uint32Array(0),
@@ -34,23 +36,23 @@ export const createRun = (): SortRun => ({
 })
 
 /**
- * Fills `run` with the pixels `offsets` names inside `pixels`, ranking each one
- * with `rank`. The buffers grow when the new sequence is longer than any
+ * Fills `sequence` with the pixels `offsets` names inside `pixels`, ranking each
+ * one with `rank`. The buffers grow when the new sequence is longer than any
  * previous one and are reused otherwise.
  */
-export const loadRun = (
-  run: SortRun,
+export const loadSequence = (
+  sequence: Sequence,
   offsets: Int32Array,
   pixels: Pixels,
   rank: PixelRank,
 ): void => {
   const length = offsets.length
-  if (run.keys.length < length) {
-    run.keys = new Float64Array(length)
-    run.values = new Uint32Array(length)
+  if (sequence.keys.length < length) {
+    sequence.keys = new Float64Array(length)
+    sequence.values = new Uint32Array(length)
   }
-  run.length = length
-  const { keys, values } = run
+  sequence.length = length
+  const { keys, values } = sequence
   const { rgba, words } = pixels
   for (let i = 0; i < length; i++) {
     const pixel = offsets[i]
@@ -60,20 +62,20 @@ export const loadRun = (
 }
 
 /**
- * Writes the run's slots back into the pixels `offsets` names, so that slot `i`
- * lands on the `i`-th masked pixel in row-major order. The sequence may be
+ * Writes the sequence's slots back into the pixels `offsets` names, so that slot
+ * `i` lands on the `i`-th masked pixel in row-major order. The sequence may be
  * partly sorted: this is what makes sorting progress visible.
  */
-export const storeRun = (run: SortRun, offsets: Int32Array, pixels: Pixels): void => {
-  const { values, length } = run
+export const storeSequence = (sequence: Sequence, offsets: Int32Array, pixels: Pixels): void => {
+  const { values, length } = sequence
   const { words } = pixels
   for (let i = 0; i < length; i++) words[offsets[i]] = values[i]
 }
 
 /** A sort that can be paused and resumed between frames. */
-export interface SortMachine {
+export interface Stepper {
   /**
-   * Orders the run a little further, spending about `budget` elementary
+   * Orders the sequence a little further, spending about `budget` elementary
    * operations (comparisons plus writes) before returning. A later call
    * continues where this one stopped, and the sequence any number of calls
    * arrives at is the one a single unbounded call would produce.
@@ -88,9 +90,9 @@ export interface SortMachine {
  * so the sequence it leaves behind is always a permutation of the gathered
  * pixels.
  */
-const bubble = (run: SortRun): SortMachine => {
+const bubble = (sequence: Sequence): Stepper => {
   /** Everything from this slot up is already in its final place. */
-  let limit = run.length - 1
+  let limit = sequence.length - 1
   /** The slot being compared with its neighbour. */
   let j = 0
   /** Whether this pass has moved anything; a pass without a swap ends the sort. */
@@ -101,7 +103,7 @@ const bubble = (run: SortRun): SortMachine => {
       return limit <= 0
     },
     step(budget) {
-      const { keys, values } = run
+      const { keys, values } = sequence
       let ops = 0
       while (ops < budget && limit > 0) {
         ops++
@@ -132,7 +134,7 @@ const bubble = (run: SortRun): SortMachine => {
  * parked in the slot the shifting has opened, so that here too every paused
  * sequence is a permutation of the gathered pixels.
  */
-const insertion = (run: SortRun): SortMachine => {
+const insertion = (sequence: Sequence): Stepper => {
   /** The first slot not yet inserted into the ordered prefix. */
   let i = 1
   /** The slot being compared with the held value. */
@@ -144,11 +146,11 @@ const insertion = (run: SortRun): SortMachine => {
 
   return {
     get done() {
-      return !holding && i >= run.length
+      return !holding && i >= sequence.length
     },
     step(budget) {
-      const { keys, values } = run
-      const length = run.length
+      const { keys, values } = sequence
+      const length = sequence.length
       let ops = 0
       while (ops < budget) {
         if (!holding) {
@@ -181,11 +183,14 @@ const insertion = (run: SortRun): SortMachine => {
   }
 }
 
-/** Grows the auxiliary buffers to the size of the run's own, the first time a merge needs them. */
-const ensureAux = (run: SortRun): void => {
-  if (run.auxKeys.length >= run.length) return
-  run.auxKeys = new Float64Array(run.keys.length)
-  run.auxValues = new Uint32Array(run.values.length)
+/**
+ * Grows the auxiliary buffers to the size of the sequence's own, the first time
+ * a merge needs them.
+ */
+const ensureAux = (sequence: Sequence): void => {
+  if (sequence.auxKeys.length >= sequence.length) return
+  sequence.auxKeys = new Float64Array(sequence.keys.length)
+  sequence.auxValues = new Uint32Array(sequence.values.length)
 }
 
 /**
@@ -194,8 +199,8 @@ const ensureAux = (run: SortRun): void => {
  * merge cost: one comparison and one auxiliary write per slot, plus one write
  * per slot to copy back.
  */
-const mergeRange = (run: SortRun, lo: number, mid: number, hi: number): number => {
-  const { keys, values, auxKeys, auxValues } = run
+const mergeRange = (sequence: Sequence, lo: number, mid: number, hi: number): number => {
+  const { keys, values, auxKeys, auxValues } = sequence
   let left = lo
   let right = mid
   let out = lo
@@ -238,7 +243,7 @@ const mergeRange = (run: SortRun, lo: number, mid: number, hi: number): number =
  * smallest step it can take, and a step overshoots its budget by at most the
  * cost of the merge it was in the middle of starting.
  */
-const merge = (run: SortRun): SortMachine => {
+const merge = (sequence: Sequence): Stepper => {
   /** The width of the ordered runs the current pass merges pairwise. */
   let width = 1
   /** Where the next merge of this pass starts. */
@@ -246,18 +251,18 @@ const merge = (run: SortRun): SortMachine => {
 
   return {
     get done() {
-      return width >= run.length
+      return width >= sequence.length
     },
     step(budget) {
-      const length = run.length
+      const length = sequence.length
       if (width >= length) return
-      ensureAux(run)
+      ensureAux(sequence)
       let ops = 0
       while (ops < budget && width < length) {
         const mid = Math.min(lo + width, length)
         const hi = Math.min(lo + 2 * width, length)
         // A trailing run with no partner is already in place.
-        if (mid < hi) ops += mergeRange(run, lo, mid, hi)
+        if (mid < hi) ops += mergeRange(sequence, lo, mid, hi)
         lo += 2 * width
         if (lo >= length) {
           width *= 2
@@ -268,8 +273,8 @@ const merge = (run: SortRun): SortMachine => {
   }
 }
 
-const MACHINES: Record<SortMethod, (run: SortRun) => SortMachine> = { bubble, insertion, merge }
+const STEPPERS: Record<SortMethod, (sequence: Sequence) => Stepper> = { bubble, insertion, merge }
 
-/** Builds the machine `method` names over `run`, starting from an unsorted sequence. */
-export const createSortMachine = (method: SortMethod, run: SortRun): SortMachine =>
-  MACHINES[method](run)
+/** Builds the stepper `method` names over `sequence`, starting from an unsorted sequence. */
+export const createStepper = (method: SortMethod, sequence: Sequence): Stepper =>
+  STEPPERS[method](sequence)

@@ -120,7 +120,7 @@ const setParams = (values: Partial<SortilegeValues>): void => {
   sortilegeParams.speed.next(next.speed)
   sortilegeParams.method.next(next.method)
   sortilegeParams.shape.next(next.shape)
-  sortilegeParams.comparator.next(next.comparator)
+  sortilegeParams.rank.next(next.rank)
   sortilegeParams.engaged.next(next.engaged)
 }
 
