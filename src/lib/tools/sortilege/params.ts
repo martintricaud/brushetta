@@ -1,6 +1,6 @@
 import { reactive } from '@thi.ng/rstream'
 import type { Stream } from '@thi.ng/rstream'
-import type { ComparatorId, MaskShape, PointerPosition, SortMethod } from '../types'
+import type { ComparatorId, MaskShape, Point, SortMethod } from '../types'
 
 /**
  * Every parameter stream is created with `closeOut: "never"`, because a wiring
@@ -13,7 +13,7 @@ const KEEP_OPEN = { closeOut: 'never' } as const
 /** The parameters of the sortilege tool as plain values. */
 export interface SortilegeValues {
   /** Centre of the mask, in canvas pixels. */
-  readonly position: PointerPosition
+  readonly position: Point
   /** Radius of a circular mask, or half-width of a square one, in canvas pixels. */
   readonly scale: number
   /** Elementary sort operations (comparisons plus swaps or writes) performed per frame. */

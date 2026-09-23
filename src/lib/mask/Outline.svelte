@@ -1,11 +1,11 @@
 <script lang="ts">
-  import type { PointerPosition } from '../streams/input'
+  import type { Point } from '../field/field'
   import { outlineGeometry } from './mask'
   import type { MaskShape } from './mask'
 
   interface Props {
     /** Centre of the mask, in canvas pixels. */
-    position: PointerPosition
+    position: Point
     /** Radius of a circular mask, or half-width of a square one, in canvas pixels. */
     scale: number
     /** Which of the two shapes the outline draws. */

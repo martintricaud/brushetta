@@ -1,6 +1,6 @@
 import { clamp } from 'remeda'
 import type { Region } from '../field/field'
-import type { PointerPosition } from '../streams/input'
+import type { Point } from '../field/field'
 
 /** The shape of the region a mask covers around its centre. */
 export type MaskShape = 'circle' | 'square'
@@ -32,7 +32,7 @@ export interface MaskBounds {
  * the canvas to decide which pixels it gathers, and `outlineGeometry` draws
  * them, so the outline and the gathered pixels agree by construction.
  */
-export const maskBounds = (centre: PointerPosition, scale: number): MaskBounds => ({
+export const maskBounds = (centre: Point, scale: number): MaskBounds => ({
   left: centre.x - scale,
   top: centre.y - scale,
   right: centre.x + scale,
@@ -72,7 +72,7 @@ const EMPTY_OFFSETS = new Int32Array(0)
  */
 export const gatherMask = (
   shape: MaskShape,
-  centre: PointerPosition,
+  centre: Point,
   scale: number,
   canvas: CanvasBounds,
 ): Mask => {
@@ -136,7 +136,7 @@ export type OutlineGeometry =
  */
 export const outlineGeometry = (
   shape: MaskShape,
-  centre: PointerPosition,
+  centre: Point,
   scale: number,
 ): OutlineGeometry => {
   const { left, top, right, bottom } = maskBounds(centre, scale)

@@ -1,12 +1,7 @@
+import type { Point } from '../field/field'
 import { fromDOMEvent, reactive } from '@thi.ng/rstream'
 import type { ISubscribable, Stream } from '@thi.ng/rstream'
 import { filter, map } from '@thi.ng/transducers'
-
-/** Pointer coordinates in the event target's own pixel space (`offsetX`/`offsetY`). */
-export interface PointerPosition {
-  readonly x: number
-  readonly y: number
-}
 
 /**
  * What `createInputStreams` requires of its target: an event target that may
@@ -22,7 +17,7 @@ export interface InputTarget extends EventTarget {
 /** The raw input streams that a wiring layer connects to tool parameters. */
 export interface InputStreams {
   /** Cursor position, emitted on every `pointermove` over the target. */
-  readonly position: ISubscribable<PointerPosition>
+  readonly position: ISubscribable<Point>
   /** True while a pointer is held down on the target, false after it is released or cancelled. */
   readonly held: ISubscribable<boolean>
   /** True while the pointer is over the target, false once it leaves. */
@@ -69,7 +64,7 @@ const WHEEL_DELTA_OPTS = { closeOut: 'never', cache: false } as const
  */
 export const createInputStreams = (target: InputTarget): InputStreams => {
   const position = fromDOMEvent(target, 'pointermove', false, KEEP_OPEN).transform(
-    map((e: PointerEvent): PointerPosition => ({ x: e.offsetX, y: e.offsetY })),
+    map((e: PointerEvent): Point => ({ x: e.offsetX, y: e.offsetY })),
     KEEP_OPEN,
   )
 

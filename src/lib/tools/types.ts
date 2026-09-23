@@ -1,7 +1,8 @@
 import type { InputStreams } from '../streams/input'
 
 /** The input bundle a wiring reads from. Declared once, in the module that builds it. */
-export type { InputStreams, PointerPosition } from '../streams/input'
+export type { InputStreams } from '../streams/input'
+export type { Point } from '../field/field'
 
 /** Identifies a tool. The toolbar selects one of these at a time. */
 export type ToolId = 'sortilege'

@@ -1,7 +1,5 @@
 <script lang="ts">
-  import Outline from '../mask/Outline.svelte'
-  import type { MaskShape } from '../mask/mask'
-  import type { PointerPosition } from '../streams/input'
+  import type { Snippet } from 'svelte'
 
   interface Props {
     /**
@@ -10,24 +8,16 @@
      * from this reference.
      */
     element?: HTMLCanvasElement
-    /** Centre of the mask outline, in canvas pixels. */
-    position: PointerPosition
-    /** Radius of a circular mask, or half-width of a square one, in canvas pixels. */
-    scale: number
-    /** Which of the two shapes the outline draws. */
-    shape: MaskShape
-    /** True while the tool is working on the pixels under the mask. */
-    engaged: boolean
-    /** True while the pointer is over the canvas. */
-    hovering: boolean
+    /**
+     * What is drawn over the canvas. The container below is the positioning
+     * context an overlay resolves `inset: 0` against, and rendering the overlay
+     * here rather than naming it keeps the field independent of whatever draws
+     * on top of it.
+     */
+    overlay?: Snippet
   }
 
-  /**
-   * The five outline values are passed straight through to `Outline`. They come
-   * from the app, which reads them off the tool's parameters, so neither the
-   * canvas nor the outline depends on a tool.
-   */
-  let { element = $bindable(), position, scale, shape, engaged, hovering }: Props = $props()
+  let { element = $bindable(), overlay }: Props = $props()
 </script>
 
 <!--
@@ -36,17 +26,18 @@
   and the pixel buffer index with.
 
   The container exists for the overlay, which is drawn over the canvas rather
-  than onto it; see `Outline.svelte` for why.
+  than onto it, because the sorting effect reads the canvas' pixels back and
+  writes them again, so anything drawn there would be sorted with the image.
 -->
 <div>
   <canvas bind:this={element}></canvas>
-  <Outline {position} {scale} {shape} {engaged} {hovering} />
+  {@render overlay?.()}
 </div>
 
 <style>
   /*
-    The mask outline must sit exactly over the canvas while the canvas keeps its
-    own sizing untouched: `offsetX`/`offsetY` are canvas pixel coordinates only
+    An overlay must sit exactly over the canvas while the canvas keeps its own
+    sizing untouched: `offsetX`/`offsetY` are canvas pixel coordinates only
     while one canvas pixel is one CSS pixel, so no rule may give the canvas a
     width, a height or a transform. Default document flow cannot put one element
     over another, so this container carries the three rules the stacking needs

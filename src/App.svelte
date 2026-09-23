@@ -1,5 +1,6 @@
 <script lang="ts">
   import Canvas from './lib/field/Canvas.svelte'
+  import Outline from './lib/mask/Outline.svelte'
   import { createField } from './lib/field/field'
   import { toStore } from './lib/streams/adapter'
   import { createInputStreams } from './lib/streams/input'
@@ -67,12 +68,20 @@
     <ImagePicker {field} />
     <Toolbar />
   </header>
-  <Canvas
-    bind:element={canvas}
-    position={$position}
-    scale={$scale}
-    shape={$shape}
-    engaged={$engaged}
-    hovering={$hovering}
-  />
+  <!--
+    The app composes the canvas with the outline, because it is the only place
+    that may read a tool's parameters. The field knows nothing of the mask and
+    the mask knows nothing of the tool.
+  -->
+  <Canvas bind:element={canvas}>
+    {#snippet overlay()}
+      <Outline
+        position={$position}
+        scale={$scale}
+        shape={$shape}
+        engaged={$engaged}
+        hovering={$hovering}
+      />
+    {/snippet}
+  </Canvas>
 </main>

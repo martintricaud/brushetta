@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { createInputStreams } from '../streams/input'
 import { selectedTool, wireWhileSelected } from './selection'
 import { SORTILEGE_DEFAULTS, createSortilegeParams } from './sortilege/params'
-import type { InputStreams, PointerPosition } from './types'
+import type { InputStreams, Point } from './types'
 import { SCALE_BOUNDS, SPEED_BOUNDS, applyWiring, defaultSortilegeWiring } from './wiring'
 
 const KEEP_OPEN = { closeOut: 'never' } as const
@@ -19,7 +19,7 @@ const WHEEL_DELTA_OPTS = { closeOut: 'never', cache: false } as const
  * behaves.
  */
 const syntheticInputs = () => {
-  const position = stream<PointerPosition>(KEEP_OPEN)
+  const position = stream<Point>(KEEP_OPEN)
   const held = reactive(false, KEEP_OPEN)
   const hovering = reactive(false, KEEP_OPEN)
   const wheel = stream<number>(WHEEL_DELTA_OPTS)
@@ -103,9 +103,9 @@ describe('applyWiring', () => {
     const speedWhenDisposed = params.speed.deref()
     dispose()
 
-    const seen: PointerPosition[] = []
+    const seen: Point[] = []
     const observer = inputs.position.subscribe({
-      next: (value: PointerPosition) => {
+      next: (value: Point) => {
         seen.push(value)
       },
     })

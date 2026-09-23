@@ -1,3 +1,13 @@
+/**
+ * A position in canvas pixel space. The field defines it because the field
+ * defines that space: everything addressing a pixel, whether it came from a
+ * pointer event or from a parameter the panel wrote, is a position in it.
+ */
+export interface Point {
+  readonly x: number
+  readonly y: number
+}
+
 /** An axis-aligned region of the canvas, in canvas pixels. */
 export interface Region {
   readonly x: number
