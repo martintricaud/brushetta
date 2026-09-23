@@ -23,25 +23,12 @@ export const Region = {
   },
 }
 
-export interface Pixels {
-  readonly rgba: Uint8ClampedArray
-  readonly words: Uint32Array
-}
-
-export const pixelsOf = (rgba: Uint8ClampedArray): Pixels => ({
+export const pixelsOf = (rgba: Uint8ClampedArray) => ({
   rgba,
   words: new Uint32Array(rgba.buffer, rgba.byteOffset, rgba.length >> 2),
 })
 
-/**
- * The field owns the pixels; the canvas shows them. Blitting the mutated buffer
- * costs 0.030 ms at scale 200, against 0.288 ms to read the region back and write it whole.
- */
-export interface Field {
-  readonly canvas: HTMLCanvasElement
-  image: ImageData
-  pixels: Pixels
-}
+export type Pixels = ReturnType<typeof pixelsOf>
 
 const context2d = (canvas: HTMLCanvasElement): CanvasRenderingContext2D => {
   const context = canvas.getContext('2d')
@@ -49,10 +36,14 @@ const context2d = (canvas: HTMLCanvasElement): CanvasRenderingContext2D => {
   return context
 }
 
-export const createField = (canvas: HTMLCanvasElement): Field => {
+export const createField = (canvas: HTMLCanvasElement) => {
   const image = context2d(canvas).createImageData(canvas.width, canvas.height)
   return { canvas, image, pixels: pixelsOf(image.data) }
 }
+
+// The field owns the pixels, the canvas shows them: blitting the mutated buffer
+// costs 0.030 ms at scale 200, reading the region back and rewriting it whole 0.288 ms.
+export type Field = ReturnType<typeof createField>
 
 export const drawImage = async (file: Blob, field: Field): Promise<void> => {
   const bitmap = await createImageBitmap(file)

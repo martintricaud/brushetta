@@ -10,33 +10,24 @@ import type { SortMethod } from './rules/sort'
 import { bounded, choice } from './ui/field'
 import type { Field } from './ui/field'
 
-export interface ParamValues {
-  readonly position: Vec2
-  /** Radius of a circular mask, or half-width of a square one, in canvas pixels. */
-  readonly scale: number
-  /** Sort operations per frame: comparisons plus swaps or writes. */
-  readonly speed: number
-  readonly method: SortMethod
-  readonly shape: MaskShape
-  readonly rank: RankId
-  readonly engaged: boolean
-  /** Drives the mask outline only; sorting ignores it. */
-  readonly hovering: boolean
+export const DEFAULTS = {
+  position: Vec2.ZERO.copy(),
+  // Radius of a circular mask, or half-width of a square one, in canvas pixels.
+  scale: 48,
+  // Sort operations per frame: comparisons plus swaps or writes.
+  speed: 2000,
+  method: 'bubble' as SortMethod,
+  shape: 'circle' as MaskShape,
+  rank: 'brightness' as RankId,
+  engaged: false,
+  // Drives the mask outline only; sorting ignores it.
+  hovering: false,
 }
+
+export type ParamValues = typeof DEFAULTS
 
 export type Params = {
   readonly [K in keyof ParamValues]: Stream<ParamValues[K]>
-}
-
-export const DEFAULTS: ParamValues = {
-  position: Vec2.ZERO.copy(),
-  scale: 48,
-  speed: 2000,
-  method: 'bubble',
-  shape: 'circle',
-  rank: 'brightness',
-  engaged: false,
-  hovering: false,
 }
 
 export const createParams = (): Params => ({

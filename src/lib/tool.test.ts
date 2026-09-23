@@ -5,6 +5,7 @@ import { toStore } from './dataflow/store'
 import { createInputStreams } from './dataflow/streams'
 import { SCALE_BOUNDS, SPEED_BOUNDS, applyWiring } from './dataflow/wiring'
 import { DEFAULTS, createParams, defaultWiring, tool } from './tool'
+import type { ParamValues } from './tool'
 
 /** Svelte ends a panel's subscription on destroy, which is the unsubscribe here. */
 const panelCycle = <T>(
@@ -34,6 +35,14 @@ describe('DEFAULTS', () => {
   it('holds a position of its own rather than the shared Vec2.ZERO', () => {
     expect(DEFAULTS.position).not.toBe(Vec2.ZERO)
     expect(DEFAULTS.position).toEqual(Vec2.ZERO)
+  })
+
+  it('types each closed-set default by its whole set, not by the literal it holds', () => {
+    // The three assignments are the assertion: a literal type would reject them.
+    const method: ParamValues['method'] = 'merge'
+    const shape: ParamValues['shape'] = 'square'
+    const rank: ParamValues['rank'] = 'hue'
+    expect([method, shape, rank]).toEqual(['merge', 'square', 'hue'])
   })
 })
 

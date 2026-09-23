@@ -3,26 +3,20 @@ import type { PixelRank } from './rank'
 
 export type SortMethod = 'bubble' | 'insertion' | 'merge'
 
-/**
- * Slot `i` holds the pixel `values[i]` ranked `keys[i]`, and both arrays are
- * reordered together. `length` is the slots in use; the buffers keep the
- * longest length seen.
- */
-export interface Sequence {
-  length: number
-  keys: Float64Array
-  values: Uint32Array
-  auxKeys: Float64Array
-  auxValues: Uint32Array
-}
-
-export const createSequence = (): Sequence => ({
+export const createSequence = () => ({
   length: 0,
   keys: new Float64Array(0),
   values: new Uint32Array(0),
   auxKeys: new Float64Array(0),
   auxValues: new Uint32Array(0),
 })
+
+/**
+ * Slot `i` holds the pixel `values[i]` ranked `keys[i]`, and both arrays are
+ * reordered together. `length` is the slots in use; the buffers keep the
+ * longest length seen.
+ */
+export type Sequence = ReturnType<typeof createSequence>
 
 export const loadSequence = (
   sequence: Sequence,

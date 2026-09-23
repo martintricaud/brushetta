@@ -3,10 +3,10 @@ import type { ISubscribable, Stream } from '@thi.ng/rstream'
 import { dedupe, filter, map } from '@thi.ng/transducers'
 import { Vec2 } from '@thi.ng/vectors/vec2'
 
-/** `never` keeps the stream open across a wiring swap. */
+// `never` keeps the stream open across a wiring swap.
 export const KEEP_OPEN = { closeOut: 'never' } as const
 
-/** A cached delta would replay to each new subscriber. */
+// A cached delta replays to every new subscriber.
 const WHEEL_DELTA_OPTS = { ...KEEP_OPEN, cache: false } as const
 
 export interface InputTarget extends EventTarget {
@@ -14,19 +14,12 @@ export interface InputTarget extends EventTarget {
   releasePointerCapture?(pointerId: number): void
 }
 
-export interface InputStreams {
-  readonly position: ISubscribable<Vec2>
-  readonly held: ISubscribable<boolean>
-  readonly hovering: ISubscribable<boolean>
-  readonly wheel: ISubscribable<number>
-  readonly cmdWheel: ISubscribable<number>
-}
-
 const samePosition = (a: Vec2, b: Vec2): boolean => a.x === b.x && a.y === b.y
 
-export const createInputStreams = (target: InputTarget): InputStreams => {
+export const createInputStreams = (target: InputTarget) => {
   // Vec2 is mutable: each event builds its own and nothing writes it.
-  const position = fromDOMEvent(target, 'pointermove', false, KEEP_OPEN).transform(
+  const moves = fromDOMEvent(target, 'pointermove', false, KEEP_OPEN)
+  const position: ISubscribable<Vec2> = moves.transform(
     map((e: PointerEvent): Vec2 => new Vec2([e.offsetX, e.offsetY])),
     dedupe<Vec2>(samePosition),
     KEEP_OPEN,
@@ -62,7 +55,7 @@ export const createInputStreams = (target: InputTarget): InputStreams => {
 
   const wheelEvents = fromDOMEvent(target, 'wheel', { passive: false }, KEEP_OPEN)
   wheelEvents.subscribe({ next: (e: WheelEvent) => e.preventDefault() }, KEEP_OPEN)
-  const wheelDelta = (withMetaKey: boolean) =>
+  const wheelDelta = (withMetaKey: boolean): ISubscribable<number> =>
     wheelEvents.transform(
       filter((e: WheelEvent) => e.metaKey === withMetaKey),
       map((e: WheelEvent) => e.deltaY),
@@ -77,6 +70,8 @@ export const createInputStreams = (target: InputTarget): InputStreams => {
     cmdWheel: wheelDelta(true),
   }
 }
+
+export type InputStreams = ReturnType<typeof createInputStreams>
 
 let clock: Stream<number> | undefined
 
