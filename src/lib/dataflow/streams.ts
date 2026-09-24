@@ -6,7 +6,6 @@ import { Vec2 } from '@thi.ng/vectors/vec2'
 // `never` keeps the stream open across a wiring swap.
 export const KEEP_OPEN = { closeOut: 'never' } as const
 
-// A cached delta replays to every new subscriber.
 const WHEEL_DELTA_OPTS = { ...KEEP_OPEN, cache: false } as const
 
 export interface PointerTarget extends EventTarget {
@@ -76,3 +75,16 @@ export type InputStreams = ReturnType<typeof createInputStreams>
 let clock: Stream<number> | undefined
 
 export const frameClock = (): Stream<number> => (clock ??= fromRAF(KEEP_OPEN))
+
+/** `ISubscribable` is invariant in `T`; a `Stream<SortMethod>` is not one over `string`. */
+export interface Readable<T> {
+  subscribe(run: (value: T) => void): { unsubscribe(): boolean }
+}
+
+export const toStore = <T>(src: ISubscribable<T>): Readable<T> => ({
+  subscribe: (run: (value: T) => void) => src.subscribe({ next: run }),
+})
+
+export const mapStore = <A, B>(src: ISubscribable<A>, project: (value: A) => B): Readable<B> => ({
+  subscribe: (run: (value: B) => void) => src.subscribe({ next: (value: A) => run(project(value)) }),
+})

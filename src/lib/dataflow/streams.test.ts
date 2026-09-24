@@ -2,8 +2,7 @@ import { reactive } from '@thi.ng/rstream'
 import type { ISubscribable } from '@thi.ng/rstream'
 import { Vec2 } from '@thi.ng/vectors/vec2'
 import { describe, expect, it, vi } from 'vitest'
-import { toStore } from './store'
-import { KEEP_OPEN, createInputStreams, frameClock } from './streams'
+import { KEEP_OPEN, createInputStreams, frameClock, mapStore, toStore } from './streams'
 
 /**
  * A plain `Event` with fields assigned: Node's `EventTarget` needs no DOM.
@@ -246,6 +245,25 @@ describe('toStore', () => {
 
     sub.unsubscribe()
     src.next('c')
+    expect(seen).toEqual(['a', 'b'])
+  })
+})
+
+describe('mapStore', () => {
+  it('projects the cached value and every later value', () => {
+    const src = reactive({ id: 'a' }, KEEP_OPEN)
+    const seen: string[] = []
+
+    const sub = mapStore(src, (value) => value.id).subscribe((id) => {
+      seen.push(id)
+    })
+    expect(seen).toEqual(['a'])
+
+    src.next({ id: 'b' })
+    expect(seen).toEqual(['a', 'b'])
+
+    sub.unsubscribe()
+    src.next({ id: 'c' })
     expect(seen).toEqual(['a', 'b'])
   })
 })

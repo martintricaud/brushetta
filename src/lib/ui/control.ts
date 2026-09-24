@@ -1,11 +1,8 @@
 import type { Stream } from '@thi.ng/rstream'
 import { entries } from 'remeda'
+import { toStore } from '../dataflow/streams'
+import type { Readable } from '../dataflow/streams'
 import type { Bounds } from '../dataflow/wiring'
-
-/** `ISubscribable` is invariant in `T`, so no field could hold a `Stream<SortMethod>` as one over `string`. */
-export interface Readable<T> {
-  subscribe(run: (value: T) => void): { unsubscribe(): boolean }
-}
 
 export interface ChoiceControl {
   readonly kind: 'choice'
@@ -35,7 +32,7 @@ export const choice = <T extends string>(
   return {
     kind: 'choice',
     label,
-    value: { subscribe: (run) => param.subscribe({ next: run }) },
+    value: toStore(param),
     options,
     choose: (option) => {
       const offered = options.find(([value]) => value === option)
@@ -47,7 +44,7 @@ export const choice = <T extends string>(
 export const bounded = (label: string, param: Stream<number>, bounds: Bounds): NumberControl => ({
   kind: 'number',
   label,
-  value: { subscribe: (run) => param.subscribe({ next: run }) },
+  value: toStore(param),
   min: bounds.min,
   max: bounds.max,
   set: (value) => {
