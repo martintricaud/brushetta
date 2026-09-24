@@ -95,6 +95,12 @@ describe('clippedBounds', () => {
     })
   })
 
+  it('names a positive zero at an edge a fractional placement overhangs', () => {
+    const region = clippedBounds(new Vec2([0.5, 0.5]), 1, CANVAS)
+    expect(Object.is(region.x, 0)).toBe(true)
+    expect(Object.is(region.y, 0)).toBe(true)
+  })
+
   it('clips against the given extent, not against the buffer the positions index', () => {
     const half: Region = { x: 0, y: 0, width: 5, height: 10 }
 
