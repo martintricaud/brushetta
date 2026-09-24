@@ -1,22 +1,25 @@
 import { Vec2 } from '@thi.ng/vectors/vec2'
 import { describe, expect, it } from 'vitest'
 import type { Region } from '../surface/surface'
-import { Mask, gatherMask, maskBounds, outlineGeometry } from './mask'
+import { clippedBounds, coveredPositions, maskBounds, outlineGeometry } from './mask'
 import type { MaskShape, OutlineGeometry } from './mask'
 
 /** Ten a side: big enough to hold a small mask and to clip one. */
-const CANVAS = { width: 10, height: 10 }
+const CANVAS: Region = { x: 0, y: 0, width: 10, height: 10 }
 
 const offsetOf = (x: number, y: number): number => y * CANVAS.width + x
 
-const coordinates = (mask: Mask): [number, number][] =>
-  Array.from(mask.offsets, (offset) => [offset % CANVAS.width, Math.floor(offset / CANVAS.width)])
+const coordinates = (positions: Int32Array): [number, number][] =>
+  Array.from(positions, (position) => [
+    position % CANVAS.width,
+    Math.floor(position / CANVAS.width),
+  ])
 
 /** Large enough that no sweep below is clipped. */
-const SWEEP_CANVAS = { width: 100, height: 100 }
+const SWEEP_CANVAS: Region = { x: 0, y: 0, width: 100, height: 100 }
 
 /** Small enough that the same sweeps clip at the right and bottom edges. */
-const CLIPPING_CANVAS = { width: 40, height: 40 }
+const CLIPPING_CANVAS: Region = { x: 0, y: 0, width: 40, height: 40 }
 
 const CENTRES = [20, 33.5, 50]
 
@@ -35,20 +38,14 @@ const extent = (geometry: OutlineGeometry): Region =>
       }
     : { x: geometry.x, y: geometry.y, width: geometry.size, height: geometry.size }
 
-const outside = (mask: Mask, bounds: Region, canvas: { width: number }): number[] =>
-  Array.from(mask.offsets).filter((offset) => {
-    const x = offset % canvas.width
-    const y = Math.floor(offset / canvas.width)
+const outside = (positions: Int32Array, bounds: Region, stride: number): number[] =>
+  Array.from(positions).filter((position) => {
+    const x = position % stride
+    const y = Math.floor(position / stride)
     return (
       x < bounds.x || x > bounds.x + bounds.width || y < bounds.y || y > bounds.y + bounds.height
     )
   })
-
-const MASKS: Mask[] = [
-  { rect: { x: 3, y: 2, width: 2, height: 2 }, offsets: Int32Array.from([23, 24, 33, 34]) },
-  { rect: { x: 8, y: 1, width: 2, height: 1 }, offsets: Int32Array.from([18, 19]) },
-  { rect: { x: 0, y: 6, width: 1, height: 3 }, offsets: Int32Array.from([60, 70, 80]) },
-]
 
 describe('maskBounds', () => {
   it('spans the scale either side of the centre on each axis', () => {
@@ -61,29 +58,66 @@ describe('maskBounds', () => {
   })
 })
 
-describe('Mask', () => {
-  const [a, b, c] = MASKS
-
-  it('leaves a mask away from the origin unchanged when unioned with the empty one', () => {
-    expect(Mask.union(Mask.empty, a)).toEqual(a)
-    expect(Mask.union(a, Mask.empty)).toEqual(a)
+describe('clippedBounds', () => {
+  it('rounds the bounds inward to whole pixels when nothing is clipped', () => {
+    expect(clippedBounds(new Vec2([5, 5]), 2, CANVAS)).toEqual({
+      x: 3,
+      y: 3,
+      width: 5,
+      height: 5,
+    })
   })
 
-  it('unions three masks to the same mask whichever pair is unioned first', () => {
-    expect(Mask.union(Mask.union(a, b), c)).toEqual(Mask.union(a, Mask.union(b, c)))
+  it('clips to the extent at a corner', () => {
+    expect(clippedBounds(new Vec2([0, 0]), 2, CANVAS)).toEqual({
+      x: 0,
+      y: 0,
+      width: 3,
+      height: 3,
+    })
+  })
+
+  it('clips at the far edges, where the extent ends before the mask does', () => {
+    expect(clippedBounds(new Vec2([9, 9]), 3, CANVAS)).toEqual({
+      x: 6,
+      y: 6,
+      width: 4,
+      height: 4,
+    })
+  })
+
+  it('names no region when the mask lies entirely outside the extent', () => {
+    expect(clippedBounds(new Vec2([-5, 4]), 2, CANVAS)).toEqual({
+      x: 0,
+      y: 0,
+      width: 0,
+      height: 0,
+    })
+  })
+
+  it('clips against the given extent, not against the buffer the positions index', () => {
+    const half: Region = { x: 0, y: 0, width: 5, height: 10 }
+
+    expect(clippedBounds(new Vec2([5, 5]), 2, half)).toEqual({
+      x: 3,
+      y: 3,
+      width: 2,
+      height: 5,
+    })
   })
 })
 
-describe('gatherMask', () => {
-  it('gathers a square as every pixel within the scale on both axes', () => {
-    const mask = gatherMask('square', new Vec2([5, 5]), 2, CANVAS)
+describe('coveredPositions', () => {
+  it('covers a square as every pixel within the scale on both axes', () => {
+    const centre = new Vec2([5, 5])
+    const region = clippedBounds(centre, 2, CANVAS)
+    const positions = coveredPositions('square', centre, 2, region, CANVAS.width)
 
-    expect(mask.rect).toEqual({ x: 3, y: 3, width: 5, height: 5 })
-    expect(mask.offsets.length).toBe(25)
-    expect(Array.from(mask.offsets)).toEqual(
+    expect(positions.length).toBe(25)
+    expect(Array.from(positions)).toEqual(
       [3, 4, 5, 6, 7].flatMap((y) => [3, 4, 5, 6, 7].map((x) => offsetOf(x, y))),
     )
-    expect(coordinates(mask).slice(0, 6)).toEqual([
+    expect(coordinates(positions).slice(0, 6)).toEqual([
       [3, 3],
       [4, 3],
       [5, 3],
@@ -93,12 +127,13 @@ describe('gatherMask', () => {
     ])
   })
 
-  it('gathers a circle as the pixels within the scale by distance, in row-major order', () => {
-    const mask = gatherMask('circle', new Vec2([5, 5]), 2, CANVAS)
+  it('covers a circle as the pixels within the scale by distance, in row-major order', () => {
+    const centre = new Vec2([5, 5])
+    const region = clippedBounds(centre, 2, CANVAS)
+    const positions = coveredPositions('circle', centre, 2, region, CANVAS.width)
 
-    expect(mask.rect).toEqual({ x: 3, y: 3, width: 5, height: 5 })
-    expect(Array.from(mask.offsets)).toEqual([35, 44, 45, 46, 53, 54, 55, 56, 57, 64, 65, 66, 75])
-    expect(coordinates(mask)).toEqual([
+    expect(Array.from(positions)).toEqual([35, 44, 45, 46, 53, 54, 55, 56, 57, 64, 65, 66, 75])
+    expect(coordinates(positions)).toEqual([
       [5, 3],
       [4, 4],
       [5, 4],
@@ -115,16 +150,17 @@ describe('gatherMask', () => {
     ])
   })
 
-  it('clips both shapes to the canvas at a corner', () => {
-    const square = gatherMask('square', new Vec2([0, 0]), 2, CANVAS)
-    expect(square.rect).toEqual({ x: 0, y: 0, width: 3, height: 3 })
-    expect(square.offsets.length).toBe(9)
+  it('covers both shapes only within a region clipped at a corner', () => {
+    const centre = new Vec2([0, 0])
+    const region = clippedBounds(centre, 2, CANVAS)
+
+    const square = coveredPositions('square', centre, 2, region, CANVAS.width)
+    expect(square.length).toBe(9)
     expect(coordinates(square)[0]).toEqual([0, 0])
     expect(coordinates(square)[8]).toEqual([2, 2])
 
-    const circle = gatherMask('circle', new Vec2([0, 0]), 2, CANVAS)
-    expect(circle.rect).toEqual({ x: 0, y: 0, width: 3, height: 3 })
-    expect(Array.from(circle.offsets)).toEqual([0, 1, 2, 10, 11, 20])
+    const circle = coveredPositions('circle', centre, 2, region, CANVAS.width)
+    expect(Array.from(circle)).toEqual([0, 1, 2, 10, 11, 20])
     expect(coordinates(circle)).toEqual([
       [0, 0],
       [1, 0],
@@ -135,19 +171,29 @@ describe('gatherMask', () => {
     ])
   })
 
-  it('clips at the far edges, where the canvas ends before the mask does', () => {
-    const mask = gatherMask('square', new Vec2([9, 9]), 3, CANVAS)
+  it('covers up to the far edges, where the region ends before the mask does', () => {
+    const centre = new Vec2([9, 9])
+    const region = clippedBounds(centre, 3, CANVAS)
+    const positions = coveredPositions('square', centre, 3, region, CANVAS.width)
 
-    expect(mask.rect).toEqual({ x: 6, y: 6, width: 4, height: 4 })
-    expect(mask.offsets.length).toBe(16)
-    expect(coordinates(mask).at(-1)).toEqual([9, 9])
+    expect(positions.length).toBe(16)
+    expect(coordinates(positions).at(-1)).toEqual([9, 9])
   })
 
-  it('gathers nothing when the mask lies entirely off the canvas', () => {
-    const mask = gatherMask('circle', new Vec2([-5, 4]), 2, CANVAS)
+  it('covers nothing within a region that names none', () => {
+    const centre = new Vec2([-5, 4])
+    const region = clippedBounds(centre, 2, CANVAS)
+    const positions = coveredPositions('circle', centre, 2, region, CANVAS.width)
 
-    expect(mask.rect).toEqual({ x: 0, y: 0, width: 0, height: 0 })
-    expect(mask.offsets.length).toBe(0)
+    expect(positions.length).toBe(0)
+  })
+
+  it('indexes the buffer by the stride it is given, not by the region', () => {
+    const centre = new Vec2([5, 5])
+    const region = clippedBounds(centre, 2, CANVAS)
+    const positions = coveredPositions('square', centre, 2, region, 100)
+
+    expect(Array.from(positions.slice(0, 5))).toEqual([303, 304, 305, 306, 307])
   })
 
   it('stays within maskBounds for every shape, centre and scale, clipped or not', () => {
@@ -158,22 +204,23 @@ describe('gatherMask', () => {
             for (const scale of SCALES) {
               const centre = new Vec2([x, y])
               const bounds = maskBounds(centre, scale)
-              const mask = gatherMask(shape, centre, scale, canvas)
+              const region = clippedBounds(centre, scale, canvas)
+              const positions = coveredPositions(shape, centre, scale, region, canvas.width)
 
-              // The zero rect names no region, so there is nothing to compare.
-              if (mask.rect.width === 0) {
-                expect(mask.rect).toEqual({ x: 0, y: 0, width: 0, height: 0 })
-                expect(mask.offsets.length).toBe(0)
+              // The zero region names no region, so there is nothing to compare.
+              if (region.width === 0) {
+                expect(region).toEqual({ x: 0, y: 0, width: 0, height: 0 })
+                expect(positions.length).toBe(0)
                 continue
               }
 
               const right = bounds.x + bounds.width
               const bottom = bounds.y + bounds.height
-              expect(mask.rect.x).toBeGreaterThanOrEqual(bounds.x)
-              expect(mask.rect.y).toBeGreaterThanOrEqual(bounds.y)
-              expect(mask.rect.x + mask.rect.width - 1).toBeLessThanOrEqual(right)
-              expect(mask.rect.y + mask.rect.height - 1).toBeLessThanOrEqual(bottom)
-              expect(outside(mask, bounds, canvas)).toEqual([])
+              expect(region.x).toBeGreaterThanOrEqual(bounds.x)
+              expect(region.y).toBeGreaterThanOrEqual(bounds.y)
+              expect(region.x + region.width - 1).toBeLessThanOrEqual(right)
+              expect(region.y + region.height - 1).toBeLessThanOrEqual(bottom)
+              expect(outside(positions, bounds, canvas.width)).toEqual([])
             }
           }
         }
@@ -201,27 +248,28 @@ describe('outlineGeometry', () => {
     })
   })
 
-  it('contains every pixel gatherMask collects for the same shape, centre and scale', () => {
+  it('contains every pixel covered for the same shape, centre and scale', () => {
     for (const shape of SHAPES) {
       for (const x of CENTRES) {
         for (const y of CENTRES) {
           for (const scale of SCALES) {
             const centre = new Vec2([x, y])
             const box = extent(outlineGeometry(shape, centre, scale))
-            const mask = gatherMask(shape, centre, scale, SWEEP_CANVAS)
+            const region = clippedBounds(centre, scale, SWEEP_CANVAS)
+            const positions = coveredPositions(shape, centre, scale, region, SWEEP_CANVAS.width)
 
-            // Clipping only shrinks the rect, so the invariant needs an unclipped mask.
+            // Clipping only shrinks the region, so the invariant needs an unclipped one.
             expect(box.x).toBeGreaterThanOrEqual(0)
             expect(box.y).toBeGreaterThanOrEqual(0)
             expect(box.x + box.width).toBeLessThanOrEqual(SWEEP_CANVAS.width - 1)
             expect(box.y + box.height).toBeLessThanOrEqual(SWEEP_CANVAS.height - 1)
-            expect(mask.offsets.length).toBeGreaterThan(0)
+            expect(positions.length).toBeGreaterThan(0)
 
             // A pixel is measured from its own integer coordinate, hence the -1.
-            expect(mask.rect.x).toBeGreaterThanOrEqual(box.x)
-            expect(mask.rect.y).toBeGreaterThanOrEqual(box.y)
-            expect(mask.rect.x + mask.rect.width - 1).toBeLessThanOrEqual(box.x + box.width)
-            expect(mask.rect.y + mask.rect.height - 1).toBeLessThanOrEqual(box.y + box.height)
+            expect(region.x).toBeGreaterThanOrEqual(box.x)
+            expect(region.y).toBeGreaterThanOrEqual(box.y)
+            expect(region.x + region.width - 1).toBeLessThanOrEqual(box.x + box.width)
+            expect(region.y + region.height - 1).toBeLessThanOrEqual(box.y + box.height)
           }
         }
       }

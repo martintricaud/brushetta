@@ -1,7 +1,7 @@
 import { Vec2 } from '@thi.ng/vectors/vec2'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { frameClock } from '../dataflow/streams'
-import { gatherMask } from '../mask/mask'
+import { coveredPositions } from '../mask/mask'
 import { createSurface } from '../surface/surface'
 import type { Region } from '../surface/surface'
 import { DEFAULTS, createParams } from '../tool'
@@ -19,7 +19,7 @@ vi.mock('../dataflow/streams', async (importOriginal) => {
 /** A gather that changes no pixel is otherwise invisible to a test. */
 vi.mock('../mask/mask', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../mask/mask')>()
-  return { ...actual, gatherMask: vi.fn(actual.gatherMask) }
+  return { ...actual, coveredPositions: vi.fn(actual.coveredPositions) }
 })
 
 const clock = frameClock()
@@ -170,17 +170,17 @@ describe('attachRule', () => {
     setParams(params, { position: new Vec2([2.5, 0.5]), scale: 3, shape: 'square', speed: 1 })
     detach = attachRule(stub.surface, params)
     params.engaged.next(true)
-    vi.mocked(gatherMask).mockClear()
+    vi.mocked(coveredPositions).mockClear()
 
     for (const x of [0.5, 1.5, 2.5, 3.5, 4.5]) params.position.next(new Vec2([x, 0.5]))
     tick()
-    expect(vi.mocked(gatherMask)).toHaveBeenCalledTimes(1)
-    expect(vi.mocked(gatherMask).mock.calls[0][1]).toEqual(new Vec2([4.5, 0.5]))
+    expect(vi.mocked(coveredPositions)).toHaveBeenCalledTimes(1)
+    expect(vi.mocked(coveredPositions).mock.calls[0][1]).toEqual(new Vec2([4.5, 0.5]))
 
     for (const x of [1.5, 2.5, 3.5]) params.position.next(new Vec2([x, 0.5]))
     tick()
-    expect(vi.mocked(gatherMask)).toHaveBeenCalledTimes(2)
-    expect(vi.mocked(gatherMask).mock.calls[1][1]).toEqual(new Vec2([3.5, 0.5]))
+    expect(vi.mocked(coveredPositions)).toHaveBeenCalledTimes(2)
+    expect(vi.mocked(coveredPositions).mock.calls[1][1]).toEqual(new Vec2([3.5, 0.5]))
   })
 
   it('gathers at the new mask when the position changes', () => {

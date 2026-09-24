@@ -11,51 +11,41 @@ export const maskBounds = (centre: Vec2, scale: number): Region => ({
   height: scale * 2,
 })
 
-export type Mask = {
-  readonly rect: Region
-  readonly offsets: Int32Array
+export const clippedBounds = (centre: Vec2, scale: number, extent: Region): Region => {
+  const bounds = maskBounds(centre, scale)
+  // Clipping precedes rounding: remeda's clamp returns -0 where Math.max returns 0.
+  const left = Math.ceil(clamp(bounds.x, { min: extent.x }))
+  const right = Math.floor(clamp(bounds.x + bounds.width, { max: extent.x + extent.width - 1 }))
+  const top = Math.ceil(clamp(bounds.y, { min: extent.y }))
+  const bottom = Math.floor(clamp(bounds.y + bounds.height, { max: extent.y + extent.height - 1 }))
+  if (right < left || bottom < top) return Region.empty
+  return { x: left, y: top, width: right - left + 1, height: bottom - top + 1 }
 }
 
-const emptyMask: Mask = { rect: Region.empty, offsets: new Int32Array(0) }
-
-export const Mask = {
-  empty: emptyMask,
-  union: (a: Mask, b: Mask): Mask => ({
-    rect: Region.union(a.rect, b.rect),
-    offsets: Int32Array.from(new Set([...a.offsets, ...b.offsets])).sort(),
-  }),
-}
-
-export const gatherMask = (
+export const coveredPositions = (
   shape: MaskShape,
   centre: Vec2,
   scale: number,
-  canvas: { readonly width: number; readonly height: number },
-): Mask => {
-  const bounds = maskBounds(centre, scale)
-  // Clipping precedes rounding: remeda's clamp returns -0 where Math.max returns 0.
-  const left = Math.ceil(clamp(bounds.x, { min: 0 }))
-  const right = Math.floor(clamp(bounds.x + bounds.width, { max: canvas.width - 1 }))
-  const top = Math.ceil(clamp(bounds.y, { min: 0 }))
-  const bottom = Math.floor(clamp(bounds.y + bounds.height, { max: canvas.height - 1 }))
-  if (right < left || bottom < top) return Mask.empty
-
-  const rect: Region = { x: left, y: top, width: right - left + 1, height: bottom - top + 1 }
-  const offsets = new Int32Array(rect.width * rect.height)
-  // The two shapes branch inline, not through a registry: at scale 200 a registry closure costs 971 µs against 362 µs here.
+  region: Region,
+  stride: number,
+): Int32Array => {
+  const positions = new Int32Array(region.width * region.height)
+  // The two shapes branch inline: at scale 200 a registry closure costs 971 µs against 362 µs here.
   const isCircle = shape === 'circle'
   const radiusSquared = scale * scale
+  const right = region.x + region.width
+  const bottom = region.y + region.height
   let count = 0
-  for (let y = top; y <= bottom; y++) {
-    const row = y * canvas.width
+  for (let y = region.y; y < bottom; y++) {
+    const row = y * stride
     const dy = y - centre.y
-    for (let x = left; x <= right; x++) {
+    for (let x = region.x; x < right; x++) {
       const dx = x - centre.x
       if (isCircle && dx * dx + dy * dy > radiusSquared) continue
-      offsets[count++] = row + x
+      positions[count++] = row + x
     }
   }
-  return { rect, offsets: offsets.subarray(0, count) }
+  return positions.subarray(0, count)
 }
 
 export type OutlineGeometry =
