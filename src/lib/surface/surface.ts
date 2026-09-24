@@ -36,34 +36,34 @@ const context2d = (canvas: HTMLCanvasElement): CanvasRenderingContext2D => {
   return context
 }
 
-export const createField = (canvas: HTMLCanvasElement) => {
+export const createSurface = (canvas: HTMLCanvasElement) => {
   const image = context2d(canvas).createImageData(canvas.width, canvas.height)
   return { canvas, image, pixels: pixelsOf(image.data) }
 }
 
-// The field owns the pixels, the canvas shows them: blitting the mutated buffer
+// The surface owns the pixels, the canvas shows them: blitting the mutated buffer
 // costs 0.030 ms at scale 200, reading the region back and rewriting it whole 0.288 ms.
-export type Field = ReturnType<typeof createField>
+export type Surface = ReturnType<typeof createSurface>
 
-export const drawImage = async (file: Blob, field: Field): Promise<void> => {
+export const drawImage = async (file: Blob, surface: Surface): Promise<void> => {
   const bitmap = await createImageBitmap(file)
   try {
-    const { canvas } = field
+    const { canvas } = surface
     canvas.width = bitmap.width
     canvas.height = bitmap.height
     const context = context2d(canvas)
     context.drawImage(bitmap, 0, 0)
     const image = context.getImageData(0, 0, canvas.width, canvas.height)
-    field.image = image
-    field.pixels = pixelsOf(image.data)
+    surface.image = image
+    surface.pixels = pixelsOf(image.data)
   } finally {
     bitmap.close()
   }
 }
 
-export const blitRegion = (field: Field, region: Region): void => {
-  context2d(field.canvas).putImageData(
-    field.image,
+export const blitRegion = (surface: Surface, region: Region): void => {
+  context2d(surface.canvas).putImageData(
+    surface.image,
     0,
     0,
     region.x,

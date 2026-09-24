@@ -1,6 +1,6 @@
 import { Vec2 } from '@thi.ng/vectors/vec2'
 import { describe, expect, it } from 'vitest'
-import type { Region } from '../field/field'
+import type { Region } from '../surface/surface'
 import { Mask, gatherMask, maskBounds, outlineGeometry } from './mask'
 import type { MaskShape, OutlineGeometry } from './mask'
 

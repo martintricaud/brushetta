@@ -1,6 +1,6 @@
 import type { Vec2 } from '@thi.ng/vectors/vec2'
 import { clamp } from 'remeda'
-import { Region } from '../field/field'
+import { Region } from '../surface/surface'
 
 export type MaskShape = 'circle' | 'square'
 

@@ -1,7 +1,7 @@
 import { frameClock } from '../dataflow/streams'
-import { blitRegion } from '../field/field'
-import type { Field } from '../field/field'
 import { gatherMask } from '../mask/mask'
+import { blitRegion } from '../surface/surface'
+import type { Surface } from '../surface/surface'
 import type { ParamValues, Params } from '../tool'
 import { rankFor } from './rank'
 import { createSequence, createStepper, loadSequence, storeSequence } from './sort'
@@ -38,10 +38,10 @@ const stillMatches = (gathered: GatherState, state: FrameState): boolean =>
   gathered.method === state.method &&
   gathered.rank === state.rank
 
-const gather = (field: Field, sequence: Sequence, state: FrameState) => {
-  const mask = gatherMask(state.shape, state.position, state.scale, field.image)
+const gather = (surface: Surface, sequence: Sequence, state: FrameState) => {
+  const mask = gatherMask(state.shape, state.position, state.scale, surface.image)
   if (mask.offsets.length === 0) return undefined
-  loadSequence(sequence, mask.offsets, field.pixels, rankFor(state.rank))
+  loadSequence(sequence, mask.offsets, surface.pixels, rankFor(state.rank))
   return {
     state: gatherStateOf(state),
     mask,
@@ -51,7 +51,7 @@ const gather = (field: Field, sequence: Sequence, state: FrameState) => {
 
 type Gathered = NonNullable<ReturnType<typeof gather>>
 
-export const attachRule = (field: Field, params: Params): (() => void) => {
+export const attachRule = (surface: Surface, params: Params): (() => void) => {
   const sequence = createSequence()
   let current: Gathered | undefined
 
@@ -62,11 +62,11 @@ export const attachRule = (field: Field, params: Params): (() => void) => {
       return
     }
     if (current === undefined || !stillMatches(current.state, state))
-      current = gather(field, sequence, state)
+      current = gather(surface, sequence, state)
     if (current === undefined || current.stepper.done) return
     current.stepper.step(state.speed)
-    storeSequence(sequence, current.mask.offsets, field.pixels)
-    blitRegion(field, current.mask.rect)
+    storeSequence(sequence, current.mask.offsets, surface.pixels)
+    blitRegion(surface, current.mask.rect)
   }
 
   // The clock is a source, not a debounce: it emits 16 times over 16 frames, where

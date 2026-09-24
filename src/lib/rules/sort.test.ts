@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { pixelsOf } from '../field/field'
+import { pixelsOf } from '../surface/surface'
 import { brightness } from './rank'
 import { createSequence, createStepper, loadSequence, storeSequence } from './sort'
 import type { Sequence, SortMethod } from './sort'

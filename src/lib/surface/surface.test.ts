@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { Region, blitRegion, createField, drawImage, pixelsOf } from './field'
+import { Region, blitRegion, createSurface, drawImage, pixelsOf } from './surface'
 
 /** Node provides no `ImageData` constructor. */
 const imageData = (width: number, height: number, data?: ImageDataArray): ImageData => ({
@@ -40,7 +40,7 @@ const stubCanvas = (width: number) => {
     drawImage: (bitmap: StubBitmap): void => {
       screen = greys(bitmap.levels)
     },
-    // The field reads only the whole canvas back, so the stub ignores sub-rectangles.
+    // The surface reads only the whole canvas back, so the stub ignores sub-rectangles.
     getImageData: (): ImageData => {
       reads++
       return imageData(screen.length / 4, 1, screen.slice())
@@ -101,15 +101,15 @@ describe('Region', () => {
   })
 })
 
-describe('createField', () => {
+describe('createSurface', () => {
   it('owns a transparent buffer the size of the canvas, read back from nothing', () => {
     const canvas = stubCanvas(4)
 
-    const field = createField(canvas.element)
+    const surface = createSurface(canvas.element)
 
-    expect(field.image.width).toBe(4)
-    expect(field.image.height).toBe(1)
-    expect(Array.from(field.image.data)).toEqual(Array.from({ length: 16 }, () => 0))
+    expect(surface.image.width).toBe(4)
+    expect(surface.image.height).toBe(1)
+    expect(Array.from(surface.image.data)).toEqual(Array.from({ length: 16 }, () => 0))
     expect(canvas.reads()).toBe(0)
   })
 })
@@ -117,41 +117,41 @@ describe('createField', () => {
 describe('drawImage', () => {
   it('reads the canvas back exactly once per image load', async () => {
     const canvas = stubCanvas(4)
-    const field = createField(canvas.element)
+    const surface = createSurface(canvas.element)
 
-    await drawImage(imageFile([10, 20, 30, 40]), field)
+    await drawImage(imageFile([10, 20, 30, 40]), surface)
     expect(canvas.reads()).toBe(1)
 
-    await drawImage(imageFile([50, 60, 70, 80]), field)
+    await drawImage(imageFile([50, 60, 70, 80]), surface)
     expect(canvas.reads()).toBe(2)
   })
 
   it('replaces the owned buffer entirely when a second image is loaded', async () => {
     const canvas = stubCanvas(4)
-    const field = createField(canvas.element)
-    await drawImage(imageFile([10, 20, 30, 40]), field)
-    const first = field.image
+    const surface = createSurface(canvas.element)
+    await drawImage(imageFile([10, 20, 30, 40]), surface)
+    const first = surface.image
 
     // Dirties the buffer, as a sort would, so the second load must overwrite it.
-    field.pixels.rgba.set([255, 255, 255, 255])
-    await drawImage(imageFile([50, 60, 70]), field)
+    surface.pixels.rgba.set([255, 255, 255, 255])
+    await drawImage(imageFile([50, 60, 70]), surface)
 
-    expect(field.image).not.toBe(first)
-    expect(field.image.width).toBe(3)
-    expect(Array.from(field.image.data)).toEqual(Array.from(greys([50, 60, 70])))
-    expect(field.pixels.rgba.buffer).toBe(field.image.data.buffer)
-    expect(field.pixels.words.length).toBe(3)
+    expect(surface.image).not.toBe(first)
+    expect(surface.image.width).toBe(3)
+    expect(Array.from(surface.image.data)).toEqual(Array.from(greys([50, 60, 70])))
+    expect(surface.pixels.rgba.buffer).toBe(surface.image.data.buffer)
+    expect(surface.pixels.words.length).toBe(3)
   })
 })
 
 describe('blitRegion', () => {
   it('shows only the pixels the named region covers', async () => {
     const canvas = stubCanvas(4)
-    const field = createField(canvas.element)
-    await drawImage(imageFile([10, 20, 30, 40]), field)
+    const surface = createSurface(canvas.element)
+    await drawImage(imageFile([10, 20, 30, 40]), surface)
 
-    field.pixels.rgba.set(greys([11, 22, 33, 44]))
-    blitRegion(field, { x: 1, y: 0, width: 2, height: 1 })
+    surface.pixels.rgba.set(greys([11, 22, 33, 44]))
+    blitRegion(surface, { x: 1, y: 0, width: 2, height: 1 })
 
     expect(canvas.row()).toEqual([10, 22, 33, 40])
     expect(canvas.blits()).toEqual([{ x: 1, y: 0, width: 2, height: 1 }])

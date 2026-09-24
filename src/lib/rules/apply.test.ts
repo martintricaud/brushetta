@@ -1,9 +1,9 @@
 import { Vec2 } from '@thi.ng/vectors/vec2'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { frameClock } from '../dataflow/streams'
-import { createField } from '../field/field'
-import type { Region } from '../field/field'
 import { gatherMask } from '../mask/mask'
+import { createSurface } from '../surface/surface'
+import type { Region } from '../surface/surface'
 import { DEFAULTS, createParams } from '../tool'
 import type { ParamValues, Params } from '../tool'
 import { attachRule } from './apply'
@@ -31,8 +31,8 @@ const tick = (): void => {
   clock.next(frame)
 }
 
-/** One row of opaque greys, so one number per pixel describes the whole field. */
-const stubField = (levels: readonly number[]) => {
+/** One row of opaque greys, so one number per pixel describes the whole surface. */
+const stubSurface = (levels: readonly number[]) => {
   const width = levels.length
   const height = 1
   const screen = new Uint8ClampedArray(width * height * 4)
@@ -74,19 +74,19 @@ const stubField = (levels: readonly number[]) => {
   }
 
   const element = { width, height, getContext: () => context } as unknown as HTMLCanvasElement
-  const field = createField(element)
+  const surface = createSurface(element)
 
   /** Writes both buffers without going through the rule, as an image load does. */
   const paint = (values: readonly number[]): void => {
     values.forEach((level, x) => {
-      field.pixels.rgba.set([level, level, level, 255], x * 4)
+      surface.pixels.rgba.set([level, level, level, 255], x * 4)
       screen.set([level, level, level, 255], x * 4)
     })
   }
 
   paint(levels)
   return {
-    field,
+    surface,
     row: (): number[] => Array.from({ length: width }, (_, x) => screen[x * 4]),
     paint,
     blits: (): (Region | undefined)[] => blits,
@@ -118,7 +118,7 @@ afterEach(() => {
 
 describe('attachRule', () => {
   it('advances the sort once per frame, whatever is written between frames', () => {
-    const stub = stubField([250, 200, 150, 100, 50, 0])
+    const stub = stubSurface([250, 200, 150, 100, 50, 0])
     const params = createParams()
     setParams(params, {
       position: new Vec2([2.5, 0.5]),
@@ -126,7 +126,7 @@ describe('attachRule', () => {
       shape: 'square',
       speed: WHOLE_SORT,
     })
-    detach = attachRule(stub.field, params)
+    detach = attachRule(stub.surface, params)
 
     params.engaged.next(true)
     params.position.next(new Vec2([2.4, 0.5]))
@@ -151,11 +151,11 @@ describe('attachRule', () => {
   })
 
   it('keeps advancing the sort over frames in which nothing is written', () => {
-    const stub = stubField([250, 200, 150, 100, 50, 0])
+    const stub = stubSurface([250, 200, 150, 100, 50, 0])
     const params = createParams()
     // Two operations per frame, so the sort spans many frames.
     setParams(params, { position: new Vec2([2.5, 0.5]), scale: 3, shape: 'square', speed: 2 })
-    detach = attachRule(stub.field, params)
+    detach = attachRule(stub.surface, params)
     params.engaged.next(true)
 
     for (let i = 0; i < 100; i++) tick()
@@ -165,10 +165,10 @@ describe('attachRule', () => {
   })
 
   it('gathers at most once per frame, however many pointer events arrive', () => {
-    const stub = stubField([250, 200, 150, 100, 50, 0])
+    const stub = stubSurface([250, 200, 150, 100, 50, 0])
     const params = createParams()
     setParams(params, { position: new Vec2([2.5, 0.5]), scale: 3, shape: 'square', speed: 1 })
-    detach = attachRule(stub.field, params)
+    detach = attachRule(stub.surface, params)
     params.engaged.next(true)
     vi.mocked(gatherMask).mockClear()
 
@@ -184,7 +184,7 @@ describe('attachRule', () => {
   })
 
   it('gathers at the new mask when the position changes', () => {
-    const stub = stubField([40, 30, 20, 10, 240, 230, 220, 210])
+    const stub = stubSurface([40, 30, 20, 10, 240, 230, 220, 210])
     const params = createParams()
     setParams(params, {
       position: new Vec2([1.5, 0.5]),
@@ -192,7 +192,7 @@ describe('attachRule', () => {
       shape: 'square',
       speed: WHOLE_SORT,
     })
-    detach = attachRule(stub.field, params)
+    detach = attachRule(stub.surface, params)
 
     params.engaged.next(true)
     tick()
@@ -207,8 +207,8 @@ describe('attachRule', () => {
     ])
   })
 
-  it('restarts the sort over the pixels the field now holds when the method changes', () => {
-    const stub = stubField([250, 200, 150, 100, 50, 0])
+  it('restarts the sort over the pixels the surface now holds when the method changes', () => {
+    const stub = stubSurface([250, 200, 150, 100, 50, 0])
     const params = createParams()
     setParams(params, {
       position: new Vec2([2.5, 0.5]),
@@ -217,7 +217,7 @@ describe('attachRule', () => {
       speed: WHOLE_SORT,
       method: 'bubble',
     })
-    detach = attachRule(stub.field, params)
+    detach = attachRule(stub.surface, params)
 
     params.engaged.next(true)
     tick()

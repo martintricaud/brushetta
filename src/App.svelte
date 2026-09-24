@@ -1,7 +1,7 @@
 <script lang="ts">
-  import Canvas from './lib/field/Canvas.svelte'
+  import Canvas from './lib/surface/Canvas.svelte'
   import Outline from './lib/mask/Outline.svelte'
-  import { createField } from './lib/field/field'
+  import { createSurface } from './lib/surface/surface'
   import { createInputStreams } from './lib/dataflow/streams'
   import { toStore } from './lib/dataflow/store'
   import { applyWiring } from './lib/dataflow/wiring'
@@ -12,7 +12,7 @@
 
   let canvas = $state<HTMLCanvasElement>()
 
-  let field = $derived(canvas === undefined ? undefined : createField(canvas))
+  let surface = $derived(canvas === undefined ? undefined : createSurface(canvas))
 
   // Read here, not in Outline, so the mask stays independent of any tool.
   const position = toStore(tool.params.position)
@@ -22,10 +22,10 @@
   const hovering = toStore(tool.params.hovering)
 
   $effect(() => {
-    if (canvas === undefined || field === undefined) return
+    if (canvas === undefined || surface === undefined) return
     const inputs = createInputStreams(canvas)
     const unwire = applyWiring(inputs, tool.params, tool.wiring)
-    const detach = attachRule(field, tool.params)
+    const detach = attachRule(surface, tool.params)
     return () => {
       detach()
       unwire()
@@ -35,7 +35,7 @@
 
 <main>
   <header>
-    <ImagePicker {field} />
+    <ImagePicker {surface} />
     <Controls controls={tool.controls} />
   </header>
   <Canvas bind:element={canvas}>
