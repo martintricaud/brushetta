@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Vec2 } from '@thi.ng/vectors/vec2'
-  import { outlineGeometry } from './mask'
-  import type { MaskShape } from './mask'
+  import { outline } from './render'
+  import type { Shape } from './shape'
 
   let {
     position,
@@ -12,7 +12,7 @@
   }: {
     position: Vec2
     scale: number
-    shape: MaskShape
+    shape: Shape
     engaged: boolean
     hovering: boolean
   } = $props()
@@ -23,32 +23,18 @@
   ]
 
   const visible = $derived(hovering || engaged)
-  const geometry = $derived(outlineGeometry(shape, position, scale))
+  const elements = $derived(outline(shape, position, scale))
 </script>
 
 {#if visible}
   <svg>
     {#each STROKES as { colour, strokeWidth } (colour)}
-      {#if geometry.shape === 'circle'}
-        <circle
-          cx={geometry.cx}
-          cy={geometry.cy}
-          r={geometry.r}
-          fill="none"
-          stroke={colour}
-          stroke-width={strokeWidth}
+      {#each elements as element}
+        <svelte:element
+          this={element.tag}
+          {...{ ...element.attrs, fill: 'none', stroke: colour, 'stroke-width': strokeWidth }}
         />
-      {:else}
-        <rect
-          x={geometry.x}
-          y={geometry.y}
-          width={geometry.size}
-          height={geometry.size}
-          fill="none"
-          stroke={colour}
-          stroke-width={strokeWidth}
-        />
-      {/if}
+      {/each}
     {/each}
   </svg>
 {/if}

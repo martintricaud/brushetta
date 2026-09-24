@@ -3,8 +3,10 @@ import { Vec2 } from '@thi.ng/vectors/vec2'
 import { describe, expect, it } from 'vitest'
 import { createInputStreams, toStore } from './dataflow/streams'
 import { SCALE_BOUNDS, SPEED_BOUNDS, applyWiring } from './dataflow/wiring'
+import { SHAPES, circle, square } from './mask/shape'
 import { DEFAULTS, createParams, defaultWiring, tool } from './tool'
 import type { ParamValues } from './tool'
+import type { ChoiceControl } from './ui/control'
 
 /** Svelte ends a panel's subscription on destroy, which is the unsubscribe here. */
 const panelCycle = <T>(
@@ -36,12 +38,44 @@ describe('DEFAULTS', () => {
     expect(DEFAULTS.position).toEqual(Vec2.ZERO)
   })
 
-  it('types each closed-set default by its whole set, not by the literal it holds', () => {
+  it('types each default by the set its parameter carries, not by the value it holds', () => {
     // The three assignments are the assertion: a literal type would reject them.
     const method: ParamValues['method'] = 'merge'
-    const shape: ParamValues['shape'] = 'square'
+    const shape: ParamValues['shape'] = square
     const rank: ParamValues['rank'] = 'hue'
-    expect([method, shape, rank]).toEqual(['merge', 'square', 'hue'])
+    expect([method, shape, rank]).toEqual(['merge', square, 'hue'])
+  })
+
+  it('starts on the circle the registry holds, not on a copy of it', () => {
+    expect(DEFAULTS.shape).toBe(circle)
+  })
+})
+
+describe('the Shape control', () => {
+  const shapeControl = tool.controls.find(
+    (control): control is ChoiceControl => control.kind === 'choice' && control.label === 'Shape',
+  )!
+
+  it('offers every registered shape under its own label', () => {
+    expect(shapeControl.options).toEqual(SHAPES.map((shape) => [shape.id, shape.label]))
+    expect(shapeControl.options).toContainEqual(['square', 'Square'])
+  })
+
+  it('puts the registered shape itself on the parameter, so a gather compares by identity', () => {
+    shapeControl.choose('square')
+    expect(tool.params.shape.deref()).toBe(square)
+
+    shapeControl.choose('circle')
+    expect(tool.params.shape.deref()).toBe(circle)
+  })
+
+  it('reports the chosen shape by its id', () => {
+    const seen: string[] = []
+    const watching = shapeControl.value.subscribe((id) => seen.push(id))
+    shapeControl.choose('square')
+    watching.unsubscribe()
+
+    expect(seen).toEqual(['circle', 'square'])
   })
 })
 
@@ -61,8 +95,8 @@ describe("the tool's parameters, read through the store adapter", () => {
     const method = panelCycle(tool.params.method, 'insertion', 'merge', 'bubble')
     expect(method.seenAfterRemount).toEqual(['merge', 'bubble'])
 
-    const shape = panelCycle(tool.params.shape, 'square', 'circle', 'square')
-    expect(shape.seenAfterRemount).toEqual(['circle', 'square'])
+    const shape = panelCycle(tool.params.shape, square, circle, square)
+    expect(shape.seenAfterRemount).toEqual([circle, square])
   })
 })
 

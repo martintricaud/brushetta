@@ -1,0 +1,146 @@
+import type { Vec2 } from '@thi.ng/vectors/vec2'
+import { Region } from '../surface/surface'
+import type { Curve, Form, Shape } from './shape'
+
+export type SvgElement = {
+  readonly tag: string
+  readonly attrs: Readonly<Record<string, number>>
+}
+
+const NOTHING_COVERED = new Int32Array(0)
+
+const unbuilt = (representation: 'distance' | 'raster'): never => {
+  throw new Error(`the ${representation} representation defines no shape yet`)
+}
+
+const unitBox = (curve: Curve): Region =>
+  curve.tag === 'ellipse'
+    ? {
+        x: curve.cx - curve.rx,
+        y: curve.cy - curve.ry,
+        width: curve.rx * 2,
+        height: curve.ry * 2,
+      }
+    : { x: curve.x, y: curve.y, width: curve.width, height: curve.height }
+
+const placed = (unit: Region, centre: Vec2, scale: number): Region => ({
+  x: centre.x + unit.x * scale,
+  y: centre.y + unit.y * scale,
+  width: unit.width * scale,
+  height: unit.height * scale,
+})
+
+const ellipseOf = (box: Region) => ({
+  cx: box.x + box.width / 2,
+  cy: box.y + box.height / 2,
+  rx: box.width / 2,
+  ry: box.height / 2,
+})
+
+const curveElement = (curve: Curve, box: Region): SvgElement => {
+  switch (curve.tag) {
+    case 'ellipse':
+      return { tag: 'ellipse', attrs: ellipseOf(box) }
+    case 'rect':
+      return { tag: 'rect', attrs: box }
+  }
+}
+
+const curveCoverage = (curve: Curve, box: Region, region: Region, stride: number): Int32Array => {
+  const left = Math.max(region.x, Math.ceil(box.x))
+  const right = Math.min(region.x + region.width - 1, Math.floor(box.x + box.width))
+  const top = Math.max(region.y, Math.ceil(box.y))
+  const bottom = Math.min(region.y + region.height - 1, Math.floor(box.y + box.height))
+  if (right < left || bottom < top) return NOTHING_COVERED
+  const positions = new Int32Array((right - left + 1) * (bottom - top + 1))
+  let count = 0
+  switch (curve.tag) {
+    case 'rect':
+      for (let y = top; y <= bottom; y++) {
+        const row = y * stride
+        for (let x = left; x <= right; x++) positions[count++] = row + x
+      }
+      return positions.subarray(0, count)
+    case 'ellipse': {
+      const { cx, cy, rx, ry } = ellipseOf(box)
+      const perX = 1 / rx
+      const perY = 1 / ry
+      for (let y = top; y <= bottom; y++) {
+        const row = y * stride
+        const dy = (y - cy) * perY
+        const dySquared = dy * dy
+        for (let x = left; x <= right; x++) {
+          const dx = (x - cx) * perX
+          if (dx * dx + dySquared > 1) continue
+          positions[count++] = row + x
+        }
+      }
+      return positions.subarray(0, count)
+    }
+  }
+}
+
+const formBox = (form: Form, centre: Vec2, scale: number): Region => {
+  switch (form.representation) {
+    case 'parametric':
+      return placed(unitBox(form.curve), centre, scale)
+    case 'distance':
+    case 'raster':
+      return unbuilt(form.representation)
+  }
+}
+
+const formCoverage = (
+  form: Form,
+  centre: Vec2,
+  scale: number,
+  region: Region,
+  stride: number,
+): Int32Array => {
+  switch (form.representation) {
+    case 'parametric':
+      return curveCoverage(form.curve, formBox(form, centre, scale), region, stride)
+    case 'distance':
+    case 'raster':
+      return unbuilt(form.representation)
+  }
+}
+
+const formElement = (form: Form, centre: Vec2, scale: number): SvgElement => {
+  switch (form.representation) {
+    case 'parametric':
+      return curveElement(form.curve, formBox(form, centre, scale))
+    case 'distance':
+    case 'raster':
+      return unbuilt(form.representation)
+  }
+}
+
+const joined = (a: Int32Array, b: Int32Array): Int32Array => {
+  if (a.length === 0) return b
+  if (b.length === 0) return a
+  const both = new Int32Array(a.length + b.length)
+  both.set(a)
+  both.set(b, a.length)
+  return both
+}
+
+export const bounds = (shape: Shape, centre: Vec2, scale: number): Region =>
+  shape.forms.reduce(
+    (region, form) => Region.union(region, formBox(form, centre, scale)),
+    Region.empty,
+  )
+
+export const coverage = (
+  shape: Shape,
+  centre: Vec2,
+  scale: number,
+  region: Region,
+  stride: number,
+): Int32Array =>
+  shape.forms
+    .map((form) => formCoverage(form, centre, scale, region, stride))
+    .reduce(joined, NOTHING_COVERED)
+
+export const outline = (shape: Shape, centre: Vec2, scale: number): readonly SvgElement[] =>
+  shape.forms.map((form) => formElement(form, centre, scale))

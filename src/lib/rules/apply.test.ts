@@ -2,6 +2,7 @@ import { Vec2 } from '@thi.ng/vectors/vec2'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { frameClock } from '../dataflow/streams'
 import { coveredPositions } from '../mask/mask'
+import { square } from '../mask/shape'
 import { createSurface } from '../surface/surface'
 import type { Region } from '../surface/surface'
 import { DEFAULTS, createParams } from '../tool'
@@ -123,7 +124,7 @@ describe('attachRule', () => {
     setParams(params, {
       position: new Vec2([2.5, 0.5]),
       scale: 3,
-      shape: 'square',
+      shape: square,
       speed: WHOLE_SORT,
     })
     detach = attachRule(stub.surface, params)
@@ -154,7 +155,7 @@ describe('attachRule', () => {
     const stub = stubSurface([250, 200, 150, 100, 50, 0])
     const params = createParams()
     // Two operations per frame, so the sort spans many frames.
-    setParams(params, { position: new Vec2([2.5, 0.5]), scale: 3, shape: 'square', speed: 2 })
+    setParams(params, { position: new Vec2([2.5, 0.5]), scale: 3, shape: square, speed: 2 })
     detach = attachRule(stub.surface, params)
     params.engaged.next(true)
 
@@ -167,7 +168,7 @@ describe('attachRule', () => {
   it('gathers at most once per frame, however many pointer events arrive', () => {
     const stub = stubSurface([250, 200, 150, 100, 50, 0])
     const params = createParams()
-    setParams(params, { position: new Vec2([2.5, 0.5]), scale: 3, shape: 'square', speed: 1 })
+    setParams(params, { position: new Vec2([2.5, 0.5]), scale: 3, shape: square, speed: 1 })
     detach = attachRule(stub.surface, params)
     params.engaged.next(true)
     vi.mocked(coveredPositions).mockClear()
@@ -189,7 +190,7 @@ describe('attachRule', () => {
     setParams(params, {
       position: new Vec2([1.5, 0.5]),
       scale: 2,
-      shape: 'square',
+      shape: square,
       speed: WHOLE_SORT,
     })
     detach = attachRule(stub.surface, params)
@@ -213,7 +214,7 @@ describe('attachRule', () => {
     setParams(params, {
       position: new Vec2([2.5, 0.5]),
       scale: 3,
-      shape: 'square',
+      shape: square,
       speed: WHOLE_SORT,
       method: 'bubble',
     })

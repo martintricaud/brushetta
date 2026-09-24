@@ -5,7 +5,7 @@ import { keys } from 'remeda'
 import { KEEP_OPEN } from './dataflow/streams'
 import type { InputStreams } from './dataflow/streams'
 import { SCALE_BOUNDS, SPEED_BOUNDS, scaleByWheel } from './dataflow/wiring'
-import type { MaskShape } from './mask/mask'
+import { SHAPES, circle } from './mask/shape'
 import type { RankId } from './rules/rank'
 import type { SortMethod } from './rules/sort'
 import { bounded, choice } from './ui/control'
@@ -13,12 +13,12 @@ import type { Control } from './ui/control'
 
 export const DEFAULTS = {
   position: Vec2.ZERO.copy(),
-  // Radius of a circular mask, or half-width of a square one, in canvas pixels.
+  // The half-extent the mask is placed at on each axis, in canvas pixels.
   scale: 48,
   // Sort operations per frame: comparisons plus swaps or writes.
   speed: 2000,
   method: 'bubble' as SortMethod,
-  shape: 'circle' as MaskShape,
+  shape: circle,
   rank: 'brightness' as RankId,
   engaged: false,
   // Drives the mask outline only; sorting ignores it.
@@ -67,11 +67,6 @@ const METHOD_LABELS: Record<SortMethod, string> = {
   merge: 'Merge',
 }
 
-const SHAPE_LABELS: Record<MaskShape, string> = {
-  circle: 'Circle',
-  square: 'Square',
-}
-
 const RANK_LABELS: Record<RankId, string> = {
   brightness: 'Brightness',
   hue: 'Hue',
@@ -92,9 +87,9 @@ const controls: readonly Control[] = [
   choice(
     'Shape',
     params.shape,
-    keys(SHAPE_LABELS),
-    (shape) => shape,
-    (shape) => SHAPE_LABELS[shape],
+    SHAPES,
+    (shape) => shape.id,
+    (shape) => shape.label,
   ),
   choice(
     'Comparator',
