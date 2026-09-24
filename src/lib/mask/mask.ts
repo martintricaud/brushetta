@@ -33,7 +33,7 @@ export const gatherMask = (
   canvas: { readonly width: number; readonly height: number },
 ): Mask => {
   const bounds = maskBounds(centre, scale)
-  // Clipping precedes rounding because remeda's clamp returns -0 where Math.max returns 0.
+  // Clipping precedes rounding: remeda's clamp returns -0 where Math.max returns 0.
   const left = Math.ceil(clamp(bounds.x, { min: 0 }))
   const right = Math.floor(clamp(bounds.x + bounds.width, { max: canvas.width - 1 }))
   const top = Math.ceil(clamp(bounds.y, { min: 0 }))

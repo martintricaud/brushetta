@@ -1,5 +1,3 @@
-export type RankId = 'brightness' | 'hue' | 'saturation' | 'red' | 'green' | 'blue'
-
 // No rank reads alpha.
 export type PixelRank = (rgba: Uint8ClampedArray, pixel: number) => number
 
@@ -42,13 +40,15 @@ export const hue: PixelRank = (rgba, pixel) => {
   return 60 * ((sixths + 6) % 6)
 }
 
-const RANKS: Record<RankId, PixelRank> = {
+const RANKS = {
   brightness,
   hue,
   saturation,
   red,
   green,
   blue,
-}
+} as const
+
+export type RankId = keyof typeof RANKS
 
 export const rankFor = (id: RankId): PixelRank => RANKS[id]

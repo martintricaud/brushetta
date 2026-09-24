@@ -1,8 +1,6 @@
 import type { Pixels } from '../field/field'
 import type { PixelRank } from './rank'
 
-export type SortMethod = 'bubble' | 'insertion' | 'merge'
-
 export const createSequence = () => ({
   length: 0,
   keys: new Float64Array(0),
@@ -12,9 +10,9 @@ export const createSequence = () => ({
 })
 
 /**
- * Slot `i` holds the pixel `values[i]` ranked `keys[i]`, and both arrays are
- * reordered together. `length` is the slots in use; the buffers keep the
- * longest length seen.
+ * Slot `i` holds pixel `values[i]` ranked `keys[i]`; both arrays reorder
+ * together. `length` is the slots in use; the buffers keep the longest
+ * length seen.
  */
 export type Sequence = ReturnType<typeof createSequence>
 
@@ -203,7 +201,9 @@ const merge = (sequence: Sequence): Stepper => {
   }
 }
 
-const STEPPERS: Record<SortMethod, (sequence: Sequence) => Stepper> = { bubble, insertion, merge }
+const STEPPERS = { bubble, insertion, merge } as const
+
+export type SortMethod = keyof typeof STEPPERS
 
 export const createStepper = (method: SortMethod, sequence: Sequence): Stepper =>
   STEPPERS[method](sequence)
