@@ -9,14 +9,14 @@ export const KEEP_OPEN = { closeOut: 'never' } as const
 // A cached delta replays to every new subscriber.
 const WHEEL_DELTA_OPTS = { ...KEEP_OPEN, cache: false } as const
 
-export interface InputTarget extends EventTarget {
+export interface PointerTarget extends EventTarget {
   setPointerCapture?(pointerId: number): void
   releasePointerCapture?(pointerId: number): void
 }
 
 const samePosition = (a: Vec2, b: Vec2): boolean => a.x === b.x && a.y === b.y
 
-export const createInputStreams = (target: InputTarget) => {
+export const createInputStreams = (target: PointerTarget) => {
   // Vec2 is mutable: each event builds its own and nothing writes it.
   const moves = fromDOMEvent(target, 'pointermove', false, KEEP_OPEN)
   const position: ISubscribable<Vec2> = moves.transform(

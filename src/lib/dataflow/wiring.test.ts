@@ -20,7 +20,7 @@ const syntheticInputs = () => {
 }
 
 /** `applyWiring` is generic over the bundle, so these tests own theirs and name no tool. */
-interface TestParams {
+type TestParams = {
   readonly position: Stream<Vec2>
   readonly engaged: Stream<boolean>
   readonly speed: Stream<number>

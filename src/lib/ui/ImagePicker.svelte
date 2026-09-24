@@ -2,11 +2,7 @@
   import { drawImage } from '../field/field'
   import type { Field } from '../field/field'
 
-  interface Props {
-    field: Field | undefined
-  }
-
-  let { field }: Props = $props()
+  let { field }: { field: Field | undefined } = $props()
 
   // currentTarget is gone after dispatch.
   const pick = async (event: Event & { currentTarget: HTMLInputElement }) => {

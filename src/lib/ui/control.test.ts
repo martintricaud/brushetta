@@ -2,7 +2,7 @@ import { reactive } from '@thi.ng/rstream'
 import { describe, expect, it } from 'vitest'
 import { KEEP_OPEN } from '../dataflow/streams'
 import type { Bounds } from '../dataflow/wiring'
-import { bounded, choice } from './field'
+import { bounded, choice } from './control'
 
 /** Stands in for a tool's own union. */
 type Flavour = 'salt' | 'sugar' | 'vinegar'

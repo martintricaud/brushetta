@@ -7,7 +7,7 @@
   import { applyWiring } from './lib/dataflow/wiring'
   import { attachRule } from './lib/rules/apply'
   import { tool } from './lib/tool'
-  import Fields from './lib/ui/Fields.svelte'
+  import Controls from './lib/ui/Controls.svelte'
   import ImagePicker from './lib/ui/ImagePicker.svelte'
 
   let canvas = $state<HTMLCanvasElement>()
@@ -36,7 +36,7 @@
 <main>
   <header>
     <ImagePicker {field} />
-    <Fields fields={tool.fields} />
+    <Controls controls={tool.controls} />
   </header>
   <Canvas bind:element={canvas}>
     {#snippet overlay()}

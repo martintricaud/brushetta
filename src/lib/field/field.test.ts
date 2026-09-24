@@ -15,7 +15,7 @@ const greys = (levels: readonly number[]): ImageDataArray => {
   return rgba
 }
 
-interface StubBitmap {
+type StubBitmap = {
   readonly width: number
   readonly height: number
   readonly levels: readonly number[]

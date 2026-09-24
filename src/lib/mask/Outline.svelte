@@ -3,15 +3,19 @@
   import { outlineGeometry } from './mask'
   import type { MaskShape } from './mask'
 
-  interface Props {
+  let {
+    position,
+    scale,
+    shape,
+    engaged,
+    hovering,
+  }: {
     position: Vec2
     scale: number
     shape: MaskShape
     engaged: boolean
     hovering: boolean
-  }
-
-  let { position, scale, shape, engaged, hovering }: Props = $props()
+  } = $props()
 
   const STROKES = [
     { colour: 'white', strokeWidth: 3 },

@@ -7,7 +7,7 @@ export interface Readable<T> {
   subscribe(run: (value: T) => void): { unsubscribe(): boolean }
 }
 
-export interface ChoiceField {
+export interface ChoiceControl {
   readonly kind: 'choice'
   readonly label: string
   readonly value: Readable<string>
@@ -15,7 +15,7 @@ export interface ChoiceField {
   choose(option: string): void
 }
 
-export interface NumberField {
+export interface NumberControl {
   readonly kind: 'number'
   readonly label: string
   readonly value: Readable<number>
@@ -24,13 +24,13 @@ export interface NumberField {
   set(value: number): void
 }
 
-export type Field = ChoiceField | NumberField
+export type Control = ChoiceControl | NumberControl
 
 export const choice = <T extends string>(
   label: string,
   param: Stream<T>,
   labels: Record<T, string>,
-): ChoiceField => {
+): ChoiceControl => {
   const options = entries(labels)
   return {
     kind: 'choice',
@@ -44,7 +44,7 @@ export const choice = <T extends string>(
   }
 }
 
-export const bounded = (label: string, param: Stream<number>, bounds: Bounds): NumberField => ({
+export const bounded = (label: string, param: Stream<number>, bounds: Bounds): NumberControl => ({
   kind: 'number',
   label,
   value: { subscribe: (run) => param.subscribe({ next: run }) },

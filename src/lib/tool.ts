@@ -7,8 +7,8 @@ import { SCALE_BOUNDS, SPEED_BOUNDS, scaleByWheel } from './dataflow/wiring'
 import type { MaskShape } from './mask/mask'
 import type { RankId } from './rules/rank'
 import type { SortMethod } from './rules/sort'
-import { bounded, choice } from './ui/field'
-import type { Field } from './ui/field'
+import { bounded, choice } from './ui/control'
+import type { Control } from './ui/control'
 
 export const DEFAULTS = {
   position: Vec2.ZERO.copy(),
@@ -60,7 +60,7 @@ export const defaultWiring = [
 
 const params = createParams()
 
-const fields: readonly Field[] = [
+const controls: readonly Control[] = [
   choice('Method', params.method, { bubble: 'Bubble', insertion: 'Insertion', merge: 'Merge' }),
   choice('Shape', params.shape, { circle: 'Circle', square: 'Square' }),
   choice('Comparator', params.rank, {
@@ -79,6 +79,6 @@ const fields: readonly Field[] = [
 export const tool = {
   name: 'Sortilege',
   params,
-  fields,
+  controls,
   wiring: defaultWiring,
 }
