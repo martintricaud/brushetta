@@ -1,8 +1,11 @@
 import { reactive } from '@thi.ng/rstream'
+import type { Stream } from '@thi.ng/rstream'
+import { keys } from 'remeda'
 import { describe, expect, it } from 'vitest'
 import { KEEP_OPEN } from '../dataflow/streams'
 import type { Bounds } from '../dataflow/wiring'
 import { bounded, choice } from './control'
+import type { ChoiceControl } from './control'
 
 /** Stands in for a tool's own union. */
 type Flavour = 'salt' | 'sugar' | 'vinegar'
@@ -13,10 +16,19 @@ const FLAVOURS: Record<Flavour, string> = {
   vinegar: 'Vinegar',
 }
 
-describe('choice', () => {
+const flavourControl = (param: Stream<Flavour>): ChoiceControl =>
+  choice(
+    'Flavour',
+    param,
+    keys(FLAVOURS),
+    (flavour) => flavour,
+    (flavour) => FLAVOURS[flavour],
+  )
+
+describe('choice over a closed set of names', () => {
   it('offers one option per member of the parameter type, with its label', () => {
     const param = reactive<Flavour>('salt', KEEP_OPEN)
-    const field = choice('Flavour', param, FLAVOURS)
+    const field = flavourControl(param)
 
     expect(field.kind).toBe('choice')
     expect(field.label).toBe('Flavour')
@@ -29,7 +41,7 @@ describe('choice', () => {
 
   it('writes an option it offers into the parameter', () => {
     const param = reactive<Flavour>('salt', KEEP_OPEN)
-    const field = choice('Flavour', param, FLAVOURS)
+    const field = flavourControl(param)
 
     field.choose('vinegar')
     expect(param.deref()).toBe('vinegar')
@@ -37,7 +49,7 @@ describe('choice', () => {
 
   it('drops a value it never offered', () => {
     const param = reactive<Flavour>('salt', KEEP_OPEN)
-    const field = choice('Flavour', param, FLAVOURS)
+    const field = flavourControl(param)
 
     field.choose('pepper')
     expect(param.deref()).toBe('salt')
@@ -49,7 +61,7 @@ describe('choice', () => {
 
   it('delivers the parameter through the store contract', () => {
     const param = reactive<Flavour>('salt', KEEP_OPEN)
-    const field = choice('Flavour', param, FLAVOURS)
+    const field = flavourControl(param)
 
     const seen: string[] = []
     const subscription = field.value.subscribe((value) => seen.push(value))
@@ -58,6 +70,57 @@ describe('choice', () => {
     param.next('vinegar')
 
     expect(seen).toEqual(['salt', 'sugar'])
+  })
+})
+
+/** Stands in for a value a tool offers without naming it in a type. */
+type Spice = { readonly id: string; readonly name: string }
+
+const CUMIN: Spice = { id: 'cumin', name: 'Cumin' }
+const CLOVE: Spice = { id: 'clove', name: 'Clove' }
+const SPICES: readonly Spice[] = [CUMIN, CLOVE]
+
+const spiceControl = (param: Stream<Spice>): ChoiceControl =>
+  choice(
+    'Spice',
+    param,
+    SPICES,
+    (spice) => spice.id,
+    (spice) => spice.name,
+  )
+
+describe('choice over values that are not their own option key', () => {
+  it('offers the key projection and the label projection of each value', () => {
+    const field = spiceControl(reactive(CUMIN, KEEP_OPEN))
+
+    expect(field.options).toEqual([
+      ['cumin', 'Cumin'],
+      ['clove', 'Clove'],
+    ])
+  })
+
+  it('reports the key of the parameter value rather than the value', () => {
+    const param = reactive(CUMIN, KEEP_OPEN)
+    const field = spiceControl(param)
+
+    const seen: string[] = []
+    const subscription = field.value.subscribe((key) => seen.push(key))
+    param.next(CLOVE)
+    subscription.unsubscribe()
+    param.next(CUMIN)
+
+    expect(seen).toEqual(['cumin', 'clove'])
+  })
+
+  it('writes the value whose key was chosen', () => {
+    const param = reactive(CUMIN, KEEP_OPEN)
+    const field = spiceControl(param)
+
+    field.choose('clove')
+    expect(param.deref()).toBe(CLOVE)
+
+    field.choose('nutmeg')
+    expect(param.deref()).toBe(CLOVE)
   })
 })
 

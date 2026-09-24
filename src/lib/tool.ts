@@ -1,6 +1,7 @@
 import { reactive } from '@thi.ng/rstream'
 import type { Stream } from '@thi.ng/rstream'
 import { Vec2 } from '@thi.ng/vectors/vec2'
+import { keys } from 'remeda'
 import { KEEP_OPEN } from './dataflow/streams'
 import type { InputStreams } from './dataflow/streams'
 import { SCALE_BOUNDS, SPEED_BOUNDS, scaleByWheel } from './dataflow/wiring'
@@ -60,17 +61,48 @@ export const defaultWiring = [
 
 const params = createParams()
 
+const METHOD_LABELS: Record<SortMethod, string> = {
+  bubble: 'Bubble',
+  insertion: 'Insertion',
+  merge: 'Merge',
+}
+
+const SHAPE_LABELS: Record<MaskShape, string> = {
+  circle: 'Circle',
+  square: 'Square',
+}
+
+const RANK_LABELS: Record<RankId, string> = {
+  brightness: 'Brightness',
+  hue: 'Hue',
+  saturation: 'Saturation',
+  red: 'Red',
+  green: 'Green',
+  blue: 'Blue',
+}
+
 const controls: readonly Control[] = [
-  choice('Method', params.method, { bubble: 'Bubble', insertion: 'Insertion', merge: 'Merge' }),
-  choice('Shape', params.shape, { circle: 'Circle', square: 'Square' }),
-  choice('Comparator', params.rank, {
-    brightness: 'Brightness',
-    hue: 'Hue',
-    saturation: 'Saturation',
-    red: 'Red',
-    green: 'Green',
-    blue: 'Blue',
-  }),
+  choice(
+    'Method',
+    params.method,
+    keys(METHOD_LABELS),
+    (method) => method,
+    (method) => METHOD_LABELS[method],
+  ),
+  choice(
+    'Shape',
+    params.shape,
+    keys(SHAPE_LABELS),
+    (shape) => shape,
+    (shape) => SHAPE_LABELS[shape],
+  ),
+  choice(
+    'Comparator',
+    params.rank,
+    keys(RANK_LABELS),
+    (rank) => rank,
+    (rank) => RANK_LABELS[rank],
+  ),
   bounded('Speed (operations per frame)', params.speed, SPEED_BOUNDS),
   bounded('Scale (mask radius in pixels)', params.scale, SCALE_BOUNDS),
 ]

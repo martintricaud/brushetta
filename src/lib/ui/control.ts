@@ -1,6 +1,5 @@
 import type { Stream } from '@thi.ng/rstream'
-import { entries } from 'remeda'
-import { toStore } from '../dataflow/streams'
+import { mapStore, toStore } from '../dataflow/streams'
 import type { Readable } from '../dataflow/streams'
 import type { Bounds } from '../dataflow/wiring'
 
@@ -23,23 +22,22 @@ export interface NumberControl {
 
 export type Control = ChoiceControl | NumberControl
 
-export const choice = <T extends string>(
+export const choice = <T>(
   label: string,
   param: Stream<T>,
-  labels: Record<T, string>,
-): ChoiceControl => {
-  const options = entries(labels)
-  return {
-    kind: 'choice',
-    label,
-    value: toStore(param),
-    options,
-    choose: (option) => {
-      const offered = options.find(([value]) => value === option)
-      if (offered !== undefined) param.next(offered[0])
-    },
-  }
-}
+  values: readonly T[],
+  key: (value: T) => string,
+  text: (value: T) => string,
+): ChoiceControl => ({
+  kind: 'choice',
+  label,
+  value: mapStore(param, key),
+  options: values.map((value) => [key(value), text(value)] as const),
+  choose: (option) => {
+    const chosen = values.find((value) => key(value) === option)
+    if (chosen !== undefined) param.next(chosen)
+  },
+})
 
 export const bounded = (label: string, param: Stream<number>, bounds: Bounds): NumberControl => ({
   kind: 'number',
