@@ -4,7 +4,7 @@ import { Region } from './surface'
 
 import { bounds, clippedBounds, coverage, outline } from './render'
 import type { SvgElement } from './render'
-import { SHAPES, Shape, circle, square } from './shape'
+import { SHAPES, Shape, circle, square, superellipse } from './shape'
 
 /** Large enough that no sweep below is clipped. */
 const SWEEP_CANVAS: Region = { x: 0, y: 0, width: 100, height: 100 }
@@ -60,6 +60,44 @@ const boxOf = (element: SvgElement): Region =>
         height: measure(element, 'height'),
       }
 
+const unitPoints = (element: SvgElement): [number, number][] => {
+  const value = element.attrs.points
+  if (typeof value !== 'string') throw new Error(`${element.tag} carries no points`)
+  return value.split(' ').map((pair): [number, number] => {
+    const [x, y] = pair.split(',')
+    return [Number(x), Number(y)]
+  })
+}
+
+const drawnBox = (element: SvgElement, centre: Vec2, scale: number): Region => {
+  if (element.tag !== 'polygon') return boxOf(element)
+  const points = unitPoints(element)
+  const xs = points.map(([x]) => centre.x + x * scale)
+  const ys = points.map(([, y]) => centre.y + y * scale)
+  const x = Math.min(...xs)
+  const y = Math.min(...ys)
+  return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y }
+}
+
+/** Named edges rather than a boolean, so a failure says which side escaped. */
+const overhanging = (drawn: Region, box: Region): string[] =>
+  [
+    drawn.x < box.x ? 'left' : '',
+    drawn.y < box.y ? 'top' : '',
+    drawn.x + drawn.width > box.x + box.width ? 'right' : '',
+    drawn.y + drawn.height > box.y + box.height ? 'bottom' : '',
+  ].filter((edge) => edge !== '')
+
+const insideRing = (ring: readonly [number, number][], x: number, y: number): boolean => {
+  let inside = false
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i]
+    const [xj, yj] = ring[j]
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside
+  }
+  return inside
+}
+
 const outsideBounds = (positions: Int32Array, box: Region, stride: number): number[] =>
   Array.from(positions).filter((position) => {
     const x = position % stride
@@ -71,6 +109,7 @@ describe('SHAPES', () => {
   it('holds the shape values themselves, so a chosen one compares by identity', () => {
     expect(SHAPES.includes(circle)).toBe(true)
     expect(SHAPES.includes(square)).toBe(true)
+    expect(SHAPES.includes(superellipse)).toBe(true)
   })
 
   it('gives every shape it offers the id and the label a panel needs', () => {
@@ -93,20 +132,22 @@ describe('the neutral shape', () => {
     expect(derivations(Shape.union(circle, Shape.empty))).toEqual(derivations(circle))
     expect(derivations(Shape.union(Shape.empty, square))).toEqual(derivations(square))
     expect(derivations(Shape.union(square, Shape.empty))).toEqual(derivations(square))
+    expect(derivations(Shape.union(Shape.empty, superellipse))).toEqual(derivations(superellipse))
+    expect(derivations(Shape.union(superellipse, Shape.empty))).toEqual(derivations(superellipse))
   })
 })
 
 describe('the union of shapes', () => {
   it('derives the same bounds, coverage and outline under either grouping', () => {
-    const left = derivations(Shape.union(Shape.union(circle, square), bar))
-    const right = derivations(Shape.union(circle, Shape.union(square, bar)))
+    const left = derivations(Shape.union(Shape.union(circle, superellipse), bar))
+    const right = derivations(Shape.union(circle, Shape.union(superellipse, bar)))
 
     expect(left).toEqual(right)
   })
 
   it('unions the bounds, concatenates the coverage and concatenates the outline', () => {
-    const parts = [circle, square, bar].map(derivations)
-    const whole = derivations(Shape.union(Shape.union(circle, square), bar))
+    const parts = [circle, square, superellipse, bar].map(derivations)
+    const whole = derivations([circle, square, superellipse, bar].reduce(Shape.union, Shape.empty))
 
     expect(whole.bounds).toEqual(
       parts.map((part) => part.bounds).reduce((a, b) => Region.union(a, b), Region.empty),
@@ -181,7 +222,7 @@ describe('coverage', () => {
     }
   })
 
-  it('covers at least one pixel, within an outline that matches its bounds', () => {
+  it('covers at least one pixel, within one outline that fills its bounds to half a pixel', () => {
     for (const shape of SHAPES) {
       for (const x of CENTRES) {
         for (const y of CENTRES) {
@@ -197,10 +238,56 @@ describe('coverage', () => {
             expect(box.x + box.width).toBeLessThanOrEqual(SWEEP_CANVAS.width - 1)
             expect(box.y + box.height).toBeLessThanOrEqual(SWEEP_CANVAS.height - 1)
             expect(positions.length).toBeGreaterThan(0)
-            expect(outline(shape, centre, scale).map(boxOf)).toEqual([box])
+
+            const elements = outline(shape, centre, scale)
+            expect(elements.length).toBe(1)
+            const drawn = drawnBox(elements[0], centre, scale)
+            expect(overhanging(drawn, box)).toEqual([])
+            expect(drawn.width).toBeGreaterThan(box.width - 0.5)
+            expect(drawn.height).toBeGreaterThan(box.height - 0.5)
           }
         }
       }
     }
+  })
+})
+
+describe('the superellipse', () => {
+  const covered = (shape: Shape): number =>
+    coverage(shape, CENTRE, SCALE, REGION, SWEEP_CANVAS.width).length
+
+  it('covers more than the circle inside it and less than the square around it', () => {
+    expect(covered(superellipse)).toBeGreaterThan(covered(circle))
+    expect(covered(superellipse)).toBeLessThan(covered(square))
+  })
+
+  it('draws one polygon, placed by a transform that leaves its stroke width alone', () => {
+    expect(outline(superellipse, CENTRE, SCALE)).toEqual([
+      {
+        tag: 'polygon',
+        attrs: {
+          points: expect.any(String),
+          transform: 'translate(40 25) scale(12)',
+          'vector-effect': 'non-scaling-stroke',
+        },
+      },
+    ])
+  })
+
+  it('encloses every pixel it covers, within an outline grown by half a pixel', () => {
+    const [element] = outline(superellipse, CENTRE, SCALE)
+    const grown = unitPoints(element).map(([x, y]): [number, number] => [
+      CENTRE.x + x * (SCALE + 0.5),
+      CENTRE.y + y * (SCALE + 0.5),
+    ])
+    const positions = coverage(superellipse, CENTRE, SCALE, REGION, SWEEP_CANVAS.width)
+
+    const escaping = Array.from(positions).filter(
+      (position) =>
+        !insideRing(grown, position % SWEEP_CANVAS.width, Math.floor(position / SWEEP_CANVAS.width)),
+    )
+
+    expect(escaping).toEqual([])
+    expect(insideRing(grown, CENTRE.x + SCALE, CENTRE.y + SCALE)).toBe(false)
   })
 })
