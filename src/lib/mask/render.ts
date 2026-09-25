@@ -1,4 +1,5 @@
 import type { Vec2 } from '@thi.ng/vectors/vec2'
+import { clamp } from 'remeda'
 import { Region } from '../surface/surface'
 import type { Curve, Form, Shape } from './shape'
 
@@ -144,3 +145,14 @@ export const coverage = (
 
 export const outline = (shape: Shape, centre: Vec2, scale: number): readonly SvgElement[] =>
   shape.forms.map((form) => formElement(form, centre, scale))
+
+export const clippedBounds = (shape: Shape, centre: Vec2, scale: number, extent: Region): Region => {
+  const box = bounds(shape, centre, scale)
+  // Clipping precedes rounding: remeda's clamp returns -0 where Math.max returns 0.
+  const left = Math.ceil(clamp(box.x, { min: extent.x }))
+  const right = Math.floor(clamp(box.x + box.width, { max: extent.x + extent.width - 1 }))
+  const top = Math.ceil(clamp(box.y, { min: extent.y }))
+  const bottom = Math.floor(clamp(box.y + box.height, { max: extent.y + extent.height - 1 }))
+  if (right < left || bottom < top) return Region.empty
+  return { x: left, y: top, width: right - left + 1, height: bottom - top + 1 }
+}

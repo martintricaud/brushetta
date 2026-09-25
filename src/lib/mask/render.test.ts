@@ -1,7 +1,7 @@
 import { Vec2 } from '@thi.ng/vectors/vec2'
 import { describe, expect, it } from 'vitest'
 import type { Region } from '../surface/surface'
-import { clippedBounds, coveredPositions } from './mask'
+import { clippedBounds, coverage } from './render'
 import { circle, square } from './shape'
 
 /** Ten a side: big enough to hold a small mask and to clip one. */
@@ -17,7 +17,7 @@ const coordinates = (positions: Int32Array): [number, number][] =>
 
 describe('clippedBounds', () => {
   it('rounds the bounds inward to whole pixels when nothing is clipped', () => {
-    expect(clippedBounds(new Vec2([5, 5]), 2, CANVAS)).toEqual({
+    expect(clippedBounds(square, new Vec2([5, 5]), 2, CANVAS)).toEqual({
       x: 3,
       y: 3,
       width: 5,
@@ -26,7 +26,7 @@ describe('clippedBounds', () => {
   })
 
   it('clips to the extent at a corner', () => {
-    expect(clippedBounds(new Vec2([0, 0]), 2, CANVAS)).toEqual({
+    expect(clippedBounds(square, new Vec2([0, 0]), 2, CANVAS)).toEqual({
       x: 0,
       y: 0,
       width: 3,
@@ -35,7 +35,7 @@ describe('clippedBounds', () => {
   })
 
   it('clips at the far edges, where the extent ends before the mask does', () => {
-    expect(clippedBounds(new Vec2([9, 9]), 3, CANVAS)).toEqual({
+    expect(clippedBounds(square, new Vec2([9, 9]), 3, CANVAS)).toEqual({
       x: 6,
       y: 6,
       width: 4,
@@ -44,7 +44,7 @@ describe('clippedBounds', () => {
   })
 
   it('names no region when the mask lies entirely outside the extent', () => {
-    expect(clippedBounds(new Vec2([-5, 4]), 2, CANVAS)).toEqual({
+    expect(clippedBounds(square, new Vec2([-5, 4]), 2, CANVAS)).toEqual({
       x: 0,
       y: 0,
       width: 0,
@@ -53,7 +53,7 @@ describe('clippedBounds', () => {
   })
 
   it('names a positive zero at an edge a fractional placement overhangs', () => {
-    const region = clippedBounds(new Vec2([0.5, 0.5]), 1, CANVAS)
+    const region = clippedBounds(square, new Vec2([0.5, 0.5]), 1, CANVAS)
     expect(Object.is(region.x, 0)).toBe(true)
     expect(Object.is(region.y, 0)).toBe(true)
   })
@@ -61,7 +61,7 @@ describe('clippedBounds', () => {
   it('clips against the given extent, not against the buffer the positions index', () => {
     const half: Region = { x: 0, y: 0, width: 5, height: 10 }
 
-    expect(clippedBounds(new Vec2([5, 5]), 2, half)).toEqual({
+    expect(clippedBounds(square, new Vec2([5, 5]), 2, half)).toEqual({
       x: 3,
       y: 3,
       width: 2,
@@ -70,11 +70,11 @@ describe('clippedBounds', () => {
   })
 })
 
-describe('coveredPositions', () => {
+describe('coverage', () => {
   it('covers a square as every pixel within the scale on both axes', () => {
     const centre = new Vec2([5, 5])
-    const region = clippedBounds(centre, 2, CANVAS)
-    const positions = coveredPositions(square, centre, 2, region, CANVAS.width)
+    const region = clippedBounds(square, centre, 2, CANVAS)
+    const positions = coverage(square, centre, 2, region, CANVAS.width)
 
     expect(positions.length).toBe(25)
     expect(Array.from(positions)).toEqual(
@@ -92,8 +92,8 @@ describe('coveredPositions', () => {
 
   it('covers a circle as the pixels within the scale by distance, in row-major order', () => {
     const centre = new Vec2([5, 5])
-    const region = clippedBounds(centre, 2, CANVAS)
-    const positions = coveredPositions(circle, centre, 2, region, CANVAS.width)
+    const region = clippedBounds(square, centre, 2, CANVAS)
+    const positions = coverage(circle, centre, 2, region, CANVAS.width)
 
     expect(Array.from(positions)).toEqual([35, 44, 45, 46, 53, 54, 55, 56, 57, 64, 65, 66, 75])
     expect(coordinates(positions)).toEqual([
@@ -115,14 +115,14 @@ describe('coveredPositions', () => {
 
   it('covers both shapes only within a region clipped at a corner', () => {
     const centre = new Vec2([0, 0])
-    const region = clippedBounds(centre, 2, CANVAS)
+    const region = clippedBounds(square, centre, 2, CANVAS)
 
-    const covered = coveredPositions(square, centre, 2, region, CANVAS.width)
+    const covered = coverage(square, centre, 2, region, CANVAS.width)
     expect(covered.length).toBe(9)
     expect(coordinates(covered)[0]).toEqual([0, 0])
     expect(coordinates(covered)[8]).toEqual([2, 2])
 
-    const disc = coveredPositions(circle, centre, 2, region, CANVAS.width)
+    const disc = coverage(circle, centre, 2, region, CANVAS.width)
     expect(Array.from(disc)).toEqual([0, 1, 2, 10, 11, 20])
     expect(coordinates(disc)).toEqual([
       [0, 0],
@@ -136,8 +136,8 @@ describe('coveredPositions', () => {
 
   it('covers up to the far edges, where the region ends before the mask does', () => {
     const centre = new Vec2([9, 9])
-    const region = clippedBounds(centre, 3, CANVAS)
-    const positions = coveredPositions(square, centre, 3, region, CANVAS.width)
+    const region = clippedBounds(square, centre, 3, CANVAS)
+    const positions = coverage(square, centre, 3, region, CANVAS.width)
 
     expect(positions.length).toBe(16)
     expect(coordinates(positions).at(-1)).toEqual([9, 9])
@@ -145,16 +145,16 @@ describe('coveredPositions', () => {
 
   it('covers nothing within a region that names none', () => {
     const centre = new Vec2([-5, 4])
-    const region = clippedBounds(centre, 2, CANVAS)
-    const positions = coveredPositions(circle, centre, 2, region, CANVAS.width)
+    const region = clippedBounds(square, centre, 2, CANVAS)
+    const positions = coverage(circle, centre, 2, region, CANVAS.width)
 
     expect(positions.length).toBe(0)
   })
 
   it('indexes the buffer by the stride it is given, not by the region', () => {
     const centre = new Vec2([5, 5])
-    const region = clippedBounds(centre, 2, CANVAS)
-    const positions = coveredPositions(square, centre, 2, region, 100)
+    const region = clippedBounds(square, centre, 2, CANVAS)
+    const positions = coverage(square, centre, 2, region, 100)
 
     expect(Array.from(positions.slice(0, 5))).toEqual([303, 304, 305, 306, 307])
   })

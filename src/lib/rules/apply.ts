@@ -1,5 +1,5 @@
 import { frameClock } from '../dataflow/streams'
-import { clippedBounds, coveredPositions } from '../mask/mask'
+import { clippedBounds, coverage } from '../mask/render'
 import { blitRegion } from '../surface/surface'
 import type { Surface } from '../surface/surface'
 import type { ParamValues, Params } from '../tool'
@@ -40,8 +40,8 @@ const stillMatches = (gathered: GatherState, state: FrameState): boolean =>
 
 const gather = (surface: Surface, sequence: Sequence, state: FrameState) => {
   const { width, height } = surface.image
-  const region = clippedBounds(state.position, state.scale, { x: 0, y: 0, width, height })
-  const positions = coveredPositions(state.shape, state.position, state.scale, region, width)
+  const region = clippedBounds(state.shape, state.position, state.scale, { x: 0, y: 0, width, height })
+  const positions = coverage(state.shape, state.position, state.scale, region, width)
   if (positions.length === 0) return undefined
   loadSequence(sequence, positions, surface.pixels, rankFor(state.rank))
   return {

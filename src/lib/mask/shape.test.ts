@@ -1,8 +1,8 @@
 import { Vec2 } from '@thi.ng/vectors/vec2'
 import { describe, expect, it } from 'vitest'
 import { Region } from '../surface/surface'
-import { clippedBounds } from './mask'
-import { bounds, coverage, outline } from './render'
+
+import { bounds, clippedBounds, coverage, outline } from './render'
 import type { SvgElement } from './render'
 import { SHAPES, Shape, circle, square } from './shape'
 
@@ -21,7 +21,8 @@ const CENTRE = new Vec2([40, 25])
 
 const SCALE = 12
 
-const REGION = clippedBounds(CENTRE, SCALE, SWEEP_CANVAS)
+/** One region for every shape under test, so their coverage counts compare. */
+const REGION = clippedBounds(square, CENTRE, SCALE, SWEEP_CANVAS)
 
 /** A shape defined by nothing but data, as a user-defined one would be. */
 const bar: Shape = {
@@ -143,7 +144,7 @@ describe('coverage', () => {
             for (const scale of SCALES) {
               const centre = new Vec2([x, y])
               const box = bounds(shape, centre, scale)
-              const region = clippedBounds(centre, scale, canvas)
+              const region = clippedBounds(shape, centre, scale, canvas)
               const positions = coverage(shape, centre, scale, region, canvas.width)
 
               // The zero region names no region, so there is nothing to compare.
@@ -173,7 +174,7 @@ describe('coverage', () => {
           for (const scale of SCALES) {
             const centre = new Vec2([x, y])
             const box = bounds(shape, centre, scale)
-            const region = clippedBounds(centre, scale, SWEEP_CANVAS)
+            const region = clippedBounds(shape, centre, scale, SWEEP_CANVAS)
             const positions = coverage(shape, centre, scale, region, SWEEP_CANVAS.width)
 
             // Clipping only shrinks the region, so the invariant needs an unclipped one.

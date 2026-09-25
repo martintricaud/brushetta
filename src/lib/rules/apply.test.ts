@@ -1,7 +1,7 @@
 import { Vec2 } from '@thi.ng/vectors/vec2'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { frameClock } from '../dataflow/streams'
-import { coveredPositions } from '../mask/mask'
+import { coverage } from '../mask/render'
 import { square } from '../mask/shape'
 import { createSurface } from '../surface/surface'
 import type { Region } from '../surface/surface'
@@ -18,9 +18,9 @@ vi.mock('../dataflow/streams', async (importOriginal) => {
 })
 
 /** A gather that changes no pixel is otherwise invisible to a test. */
-vi.mock('../mask/mask', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../mask/mask')>()
-  return { ...actual, coveredPositions: vi.fn(actual.coveredPositions) }
+vi.mock('../mask/render', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../mask/render')>()
+  return { ...actual, coverage: vi.fn(actual.coverage) }
 })
 
 const clock = frameClock()
@@ -171,17 +171,17 @@ describe('attachRule', () => {
     setParams(params, { position: new Vec2([2.5, 0.5]), scale: 3, shape: square, speed: 1 })
     detach = attachRule(stub.surface, params)
     params.engaged.next(true)
-    vi.mocked(coveredPositions).mockClear()
+    vi.mocked(coverage).mockClear()
 
     for (const x of [0.5, 1.5, 2.5, 3.5, 4.5]) params.position.next(new Vec2([x, 0.5]))
     tick()
-    expect(vi.mocked(coveredPositions)).toHaveBeenCalledTimes(1)
-    expect(vi.mocked(coveredPositions).mock.calls[0][1]).toEqual(new Vec2([4.5, 0.5]))
+    expect(vi.mocked(coverage)).toHaveBeenCalledTimes(1)
+    expect(vi.mocked(coverage).mock.calls[0][1]).toEqual(new Vec2([4.5, 0.5]))
 
     for (const x of [1.5, 2.5, 3.5]) params.position.next(new Vec2([x, 0.5]))
     tick()
-    expect(vi.mocked(coveredPositions)).toHaveBeenCalledTimes(2)
-    expect(vi.mocked(coveredPositions).mock.calls[1][1]).toEqual(new Vec2([3.5, 0.5]))
+    expect(vi.mocked(coverage)).toHaveBeenCalledTimes(2)
+    expect(vi.mocked(coverage).mock.calls[1][1]).toEqual(new Vec2([3.5, 0.5]))
   })
 
   it('gathers at the new mask when the position changes', () => {
