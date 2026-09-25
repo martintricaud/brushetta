@@ -1,13 +1,13 @@
 <script lang="ts">
-  import Canvas from './lib/surface/Canvas.svelte'
-  import Outline from './lib/mask/Outline.svelte'
-  import { createSurface } from './lib/surface/surface'
-  import { createInputStreams, toStore } from './lib/dataflow/streams'
-  import { applyWiring } from './lib/dataflow/wiring'
-  import { attachRule } from './lib/rules/apply'
+  import Canvas from './lib/components/Canvas.svelte'
+  import Outline from './lib/components/Outline.svelte'
+  import { createSurface } from './lib/surface'
+  import { createInputStreams, toStore } from './lib/streams'
+  import { applyWiring } from './lib/wiring'
+  import { attachRule } from './lib/apply'
   import { tool } from './lib/tool'
-  import Controls from './lib/ui/Controls.svelte'
-  import ImagePicker from './lib/ui/ImagePicker.svelte'
+  import Controls from './lib/components/Controls.svelte'
+  import ImagePicker from './lib/components/ImagePicker.svelte'
 
   let canvas = $state<HTMLCanvasElement>()
 

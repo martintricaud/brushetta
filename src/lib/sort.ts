@@ -1,4 +1,4 @@
-import type { Pixels } from '../surface/surface'
+import type { Pixels } from './surface'
 import type { PixelRank } from './rank'
 
 export const createSequence = () => ({

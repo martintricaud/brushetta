@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { NumberControl } from './control'
+  import type { NumberControl } from '../control'
 
   let { control }: { control: NumberControl } = $props()
 

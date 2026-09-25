@@ -1,6 +1,6 @@
 import { Vec2 } from '@thi.ng/vectors/vec2'
 import { describe, expect, it } from 'vitest'
-import type { Region } from '../surface/surface'
+import type { Region } from './surface'
 import { clippedBounds, coverage } from './render'
 import { circle, square } from './shape'
 

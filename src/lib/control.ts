@@ -1,7 +1,7 @@
 import type { Stream } from '@thi.ng/rstream'
-import { mapStore, toStore } from '../dataflow/streams'
-import type { Readable } from '../dataflow/streams'
-import type { Bounds } from '../dataflow/wiring'
+import { mapStore, toStore } from './streams'
+import type { Readable } from './streams'
+import type { Bounds } from './wiring'
 
 export interface ChoiceControl {
   readonly kind: 'choice'

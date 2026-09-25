@@ -1,12 +1,12 @@
 import type { Stream } from '@thi.ng/rstream'
 import { Vec2 } from '@thi.ng/vectors/vec2'
 import { describe, expect, it } from 'vitest'
-import { createInputStreams, toStore } from './dataflow/streams'
-import { SCALE_BOUNDS, SPEED_BOUNDS, applyWiring } from './dataflow/wiring'
-import { SHAPES, circle, square } from './mask/shape'
+import { createInputStreams, toStore } from './streams'
+import { SCALE_BOUNDS, SPEED_BOUNDS, applyWiring } from './wiring'
+import { SHAPES, circle, square } from './shape'
 import { DEFAULTS, createParams, defaultWiring, tool } from './tool'
 import type { ParamValues } from './tool'
-import type { ChoiceControl } from './ui/control'
+import type { ChoiceControl } from './control'
 
 /** Svelte ends a panel's subscription on destroy, which is the unsubscribe here. */
 const panelCycle = <T>(

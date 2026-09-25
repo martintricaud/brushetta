@@ -1,7 +1,7 @@
 <script lang="ts">
   import ChoiceControl from './ChoiceControl.svelte'
   import NumberControl from './NumberControl.svelte'
-  import type { Control } from './control'
+  import type { Control } from '../control'
 
   let { controls }: { controls: readonly Control[] } = $props()
 </script>

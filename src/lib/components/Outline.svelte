@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Vec2 } from '@thi.ng/vectors/vec2'
-  import { outline } from './render'
-  import type { Shape } from './shape'
+  import { outline } from '../render'
+  import type { Shape } from '../shape'
 
   let {
     position,

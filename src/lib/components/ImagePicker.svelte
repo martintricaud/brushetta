@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { drawImage } from '../surface/surface'
-  import type { Surface } from '../surface/surface'
+  import { drawImage } from '../surface'
+  import type { Surface } from '../surface'
 
   let { surface }: { surface: Surface | undefined } = $props()
 

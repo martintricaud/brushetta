@@ -1,6 +1,6 @@
 import type { Vec2 } from '@thi.ng/vectors/vec2'
 import { clamp } from 'remeda'
-import { Region } from '../surface/surface'
+import { Region } from './surface'
 import type { Curve, Form, Shape } from './shape'
 
 export type SvgElement = {

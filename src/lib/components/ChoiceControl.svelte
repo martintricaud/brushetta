@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { ChoiceControl } from './control'
+  import type { ChoiceControl } from '../control'
 
   let { control }: { control: ChoiceControl } = $props()
 

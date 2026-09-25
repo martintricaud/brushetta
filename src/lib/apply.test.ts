@@ -1,25 +1,25 @@
 import { Vec2 } from '@thi.ng/vectors/vec2'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { frameClock } from '../dataflow/streams'
-import { coverage } from '../mask/render'
-import { square } from '../mask/shape'
-import { createSurface } from '../surface/surface'
-import type { Region } from '../surface/surface'
-import { DEFAULTS, createParams } from '../tool'
-import type { ParamValues, Params } from '../tool'
+import { frameClock } from './streams'
+import { coverage } from './render'
+import { square } from './shape'
+import { createSurface } from './surface'
+import type { Region } from './surface'
+import { DEFAULTS, createParams } from './tool'
+import type { ParamValues, Params } from './tool'
 import { attachRule } from './apply'
 
 /** Node has no `requestAnimationFrame`; this stream steps one frame at a time. */
-vi.mock('../dataflow/streams', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../dataflow/streams')>()
+vi.mock('./streams', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./streams')>()
   const { reactive } = await import('@thi.ng/rstream')
   const clock = reactive(0, actual.KEEP_OPEN)
   return { ...actual, frameClock: () => clock }
 })
 
 /** A gather that changes no pixel is otherwise invisible to a test. */
-vi.mock('../mask/render', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../mask/render')>()
+vi.mock('./render', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./render')>()
   return { ...actual, coverage: vi.fn(actual.coverage) }
 })
 
