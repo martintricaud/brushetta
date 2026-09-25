@@ -5,7 +5,7 @@ import type { Curve, Form, Shape } from './shape'
 
 export type SvgElement = {
   readonly tag: string
-  readonly attrs: Readonly<Record<string, number>>
+  readonly attrs: Readonly<Record<string, number | string>>
 }
 
 const NOTHING_COVERED = new Int32Array(0)
@@ -107,10 +107,10 @@ const formCoverage = (
   }
 }
 
-const formElement = (form: Form, centre: Vec2, scale: number): SvgElement => {
+const formElement = (form: Form, centre: Vec2, scale: number): readonly SvgElement[] => {
   switch (form.representation) {
     case 'parametric':
-      return curveElement(form.curve, formBox(form, centre, scale))
+      return [curveElement(form.curve, formBox(form, centre, scale))]
     case 'distance':
     case 'raster':
       return unbuilt(form.representation)
@@ -144,7 +144,7 @@ export const coverage = (
     .reduce(joined, NOTHING_COVERED)
 
 export const outline = (shape: Shape, centre: Vec2, scale: number): readonly SvgElement[] =>
-  shape.forms.map((form) => formElement(form, centre, scale))
+  shape.forms.flatMap((form) => formElement(form, centre, scale))
 
 export const clippedBounds = (shape: Shape, centre: Vec2, scale: number, extent: Region): Region => {
   const box = bounds(shape, centre, scale)

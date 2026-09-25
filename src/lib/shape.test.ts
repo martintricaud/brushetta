@@ -39,19 +39,25 @@ const derivations = (shape: Shape) => ({
   outline: outline(shape, CENTRE, SCALE),
 })
 
+const measure = (element: SvgElement, name: string): number => {
+  const value = element.attrs[name]
+  if (typeof value !== 'number') throw new Error(`${element.tag} carries no numeric ${name}`)
+  return value
+}
+
 const boxOf = (element: SvgElement): Region =>
   element.tag === 'ellipse'
     ? {
-        x: element.attrs.cx - element.attrs.rx,
-        y: element.attrs.cy - element.attrs.ry,
-        width: element.attrs.rx * 2,
-        height: element.attrs.ry * 2,
+        x: measure(element, 'cx') - measure(element, 'rx'),
+        y: measure(element, 'cy') - measure(element, 'ry'),
+        width: measure(element, 'rx') * 2,
+        height: measure(element, 'ry') * 2,
       }
     : {
-        x: element.attrs.x,
-        y: element.attrs.y,
-        width: element.attrs.width,
-        height: element.attrs.height,
+        x: measure(element, 'x'),
+        y: measure(element, 'y'),
+        width: measure(element, 'width'),
+        height: measure(element, 'height'),
       }
 
 const outsideBounds = (positions: Int32Array, box: Region, stride: number): number[] =>
@@ -130,6 +136,14 @@ describe('outline', () => {
 
   it('draws a square of twice the scale, centred on the given centre', () => {
     expect(outline(square, CENTRE, SCALE)).toEqual([
+      { tag: 'rect', attrs: { x: 28, y: 13, width: 24, height: 24 } },
+    ])
+  })
+
+  // A form yields a list, so mapping over the forms would nest rather than flatten.
+  it('draws every element a form yields in one flat list', () => {
+    expect(outline(Shape.union(circle, square), CENTRE, SCALE)).toEqual([
+      { tag: 'ellipse', attrs: { cx: 40, cy: 25, rx: 12, ry: 12 } },
       { tag: 'rect', attrs: { x: 28, y: 13, width: 24, height: 24 } },
     ])
   })
