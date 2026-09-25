@@ -24,7 +24,12 @@ export type Form =
       readonly field: (x: number, y: number) => number
       readonly contours: readonly string[]
     }
-  | { readonly representation: 'raster' }
+  | {
+      readonly representation: 'raster'
+      readonly covered: Uint8Array
+      readonly resolution: number
+      readonly contours: readonly string[]
+    }
 
 export type Shape = {
   readonly id: string
@@ -32,7 +37,7 @@ export type Shape = {
   readonly forms: readonly Form[]
 }
 
-const TRACE_RESOLUTION = 256
+const RESOLUTION = 256
 
 const parametric = (curve: Curve): Form => ({ representation: 'parametric', curve })
 
@@ -40,7 +45,27 @@ const parametric = (curve: Curve): Form => ({ representation: 'parametric', curv
 const distance = (field: (x: number, y: number) => number): Form => ({
   representation: 'distance',
   field,
-  contours: trace(field, TRACE_RESOLUTION).map(pointsOf),
+  contours: trace(field, RESOLUTION).map(pointsOf),
+})
+
+// One grid for both, so a bitmap and its contour cannot disagree.
+const stamped = (field: (x: number, y: number) => number, resolution: number): Uint8Array => {
+  const perCell = 2 / (resolution - 1)
+  const covered = new Uint8Array(resolution * resolution)
+  for (let row = 0; row < resolution; row++) {
+    const y = row * perCell - 1
+    const offset = row * resolution
+    for (let column = 0; column < resolution; column++)
+      covered[offset + column] = field(column * perCell - 1, y) <= 0 ? 1 : 0
+  }
+  return covered
+}
+
+const raster = (field: (x: number, y: number) => number): Form => ({
+  representation: 'raster',
+  covered: stamped(field, RESOLUTION),
+  resolution: RESOLUTION,
+  contours: trace(field, RESOLUTION).map(pointsOf),
 })
 
 const emptyShape: Shape = { id: 'empty', label: 'Empty', forms: [] }
@@ -81,4 +106,20 @@ export const superellipse: Shape = {
   forms: [distance((x, y) => quartic(x) + quartic(y) - 1)],
 }
 
-export const SHAPES: readonly Shape[] = [circle, square, superellipse]
+const lobe =
+  (cx: number, cy: number, radius: number) =>
+  (x: number, y: number): number =>
+    Math.hypot(x - cx, y - cy) - radius
+
+const lobeA = lobe(-0.38, -0.34, 0.8)
+const lobeB = lobe(0.34, 0.34, 0.78)
+const bite = lobe(-0.75, 0.55, 0.45)
+
+// Negating a disc subtracts it.
+export const blob: Shape = {
+  id: 'blob',
+  label: 'Blob',
+  forms: [raster((x, y) => Math.max(Math.min(lobeA(x, y), lobeB(x, y)), -bite(x, y)))],
+}
+
+export const SHAPES: readonly Shape[] = [circle, square, superellipse, blob]

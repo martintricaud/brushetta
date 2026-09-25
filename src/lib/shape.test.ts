@@ -4,7 +4,7 @@ import { Region } from './surface'
 
 import { bounds, clippedBounds, coverage, outline } from './render'
 import type { SvgElement } from './render'
-import { SHAPES, Shape, circle, square, superellipse } from './shape'
+import { SHAPES, Shape, blob, circle, square, superellipse } from './shape'
 
 /** Large enough that no sweep below is clipped. */
 const SWEEP_CANVAS: Region = { x: 0, y: 0, width: 100, height: 100 }
@@ -110,6 +110,7 @@ describe('SHAPES', () => {
     expect(SHAPES.includes(circle)).toBe(true)
     expect(SHAPES.includes(square)).toBe(true)
     expect(SHAPES.includes(superellipse)).toBe(true)
+    expect(SHAPES.includes(blob)).toBe(true)
   })
 
   it('gives every shape it offers the id and the label a panel needs', () => {
@@ -128,12 +129,10 @@ describe('the neutral shape', () => {
   })
 
   it('leaves a shape as it was on either side of a union', () => {
-    expect(derivations(Shape.union(Shape.empty, circle))).toEqual(derivations(circle))
-    expect(derivations(Shape.union(circle, Shape.empty))).toEqual(derivations(circle))
-    expect(derivations(Shape.union(Shape.empty, square))).toEqual(derivations(square))
-    expect(derivations(Shape.union(square, Shape.empty))).toEqual(derivations(square))
-    expect(derivations(Shape.union(Shape.empty, superellipse))).toEqual(derivations(superellipse))
-    expect(derivations(Shape.union(superellipse, Shape.empty))).toEqual(derivations(superellipse))
+    for (const shape of SHAPES) {
+      expect(derivations(Shape.union(Shape.empty, shape))).toEqual(derivations(shape))
+      expect(derivations(Shape.union(shape, Shape.empty))).toEqual(derivations(shape))
+    }
   })
 })
 
@@ -289,5 +288,30 @@ describe('the superellipse', () => {
 
     expect(escaping).toEqual([])
     expect(insideRing(grown, CENTRE.x + SCALE, CENTRE.y + SCALE)).toBe(false)
+  })
+})
+
+describe('the blob', () => {
+  const covered = new Set(coverage(blob, CENTRE, SCALE, REGION, SWEEP_CANVAS.width))
+
+  const pixel = (dx: number, dy: number): number =>
+    (CENTRE.y + dy) * SWEEP_CANVAS.width + (CENTRE.x + dx)
+
+  it('covers a point whose reflection through its centre it leaves bare, so it is not round', () => {
+    const [dx, dy] = [7, -4]
+
+    expect(covered.has(pixel(dx, dy))).toBe(true)
+    expect(covered.has(pixel(-dx, -dy))).toBe(false)
+  })
+
+  it('leaves the midpoint of two covered points bare, so it is not convex', () => {
+    const [[ax, ay], [bx, by]] = [
+      [1, -11],
+      [11, -1],
+    ]
+
+    expect(covered.has(pixel(ax, ay))).toBe(true)
+    expect(covered.has(pixel(bx, by))).toBe(true)
+    expect(covered.has(pixel((ax + bx) / 2, (ay + by) / 2))).toBe(false)
   })
 })
