@@ -23,6 +23,7 @@
     "vitest": "^4.1.10"
   },
   "dependencies": {
+    "@thi.ng/geom-isoline": "^2.1.233",
     "@thi.ng/matrices": "^3.0.53",
     "@thi.ng/rstream": "^9.5.12",
     "@thi.ng/transducers": "^9.6.42",

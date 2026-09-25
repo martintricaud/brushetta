@@ -8,6 +8,9 @@ importers:
 
   .:
     dependencies:
+      '@thi.ng/geom-isoline':
+        specifier: ^2.1.233
+        version: 2.1.233
       '@thi.ng/matrices':
         specifier: ^3.0.53
         version: 3.0.53
@@ -189,8 +192,16 @@ packages:
     resolution: {integrity: sha512-M4KwSDQdIlUvFsudM54wP4WnCMAAebc3DeqafRAJkvHSoKSufpnVnchwAWT9ZGMXvc0BnCgjp4woBiBE6eZunA==}
     engines: {node: '>=18'}
 
+  '@thi.ng/api@8.12.28':
+    resolution: {integrity: sha512-SbC2c2fULIXtAsgtT9Vz7Dviv1KaZD3oYrvqy3zV405xHuipaFMZN1VbVr6LzN8JCdIFp0oH4b6OdNHdojdzcA==}
+    engines: {node: '>=18'}
+
   '@thi.ng/arrays@2.14.25':
     resolution: {integrity: sha512-LoH+KyQIDtoxGgJRPsqLSAT5aLSfzbcwkB2llFv+bQ+94+Ax9vgT2mng5nQXP/TP2wSaq3ttd9Fs2D8tJYHsEw==}
+    engines: {node: '>=18'}
+
+  '@thi.ng/arrays@2.14.26':
+    resolution: {integrity: sha512-sIzVJyXZRQC8KQQpRn7KZZlanRej2Q+bvmFsq9GhAh5kuzfCjaCGuXibTtJS2X5uEMfXvH2D6mi0auIBbZ+V9Q==}
     engines: {node: '>=18'}
 
   '@thi.ng/associative@7.1.45':
@@ -205,16 +216,32 @@ packages:
     resolution: {integrity: sha512-N+5xoy0hb6Hz9YxSGX+YcRTqjaVG/FYfExAvuPD9YDkXxHu5MxRWXb0pn8NNDoIAbbtD/922mEEDip01dkmXkw==}
     engines: {node: '>=18'}
 
+  '@thi.ng/binary@3.6.17':
+    resolution: {integrity: sha512-eUzh3d1k4qPLUMwOTR/7YR55JoO1eIF4++qECdQpAcIf1mRcGnmXMss3azB2YOTGF+H7zoV9ldf36fx7murCRw==}
+    engines: {node: '>=18'}
+
   '@thi.ng/checks@3.11.0':
     resolution: {integrity: sha512-EE1vKsB3kqq+cTCLCdGlmeBGx0xp0G0v9385y3CEZgATMfFYyWRxFQdgjYE5UjQlP/YgWjvQqYGhzTpnObp9LA==}
+    engines: {node: '>=18'}
+
+  '@thi.ng/checks@3.11.1':
+    resolution: {integrity: sha512-S64V2nAPA0Y66VwpJdi3fdwv4xP9G7M13nvQWzp6YTERsnusI6FtihbxhENt/DQ/k+iP+aVSsy+LgtqwkFvvag==}
     engines: {node: '>=18'}
 
   '@thi.ng/compare@2.5.15':
     resolution: {integrity: sha512-hPQs2z/I3Ivdw/qexT1fzRRjXKAbNQLz9kA7eVl4j8hi/S87vLPZrJfWSnnUp2Pwv5FVmsUt6YgfxRENYZGB4Q==}
     engines: {node: '>=18'}
 
+  '@thi.ng/compare@2.5.16':
+    resolution: {integrity: sha512-NSqurH5cqjHjcyKANPoKofDEbfQRNkL2Ct+3W5o1QdY6y/iSDysccOVdwA4oc5A49+bMwmOIUhnTyiiRIlYkWQ==}
+    engines: {node: '>=18'}
+
   '@thi.ng/compose@3.0.64':
     resolution: {integrity: sha512-eMjTnJg8cYHueIHi1qTcpBGpzHf+qcfzbd2MO7oMntaGAgKUWcK8F+HBCz/7o9GGLhIRnZqaz0Ro8mWY4MqYuw==}
+    engines: {node: '>=18'}
+
+  '@thi.ng/compose@3.0.65':
+    resolution: {integrity: sha512-XIBDrwYv/wlNq7N1aqj0xxZKUihuoxRtENFivtbZ20OEHQNNDaF6m58OxShb8ZK3NA0L+7qiVQzdik4tPw7ZDg==}
     engines: {node: '>=18'}
 
   '@thi.ng/dcons@3.2.201':
@@ -225,12 +252,28 @@ packages:
     resolution: {integrity: sha512-aX8phyg5KZCUcsIlhU1nFgyNbW16Q5uya8Ys3YkOHMmadnhbdQMES8u9kGUcJhBghM1OyJwzKmuBNOvEMli/jg==}
     engines: {node: '>=18'}
 
+  '@thi.ng/equiv@2.1.117':
+    resolution: {integrity: sha512-HNZvfMsTMPMEh9TisOgasMVStG5kgEfLfKww+Am2RrOb2B1fQ6ZKJYRJCf+bMF8SOboaz74V9KewIDcMKTR8Qw==}
+    engines: {node: '>=18'}
+
   '@thi.ng/errors@2.6.16':
     resolution: {integrity: sha512-a7Lv/G0La5eTNUEIyLldpeYziyFSj3rOlWNeXFu8v+ZSb8w8EnQ/L0r0sKHux7Ru6RhUkAXrcaHU7xd1ZkWovA==}
     engines: {node: '>=18'}
 
+  '@thi.ng/errors@2.6.17':
+    resolution: {integrity: sha512-momw7wo3EXes1wa6Smckr+l4BaJi/h+E67R3furYOBjQpciie1OgoTa43PXPb1POsuWxynkEF8OCnQgreE8twg==}
+    engines: {node: '>=18'}
+
+  '@thi.ng/geom-isoline@2.1.233':
+    resolution: {integrity: sha512-wLrbxF4bGFOF/5Cyczine4iIVLKB/8VzPwfLbnGz18hTJ0VXsjpFHS1uVVumsb1Wk3U7BQ+V7ftwoUeyau61Ng==}
+    engines: {node: '>=18'}
+
   '@thi.ng/hex@2.4.19':
     resolution: {integrity: sha512-FU8xJrXZBkKxH/bUmzb0PbMPK+1Qxz8dlJsftgmZx3VDocrkcatq1EQMWhQylPi6k5H1ul6oJKLHg67illRagw==}
+    engines: {node: '>=18'}
+
+  '@thi.ng/hex@2.4.20':
+    resolution: {integrity: sha512-6I0l7oMgNNA3o0pPwZRuFOg2DAjWb7gqmM19MfyYZBVm/Nxs67w4kc0MbvsjS8FAKfZKz4BGZ3etlMsqmRKd1A==}
     engines: {node: '>=18'}
 
   '@thi.ng/logger@3.3.10':
@@ -241,12 +284,20 @@ packages:
     resolution: {integrity: sha512-l+KKT/ps32G8U6fy1Luhms5Rflz7TY4sfriu1kUzwdEbGhCDFXE2pDe4CmHm1hsqU8Ps+8sgJTFDayUKYWzVtA==}
     engines: {node: '>=18'}
 
+  '@thi.ng/math@5.15.17':
+    resolution: {integrity: sha512-TmgzOOZ4whILWPfwHxY42Z8OSAnibXVMVY5YFGk0gEVNFhTRSGF/L04hZCEeD4++r45g/N4IZkmWqcu+WciQjQ==}
+    engines: {node: '>=18'}
+
   '@thi.ng/matrices@3.0.53':
     resolution: {integrity: sha512-RR7RTTzPAvkBlz4a0Qj+iM49XBRgxm4LIges6Kj0z91wgnKzRUwdgxz0iefCJ3Akgl61LQvJG2DCKQhql3i60g==}
     engines: {node: '>=18'}
 
   '@thi.ng/memoize@4.0.51':
     resolution: {integrity: sha512-fBMw/aDkctNLquciS8WqLPKpCWc/+75iZBsF+hM3E6AtZzKrQ/XV5iqR6Li3kFCQkwwTfGsDFiavPGBk/PtPhQ==}
+    engines: {node: '>=18'}
+
+  '@thi.ng/memoize@4.0.52':
+    resolution: {integrity: sha512-HKuSB72jkh6A33l5aDd9lJdhUKCZeqtQVYSvND0EZmPRsG/+0GHIG9q0Lc64qEeMHE/F+udeFSDF2KHz931bjA==}
     engines: {node: '>=18'}
 
   '@thi.ng/object-utils@1.3.20':
@@ -261,8 +312,16 @@ packages:
     resolution: {integrity: sha512-EbWxE8WRkqrJgGyngwb/sRDYic6ArPko1j8cOWJqfXK5QEGQRZRvS+JEQRrsAxf+p+jQpKTUN3A/cLGyC+dVtA==}
     engines: {node: '>=18'}
 
+  '@thi.ng/random@4.1.54':
+    resolution: {integrity: sha512-h4sUHPlDd1abr78o3jmvFeAKMH97YHAbrcjCcb9YaQiAADLu64NvkR0hCA69kuAJSXCYJZ9k8e0EjmbuEhFuuQ==}
+    engines: {node: '>=18'}
+
   '@thi.ng/rstream@9.5.12':
     resolution: {integrity: sha512-8StsPJ3458pb/g77Czm53YiX4AYoDPSXiInkHZyQtZj/6daTygfQneXZBk2cqoNV4lyYbd7l5UkWBdxRkaIO+Q==}
+    engines: {node: '>=18'}
+
+  '@thi.ng/strings@3.12.10':
+    resolution: {integrity: sha512-4hSXMMIWBsGSHMD1TxpW9w2q/osMsxdHQhaNiW/NJ38qZgvthaGoLdbZ/1ZxYI6O2qWmHGjMVrVKqfbRPAUp3A==}
     engines: {node: '>=18'}
 
   '@thi.ng/strings@3.12.9':
@@ -273,12 +332,24 @@ packages:
     resolution: {integrity: sha512-2rgZJoSJnUTERhBo2zptvNO1l1fxLEUpYxDJIOt6+tZ64ZzX4lGONlwtYO2Q0NQYT5bG8vk+jgqsPiVDnXCWZg==}
     engines: {node: '>=18'}
 
+  '@thi.ng/timestamp@1.1.47':
+    resolution: {integrity: sha512-JyLkhJIJm7QWYoHRr/aMYYhl8Y/Qc2hOdO0s5gYVVanPPdlLUhYu5+meySOwCmfRfUs/RTu778oNSC1kBzoZjg==}
+    engines: {node: '>=18'}
+
   '@thi.ng/transducers@9.6.42':
     resolution: {integrity: sha512-k9s4Ex8su0ysx3cSv2rrcQzs2LEm51zN4eWSS9O1eZ8bBnxqVyxwJRQTjZfu3g5CSaS6NAuCWG++aZ3zVKW12Q==}
     engines: {node: '>=18'}
 
+  '@thi.ng/transducers@9.7.0':
+    resolution: {integrity: sha512-DRna7U5PcVZZTuORUi8ER8BKlgAbqzBX+FaNUGHC6KR+nc+B5ai9sPOHdSAeS5UyCVKYbSAM+oli3AAgunCRRw==}
+    engines: {node: '>=18'}
+
   '@thi.ng/vectors@8.6.38':
     resolution: {integrity: sha512-653UVugzIBx9DfdCkmS8iC+j/Cw+xF5InovEuNyyFO1lzYgb9kxYRjf5PUrN5rTDB4afKM0oUeDRYE1+HQWIKw==}
+    engines: {node: '>=18'}
+
+  '@thi.ng/vectors@8.7.0':
+    resolution: {integrity: sha512-8zih8gNraCNgzeanqV7J2D1CmBuyp8kmRma7qgX1HrERWsip2YxvhaTVgFc5tMbKp3dRjOIdn34eBsJzalKqPg==}
     engines: {node: '>=18'}
 
   '@tsconfig/svelte@5.0.8':
@@ -790,6 +861,8 @@ snapshots:
 
   '@thi.ng/api@8.12.27': {}
 
+  '@thi.ng/api@8.12.28': {}
+
   '@thi.ng/arrays@2.14.25':
     dependencies:
       '@thi.ng/api': 8.12.27
@@ -798,6 +871,15 @@ snapshots:
       '@thi.ng/equiv': 2.1.116
       '@thi.ng/errors': 2.6.16
       '@thi.ng/random': 4.1.53
+
+  '@thi.ng/arrays@2.14.26':
+    dependencies:
+      '@thi.ng/api': 8.12.28
+      '@thi.ng/checks': 3.11.1
+      '@thi.ng/compare': 2.5.16
+      '@thi.ng/equiv': 2.1.117
+      '@thi.ng/errors': 2.6.17
+      '@thi.ng/random': 4.1.54
 
   '@thi.ng/associative@7.1.45':
     dependencies:
@@ -821,16 +903,31 @@ snapshots:
     dependencies:
       '@thi.ng/api': 8.12.27
 
+  '@thi.ng/binary@3.6.17':
+    dependencies:
+      '@thi.ng/api': 8.12.28
+
   '@thi.ng/checks@3.11.0': {}
+
+  '@thi.ng/checks@3.11.1': {}
 
   '@thi.ng/compare@2.5.15':
     dependencies:
       '@thi.ng/api': 8.12.27
 
+  '@thi.ng/compare@2.5.16':
+    dependencies:
+      '@thi.ng/api': 8.12.28
+
   '@thi.ng/compose@3.0.64':
     dependencies:
       '@thi.ng/api': 8.12.27
       '@thi.ng/errors': 2.6.16
+
+  '@thi.ng/compose@3.0.65':
+    dependencies:
+      '@thi.ng/api': 8.12.28
+      '@thi.ng/errors': 2.6.17
 
   '@thi.ng/dcons@3.2.201':
     dependencies:
@@ -844,15 +941,31 @@ snapshots:
 
   '@thi.ng/equiv@2.1.116': {}
 
+  '@thi.ng/equiv@2.1.117': {}
+
   '@thi.ng/errors@2.6.16': {}
 
+  '@thi.ng/errors@2.6.17': {}
+
+  '@thi.ng/geom-isoline@2.1.233':
+    dependencies:
+      '@thi.ng/api': 8.12.28
+      '@thi.ng/transducers': 9.7.0
+      '@thi.ng/vectors': 8.7.0
+
   '@thi.ng/hex@2.4.19': {}
+
+  '@thi.ng/hex@2.4.20': {}
 
   '@thi.ng/logger@3.3.10': {}
 
   '@thi.ng/math@5.15.16':
     dependencies:
       '@thi.ng/api': 8.12.27
+
+  '@thi.ng/math@5.15.17':
+    dependencies:
+      '@thi.ng/api': 8.12.28
 
   '@thi.ng/matrices@3.0.53':
     dependencies:
@@ -864,6 +977,10 @@ snapshots:
   '@thi.ng/memoize@4.0.51':
     dependencies:
       '@thi.ng/api': 8.12.27
+
+  '@thi.ng/memoize@4.0.52':
+    dependencies:
+      '@thi.ng/api': 8.12.28
 
   '@thi.ng/object-utils@1.3.20':
     dependencies:
@@ -881,6 +998,11 @@ snapshots:
       '@thi.ng/api': 8.12.27
       '@thi.ng/errors': 2.6.16
 
+  '@thi.ng/random@4.1.54':
+    dependencies:
+      '@thi.ng/api': 8.12.28
+      '@thi.ng/errors': 2.6.17
+
   '@thi.ng/rstream@9.5.12':
     dependencies:
       '@thi.ng/api': 8.12.27
@@ -892,6 +1014,13 @@ snapshots:
       '@thi.ng/logger': 3.3.10
       '@thi.ng/transducers': 9.6.42
 
+  '@thi.ng/strings@3.12.10':
+    dependencies:
+      '@thi.ng/api': 8.12.28
+      '@thi.ng/errors': 2.6.17
+      '@thi.ng/hex': 2.4.20
+      '@thi.ng/memoize': 4.0.52
+
   '@thi.ng/strings@3.12.9':
     dependencies:
       '@thi.ng/api': 8.12.27
@@ -900,6 +1029,8 @@ snapshots:
       '@thi.ng/memoize': 4.0.51
 
   '@thi.ng/timestamp@1.1.46': {}
+
+  '@thi.ng/timestamp@1.1.47': {}
 
   '@thi.ng/transducers@9.6.42':
     dependencies:
@@ -913,6 +1044,18 @@ snapshots:
       '@thi.ng/random': 4.1.53
       '@thi.ng/timestamp': 1.1.46
 
+  '@thi.ng/transducers@9.7.0':
+    dependencies:
+      '@thi.ng/api': 8.12.28
+      '@thi.ng/arrays': 2.14.26
+      '@thi.ng/checks': 3.11.1
+      '@thi.ng/compare': 2.5.16
+      '@thi.ng/compose': 3.0.65
+      '@thi.ng/errors': 2.6.17
+      '@thi.ng/math': 5.15.17
+      '@thi.ng/random': 4.1.54
+      '@thi.ng/timestamp': 1.1.47
+
   '@thi.ng/vectors@8.6.38':
     dependencies:
       '@thi.ng/api': 8.12.27
@@ -923,6 +1066,17 @@ snapshots:
       '@thi.ng/memoize': 4.0.51
       '@thi.ng/random': 4.1.53
       '@thi.ng/strings': 3.12.9
+
+  '@thi.ng/vectors@8.7.0':
+    dependencies:
+      '@thi.ng/api': 8.12.28
+      '@thi.ng/binary': 3.6.17
+      '@thi.ng/checks': 3.11.1
+      '@thi.ng/errors': 2.6.17
+      '@thi.ng/math': 5.15.17
+      '@thi.ng/memoize': 4.0.52
+      '@thi.ng/random': 4.1.54
+      '@thi.ng/strings': 3.12.10
 
   '@tsconfig/svelte@5.0.8': {}
 

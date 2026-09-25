@@ -4,7 +4,7 @@ This file records Brushetta's toolchain choices: first the settled ones, then th
 
 ## Settled choices
 
-pnpm is the package manager. Svelte 5 with runes handles the interface chrome's reactivity; the store contract remains a supported interop point, since Svelte subscribes to any object whose `subscribe` method returns an unsubscribe function or an object with an `unsubscribe` method, and `svelte/store` exports `fromStore` and `toStore` to bridge such objects into runes. The utility libraries are remeda for data manipulation and runed for rune-based helpers. The math layer is settled on `@thi.ng/vectors` and `@thi.ng/matrices`; the Math and matrices section records the evidence. The stream layer is settled on `@thi.ng/rstream` with `@thi.ng/transducers`; the Stream reactivity section records the evidence. All seven packages are installed.
+pnpm is the package manager. Svelte 5 with runes handles the interface chrome's reactivity; the store contract remains a supported interop point, since Svelte subscribes to any object whose `subscribe` method returns an unsubscribe function or an object with an `unsubscribe` method, and `svelte/store` exports `fromStore` and `toStore` to bridge such objects into runes. The utility libraries are remeda for data manipulation and runed for rune-based helpers. The math layer is settled on `@thi.ng/vectors` and `@thi.ng/matrices`; the Math and matrices section records the evidence. The stream layer is settled on `@thi.ng/rstream` with `@thi.ng/transducers`; the Stream reactivity section records the evidence. Outline tracing for shapes that have no parametric outline is settled on `@thi.ng/geom-isoline`; the Contour tracing section records the evidence. All eight packages are installed.
 
 ## Canvas model
 
@@ -75,3 +75,23 @@ Three usage rules follow from the measurements. Small-vector calls must stay out
 `@thi.ng/pixel` (7.5.37, active) is a candidate container layer between CPU buffers and GPU textures: typed pixel buffers over flat typed arrays, a format system with conversions, blitting, and ImageData/canvas interop in both directions. A `FloatBuffer`'s `.data` feeds `writeTexture` directly and is a valid target for the vector ops above; its own per-pixel iteration measured about 9 times a flat loop, so it must serve as container and conversion, never as the compute path. It is not installed; it becomes relevant when the CPU-side buffer work starts.
 
 Of the rejected candidates: wgpu-matrix is a modernized gl-matrix with current maintenance, ndarray with ndarray-ops has the right shape but has been unmaintained for years, mathjs fails the fit on runtime dispatch overhead and weight, and vectorious is class-centric and dormant.
+
+## Contour tracing
+
+This choice is settled on `@thi.ng/geom-isoline`, installed at 2.1.233. A shape defined by a distance field or by a raster carries no parametric outline, so its outline must be traced: sample the shape over a grid, then extract the contour at the zero threshold. The package supplies exactly that. `isolines(src, w, h, iso, scale?)` is a generator yielding one point array per contour, and `setBorder(src, w, h, val)` writes a value into the grid's border cells. Both were verified by unpacking the published tarball and running them, not read from documentation. The package adds no new name to the dependency tree below itself: its three dependencies, `@thi.ng/api`, `@thi.ng/transducers` and `@thi.ng/vectors`, were already installed. `@thi.ng/geom` was considered for the same job and rejected, because a shape that carries its own traced rings leaves it nothing to do.
+
+Measurements, on Node 24 and an Apple M1 Pro class machine in September 2026:
+
+| What was measured | Cost |
+|---|---|
+| Tracing a 256 x 256 field into one ring of about 1000 points | 6.5 ms, paid once when the shape value is built |
+| Rebuilding that ring's `points` attribute, a string of about 40 000 characters | 102.5 µs per render |
+| Emitting the same string unchanged and rewriting only the `transform` attribute | 0.1 µs per render |
+
+Three usage rules follow from the measurements and from the tracing itself.
+
+A ring must be traced once in unit space and placed by an SVG transform, never rebuilt per frame. Rebuilding costs a thousand times what emitting the constant string costs, and the browser must additionally diff and reparse the 40 000 characters every frame. The placement therefore lives in one short attribute, `translate(cx cy) scale(s)`.
+
+A traced outline element must carry `vector-effect="non-scaling-stroke"`, because that same transform would otherwise scale the stroke with the geometry. This was verified by hit-testing in the running app: under `scale(150)` a 3-pixel stroke renders 450 pixels wide without the attribute, and a point 50 pixels inside the geometric edge still hits the element.
+
+Two properties of the returned coordinates bind the caller. First, `setBorder` forces the grid's border cells outside so that every contour closes inside the grid, which pulls a shape reaching the edge of unit space inward by half a grid cell: at resolution 256 a shape touching `|x| = 1` traces to 0.996. That half cell is 0.004 of unit space, which is 0.8 pixels at scale 200 and 2 pixels at the maximum scale of 512; raising the resolution is the lever, and it costs load time rather than frame time. Second, `isolines` returns each vertex offset by half a cell, in the range `[0.5, res - 0.5]`; the mapping back to unit space subtracts that offset, because keeping it would translate every ring by half a cell on both axes instead of shrinking it. A contour that stays clear of the border is otherwise accurate: a circle of radius 0.5 traced at resolution 128 comes back within 0.0002 of its radius.
