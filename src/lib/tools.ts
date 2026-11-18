@@ -6,8 +6,9 @@ import type { Document } from './document'
 import { sortilege } from './tool'
 import type { Tool } from './tool'
 import { polyline } from './polyline'
+import { projection } from './projection'
 
-export const TOOLS: readonly Tool[] = [sortilege, polyline]
+export const TOOLS: readonly Tool[] = [sortilege, polyline, projection]
 
 export const selectedTool = reactive<Tool>(TOOLS[0], KEEP_OPEN)
 
