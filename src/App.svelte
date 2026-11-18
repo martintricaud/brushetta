@@ -97,19 +97,16 @@
     display: inline-flex;
   }
 
-  button {
+  .tool button {
     margin: 0;
-    border: 1px solid GrayText;
     border-radius: 0;
-    padding: 2px 7px;
-    background: ButtonFace;
   }
 
-  button:first-child {
+  .tool button:first-child {
     border-radius: 3px 0 0 3px;
   }
 
-  button:last-child {
+  .tool button:last-child {
     margin-left: -1px;
     border-radius: 0 3px 3px 0;
   }

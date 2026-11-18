@@ -1,0 +1,20 @@
+/* One look for every button: a default button cannot be joined to another
+   with square corners, so the joined ones would differ from the rest. */
+button,
+::file-selector-button {
+  border: 1px solid GrayText;
+  border-radius: 3px;
+  padding: 2px 7px;
+  background: ButtonFace;
+  color: ButtonText;
+}
+
+button:hover,
+::file-selector-button:hover {
+  filter: brightness(0.95);
+}
+
+button:active,
+::file-selector-button:active {
+  filter: brightness(0.88);
+}
