@@ -9,6 +9,20 @@ const INKS = [
   { colour: 'black', line: 1, square: 3 },
 ]
 
+const MARGIN = Math.max(...INKS.flatMap(({ line, square }) => [line, square])) / 2
+
+/** The region a mark at any point of `region` may ink, on whole pixels so a clip leaves no seam. */
+export const inked = (region: Region): Region => {
+  const x = Math.floor(region.x - MARGIN)
+  const y = Math.floor(region.y - MARGIN)
+  return {
+    x,
+    y,
+    width: Math.ceil(region.x + region.width + MARGIN) - x,
+    height: Math.ceil(region.y + region.height + MARGIN) - y,
+  }
+}
+
 const drawGraph = (context: CanvasRenderingContext2D, graph: Graph): void => {
   const { positions, edges } = graph
   context.beginPath()

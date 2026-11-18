@@ -5,8 +5,9 @@ import type { InputStreams } from './streams'
 import type { Document } from './document'
 import { sortilege } from './tool'
 import type { Tool } from './tool'
+import { polyline } from './polyline'
 
-export const TOOLS: readonly Tool[] = [sortilege]
+export const TOOLS: readonly Tool[] = [sortilege, polyline]
 
 export const selectedTool = reactive<Tool>(TOOLS[0], KEEP_OPEN)
 

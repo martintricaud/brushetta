@@ -33,31 +33,42 @@ export type Params = {
   readonly [K in keyof ParamValues]: Stream<ParamValues[K]>
 }
 
-export const createParams = (): Params => ({
+/** What the outline reads of any tool. */
+export type OutlineParams = Pick<Params, 'position' | 'scale' | 'shape' | 'engaged' | 'hovering'>
+
+export const createOutlineParams = (): OutlineParams => ({
   position: reactive(DEFAULTS.position, KEEP_OPEN),
   scale: reactive(DEFAULTS.scale, KEEP_OPEN),
-  speed: reactive(DEFAULTS.speed, KEEP_OPEN),
-  method: reactive(DEFAULTS.method, KEEP_OPEN),
   shape: reactive(DEFAULTS.shape, KEEP_OPEN),
-  rank: reactive(DEFAULTS.rank, KEEP_OPEN),
   engaged: reactive(DEFAULTS.engaged, KEEP_OPEN),
   hovering: reactive(DEFAULTS.hovering, KEEP_OPEN),
 })
 
-export const defaultWiring = [
-  (inputs: InputStreams, params: Params) =>
+export const createParams = (): Params => ({
+  ...createOutlineParams(),
+  speed: reactive(DEFAULTS.speed, KEEP_OPEN),
+  method: reactive(DEFAULTS.method, KEEP_OPEN),
+  rank: reactive(DEFAULTS.rank, KEEP_OPEN),
+})
+
+export const outlineWiring = [
+  (inputs: InputStreams, params: OutlineParams) =>
     inputs.position.subscribe({ next: (position) => params.position.next(position) }),
-  (inputs: InputStreams, params: Params) =>
+  (inputs: InputStreams, params: OutlineParams) =>
     inputs.held.subscribe({ next: (held) => params.engaged.next(held) }),
-  (inputs: InputStreams, params: Params) =>
+  (inputs: InputStreams, params: OutlineParams) =>
     inputs.hovering.subscribe({ next: (hovering) => params.hovering.next(hovering) }),
+  (inputs: InputStreams, params: OutlineParams) =>
+    inputs.cmdWheel.subscribe({
+      next: (deltaY) => scaleByWheel(params.scale, DEFAULTS.scale, SCALE_BOUNDS, deltaY),
+    }),
+]
+
+export const defaultWiring = [
+  ...outlineWiring,
   (inputs: InputStreams, params: Params) =>
     inputs.wheel.subscribe({
       next: (deltaY) => scaleByWheel(params.speed, DEFAULTS.speed, SPEED_BOUNDS, deltaY),
-    }),
-  (inputs: InputStreams, params: Params) =>
-    inputs.cmdWheel.subscribe({
-      next: (deltaY) => scaleByWheel(params.scale, DEFAULTS.scale, SCALE_BOUNDS, deltaY),
     }),
 ]
 
@@ -103,9 +114,6 @@ const controls: readonly Control[] = [
   bounded('Speed (operations per frame)', params.speed, SPEED_BOUNDS),
   bounded('Scale (mask radius in pixels)', params.scale, SCALE_BOUNDS),
 ]
-
-/** What the outline reads of any tool. */
-export type OutlineParams = Pick<Params, 'position' | 'scale' | 'shape' | 'engaged' | 'hovering'>
 
 /** Closes over the parameters, so tools of unlike parameters fit one list. */
 export const defineTool = <P extends OutlineParams>(spec: {
