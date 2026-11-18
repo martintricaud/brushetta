@@ -11,8 +11,9 @@
 </div>
 
 <style>
-  /* No rule may size or transform the canvas, or offsetX/offsetY stop being canvas pixels. */
+  /* No rule may size, border or transform the canvas: offsetX/offsetY must stay canvas pixels. */
   div {
+    border: 1px solid;
     position: relative;
     width: max-content;
     line-height: 0;

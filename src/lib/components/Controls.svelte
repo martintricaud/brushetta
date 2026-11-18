@@ -7,10 +7,25 @@
 </script>
 
 <!-- Not one component: `$` subscribes only at top level. -->
-{#each controls as control (control.label)}
-  {#if control.kind === 'choice'}
-    <ChoiceControl {control} />
-  {:else}
-    <NumberControl {control} />
-  {/if}
-{/each}
+<div>
+  {#each controls as control (control.label)}
+    {#if control.kind === 'choice'}
+      <ChoiceControl {control} />
+    {:else}
+      <NumberControl {control} />
+    {/if}
+  {/each}
+</div>
+
+<style>
+  div {
+    display: grid;
+    grid-template-columns: max-content max-content;
+    gap: 0.25em 0.5em;
+  }
+
+  /* A label's text and its field become two cells. */
+  div :global(label) {
+    display: contents;
+  }
+</style>

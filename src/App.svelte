@@ -39,15 +39,17 @@
   <header>
     <ImagePicker document={layers} />
     <Layers document={layers} />
-    <label>
-      Tool
-      <select value={$tool.name} onchange={(event) => selectTool(event.currentTarget.value)}>
-        {#each TOOLS as { name } (name)}
-          <option>{name}</option>
-        {/each}
-      </select>
-    </label>
-    <Controls controls={$tool.controls} />
+    <span role="group" aria-label="Tool">
+      {#each TOOLS as { name } (name)}
+        <button type="button" aria-pressed={$tool.name === name} onclick={() => selectTool(name)}>
+          {name}
+        </button>
+      {/each}
+    </span>
+    <section>
+      <h2>{$tool.name} options</h2>
+      <Controls controls={$tool.controls} />
+    </section>
   </header>
   <Canvas bind:element={canvas}>
     {#snippet overlay()}
@@ -61,3 +63,31 @@
     {/snippet}
   </Canvas>
 </main>
+
+<style>
+  /* A default button shows no pressed state. */
+  button[aria-pressed='true'] {
+    outline: 2px solid;
+    outline-offset: -2px;
+    anchor-name: --tool;
+  }
+
+  /* Not a fieldset: its legend sits across the border. */
+  section {
+    position: absolute;
+    position-anchor: --tool;
+    position-area: bottom span-right;
+    position-try-fallbacks: flip-inline;
+    margin-top: 0.25em;
+    z-index: 1;
+    width: max-content;
+    border: 1px solid;
+    padding: 0.5em;
+    background: Canvas;
+  }
+
+  h2 {
+    margin: 0 0 0.5em;
+    font-size: 1em;
+  }
+</style>
