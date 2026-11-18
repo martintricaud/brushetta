@@ -1,0 +1,40 @@
+import { reactive } from '@thi.ng/rstream'
+import type { ISubscribable } from '@thi.ng/rstream'
+import { KEEP_OPEN } from './streams'
+import type { InputStreams } from './streams'
+import type { Document } from './document'
+import { sortilege } from './tool'
+import type { Tool } from './tool'
+
+export const TOOLS: readonly Tool[] = [sortilege]
+
+export const selectedTool = reactive<Tool>(TOOLS[0], KEEP_OPEN)
+
+export const selectTool = (name: string): void => {
+  const tool = TOOLS.find((tool) => tool.name === name)
+  if (tool !== undefined) selectedTool.next(tool)
+}
+
+/** Only the selected tool is wired and attached; a change releases the previous one first. */
+export const attachSelectedTool = (
+  selected: ISubscribable<Tool>,
+  inputs: InputStreams,
+  document: Document,
+): (() => void) => {
+  let release = (): void => {}
+  const subscription = selected.subscribe({
+    next: (tool) => {
+      release()
+      const unwire = tool.wire(inputs)
+      const detach = tool.attach(document)
+      release = () => {
+        detach()
+        unwire()
+      }
+    },
+  })
+  return () => {
+    subscription.unsubscribe()
+    release()
+  }
+}

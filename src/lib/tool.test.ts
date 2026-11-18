@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { createInputStreams, toStore } from './streams'
 import { SCALE_BOUNDS, SPEED_BOUNDS, applyWiring } from './wiring'
 import { SHAPES, circle, square } from './shape'
-import { DEFAULTS, createParams, defaultWiring, tool } from './tool'
+import { DEFAULTS, createParams, defaultWiring, sortilege } from './tool'
 import type { ParamValues } from './tool'
 import type { ChoiceControl } from './control'
 
@@ -52,7 +52,7 @@ describe('DEFAULTS', () => {
 })
 
 describe('the Shape control', () => {
-  const shapeControl = tool.controls.find(
+  const shapeControl = sortilege.controls.find(
     (control): control is ChoiceControl => control.kind === 'choice' && control.label === 'Shape',
   )!
 
@@ -63,10 +63,10 @@ describe('the Shape control', () => {
 
   it('puts the registered shape itself on the parameter, so a gather compares by identity', () => {
     shapeControl.choose('square')
-    expect(tool.params.shape.deref()).toBe(square)
+    expect(sortilege.params.shape.deref()).toBe(square)
 
     shapeControl.choose('circle')
-    expect(tool.params.shape.deref()).toBe(circle)
+    expect(sortilege.params.shape.deref()).toBe(circle)
   })
 
   it('reports the chosen shape by its id', () => {
@@ -81,21 +81,21 @@ describe('the Shape control', () => {
 
 describe("the tool's parameters, read through the store adapter", () => {
   it('delivers the value it holds to the panel that subscribes to it', () => {
-    const { seenWhileMounted } = panelCycle(tool.params.speed, 11, 22, 33)
+    const { seenWhileMounted } = panelCycle(sortilege.params.speed, 11, 22, 33)
     expect(seenWhileMounted).toEqual([DEFAULTS.speed, 11])
   })
 
   it('records values while no panel is subscribed and delivers them to the next one', () => {
-    const speed = panelCycle(tool.params.speed, 110, 220, 330)
+    const speed = panelCycle(sortilege.params.speed, 110, 220, 330)
     expect(speed.seenAfterRemount).toEqual([220, 330])
 
-    const scale = panelCycle(tool.params.scale, 12, 24, 36)
+    const scale = panelCycle(sortilege.params.scale, 12, 24, 36)
     expect(scale.seenAfterRemount).toEqual([24, 36])
 
-    const method = panelCycle(tool.params.method, 'insertion', 'merge', 'bubble')
+    const method = panelCycle(sortilege.params.method, 'insertion', 'merge', 'bubble')
     expect(method.seenAfterRemount).toEqual(['merge', 'bubble'])
 
-    const shape = panelCycle(tool.params.shape, square, circle, square)
+    const shape = panelCycle(sortilege.params.shape, square, circle, square)
     expect(shape.seenAfterRemount).toEqual([circle, square])
   })
 })

@@ -4,7 +4,9 @@ import { Vec2 } from '@thi.ng/vectors/vec2'
 import { keys } from 'remeda'
 import { KEEP_OPEN } from './streams'
 import type { InputStreams } from './streams'
-import { SCALE_BOUNDS, SPEED_BOUNDS, scaleByWheel } from './wiring'
+import { SCALE_BOUNDS, SPEED_BOUNDS, applyWiring, scaleByWheel } from './wiring'
+import { attachRule } from './apply'
+import type { Document } from './document'
 import { SHAPES, circle } from './shape'
 import type { RankId } from './rank'
 import type { SortMethod } from './sort'
@@ -102,10 +104,31 @@ const controls: readonly Control[] = [
   bounded('Scale (mask radius in pixels)', params.scale, SCALE_BOUNDS),
 ]
 
-/** The name is data, because a user may rename the tool. */
-export const tool = {
+/** What the outline reads of any tool. */
+export type OutlineParams = Pick<Params, 'position' | 'scale' | 'shape' | 'engaged' | 'hovering'>
+
+/** Closes over the parameters, so tools of unlike parameters fit one list. */
+export const defineTool = <P extends OutlineParams>(spec: {
+  // Data, because a user may rename the tool.
+  name: string
+  params: P
+  controls: readonly Control[]
+  wiring: Parameters<typeof applyWiring<P>>[2]
+  attach: (document: Document, params: P) => () => void
+}) => ({
+  name: spec.name,
+  params: spec.params,
+  controls: spec.controls,
+  wire: (inputs: InputStreams) => applyWiring(inputs, spec.params, spec.wiring),
+  attach: (document: Document) => spec.attach(document, spec.params),
+})
+
+export type Tool<P extends OutlineParams = OutlineParams> = ReturnType<typeof defineTool<P>>
+
+export const sortilege = defineTool({
   name: 'Sortilege',
   params,
   controls,
   wiring: defaultWiring,
-}
+  attach: attachRule,
+})
