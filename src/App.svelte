@@ -17,6 +17,11 @@
 
   const tool = toStore(selectedTool)
 
+  let options = $state<HTMLElement>()
+
+  // Open at start, so the options are seen once.
+  $effect(() => options?.showPopover())
+
   // Read here, not in Outline, so the mask stays independent of any tool.
   const position = $derived(toStore($tool.params.position))
   const scale = $derived(toStore($tool.params.scale))
@@ -44,9 +49,12 @@
         <button type="button" aria-pressed={$tool.name === name} onclick={() => selectTool(name)}>
           {name}
         </button>
+        {#if $tool.name === name}
+          <button type="button" popovertarget="tool-options" aria-label="{name} options">…</button>
+        {/if}
       {/each}
     </span>
-    <section>
+    <section id="tool-options" popover="manual" bind:this={options}>
       <h2>{$tool.name} options</h2>
       <Controls controls={$tool.controls} />
     </section>
@@ -78,8 +86,8 @@
     position-anchor: --tool;
     position-area: bottom span-right;
     position-try-fallbacks: flip-inline;
-    margin-top: 0.25em;
-    z-index: 1;
+    inset: auto;
+    margin: 0.25em 0 0;
     width: max-content;
     border: 1px solid;
     padding: 0.5em;
