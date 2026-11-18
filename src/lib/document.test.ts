@@ -3,13 +3,15 @@ import {
   activeLayer,
   activeRaster,
   addRasterLayer,
+  addVectorLayer,
+  activeVector,
   createDocument,
   documentChanges,
   loadImage,
   markDirty,
   resize,
 } from './document'
-import type { Document, Layer } from './document'
+import type { Document, RasterLayer } from './document'
 import { Region } from './surface'
 
 /** Holds its size and the bitmaps drawn on it; a layer's pixels are not under test here. */
@@ -32,8 +34,10 @@ const stubCanvas = (width: number, height: number) => {
   }
 }
 
-const drawnOn = (layer: Layer): ImageBitmap[] =>
+const drawnOn = (layer: RasterLayer): ImageBitmap[] =>
   (layer.surface.canvas as ReturnType<typeof stubCanvas>).drawn
+
+const first = (document: Document): RasterLayer => document.layers[0] as RasterLayer
 
 const emissions = (document: Document): number[] => {
   const seen: number[] = []
@@ -58,7 +62,7 @@ describe('createDocument', () => {
 
   it('sizes the first layer to the document', () => {
     const document = createDocument(stubCanvas)
-    const { image } = document.layers[0].surface
+    const { image } = first(document).surface
 
     expect([image.width, image.height]).toEqual([document.width, document.height])
   })
@@ -80,16 +84,42 @@ describe('addRasterLayer', () => {
   })
 })
 
-describe('activeRaster', () => {
-  it('is undefined while the active layer is not a raster one', () => {
+describe('addVectorLayer', () => {
+  it('appends an empty graph, makes it active, and emits', () => {
     const document = createDocument(stubCanvas)
-    // Built directly: no function adds a vector layer yet.
-    const vector = { kind: 'vector', id: 99 } as unknown as Layer
-    document.layers.push(vector)
-    document.activeId = 99
+    const seen = emissions(document)
+    const before = seen.length
 
-    expect(activeLayer(document)).toBe(vector)
+    const added = addVectorLayer(document)
+
+    expect(activeLayer(document)).toBe(added)
+    expect(activeVector(document)).toBe(added)
     expect(activeRaster(document)).toBeUndefined()
+    expect(added).toMatchObject({ kind: 'vector', label: 'Vector 1', visible: true })
+    expect([added.graph.vertexCount, added.graph.edgeCount]).toEqual([0, 0])
+    expect(seen.length).toBe(before + 1)
+  })
+
+  it('numbers the layers of each kind apart', () => {
+    const document = createDocument(stubCanvas)
+
+    addVectorLayer(document)
+    addRasterLayer(document)
+    addVectorLayer(document)
+
+    expect(document.layers.map((layer) => layer.label)).toEqual([
+      'Raster 1',
+      'Vector 1',
+      'Raster 2',
+      'Vector 2',
+    ])
+    expect(activeVector(document)).toBe(document.layers[3])
+  })
+})
+
+describe('activeVector', () => {
+  it('is undefined while the active layer is a raster one', () => {
+    expect(activeVector(createDocument(stubCanvas))).toBeUndefined()
   })
 })
 
@@ -108,16 +138,17 @@ describe('markDirty', () => {
 })
 
 describe('resize', () => {
-  it('resizes every layer, marks the whole document dirty, and emits', () => {
+  it('resizes every raster layer, marks the whole document dirty, and emits', () => {
     const document = createDocument(stubCanvas)
-    addRasterLayer(document)
+    const rasters = [document.layers[0] as RasterLayer, addRasterLayer(document)]
+    addVectorLayer(document)
     const seen = emissions(document)
     const before = seen.length
 
     resize(document, 40, 30)
 
     expect([document.width, document.height]).toEqual([40, 30])
-    for (const layer of document.layers) {
+    for (const layer of rasters) {
       expect([layer.surface.canvas.width, layer.surface.canvas.height]).toEqual([40, 30])
       expect([layer.surface.image.width, layer.surface.image.height]).toEqual([40, 30])
     }
@@ -133,7 +164,7 @@ describe('loadImage', () => {
     await loadImage(imageFile(40, 30), document)
 
     expect([document.width, document.height]).toEqual([40, 30])
-    expect(drawnOn(document.layers[0]).length).toBe(1)
+    expect(drawnOn(first(document)).length).toBe(1)
     expect(document.dirty).toEqual({ x: 0, y: 0, width: 40, height: 30 })
   })
 
@@ -144,7 +175,7 @@ describe('loadImage', () => {
     await loadImage(imageFile(80, 60), document)
 
     expect([document.width, document.height]).toEqual([40, 30])
-    expect(drawnOn(document.layers[0]).length).toBe(2)
+    expect(drawnOn(first(document)).length).toBe(2)
   })
 
   it('keeps the size once a second layer exists, and draws into the active layer only', async () => {
@@ -155,16 +186,16 @@ describe('loadImage', () => {
 
     expect([document.width, document.height]).toEqual([300, 150])
     expect(drawnOn(added).length).toBe(1)
-    expect(drawnOn(document.layers[0]).length).toBe(0)
+    expect(drawnOn(first(document)).length).toBe(0)
   })
 
-  it('draws nothing while the active layer is not a raster one', async () => {
+  it('draws nothing while the active layer is a vector one', async () => {
     const document = createDocument(stubCanvas)
-    document.activeId = -1
+    addVectorLayer(document)
 
     await loadImage(imageFile(40, 30), document)
 
-    expect(drawnOn(document.layers[0]).length).toBe(0)
+    expect(drawnOn(first(document)).length).toBe(0)
     expect(document.dirty).toEqual(Region.empty)
   })
 })

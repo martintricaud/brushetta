@@ -3,8 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { frameClock } from './streams'
 import { coverage } from './render'
 import { square } from './shape'
-import { createDocument } from './document'
-import type { Layer } from './document'
+import { addVectorLayer, createDocument } from './document'
+import type { RasterLayer } from './document'
 import { Region } from './surface'
 import { DEFAULTS, createParams } from './tool'
 import type { ParamValues, Params } from './tool'
@@ -77,7 +77,7 @@ const stubDocument = (levels: readonly number[]) => {
 
   const element = { width, height, getContext: () => context } as unknown as HTMLCanvasElement
   const document = createDocument(() => element)
-  const { surface } = document.layers[0]
+  const { surface } = document.layers[0] as RasterLayer
 
   /** Writes both buffers without going through the rule, as an image load does. */
   const paint = (values: readonly number[]): void => {
@@ -254,13 +254,12 @@ describe('attachRule', () => {
     expect(stub.document.dirty).toEqual({ x: 4, y: 0, width: 4, height: 1 })
   })
 
-  it('changes no pixel while the active layer is not a raster one', () => {
+  it('changes no pixel while the active layer is a vector one', () => {
     const stub = stubDocument([250, 200, 150, 100, 50, 0])
     const params = createParams()
     setParams(params, { position: new Vec2([2.5, 0.5]), scale: 3, shape: square, speed: WHOLE_SORT })
     detach = attachRule(stub.document, params)
-    stub.document.layers.push({ kind: 'vector', id: 99 } as unknown as Layer)
-    stub.document.activeId = 99
+    addVectorLayer(stub.document)
 
     params.engaged.next(true)
     tick()

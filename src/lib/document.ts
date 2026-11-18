@@ -1,5 +1,6 @@
 import { reactive } from '@thi.ng/rstream'
 import { KEEP_OPEN } from './streams'
+import { createGraph } from './graph'
 import { Region, createSurface, drawImage, resizeSurface } from './surface'
 
 /** The size an HTML canvas has before anything sets it. */
@@ -15,7 +16,17 @@ const rasterLayer = (id: number, ordinal: number, canvas: HTMLCanvasElement) => 
 
 export type RasterLayer = ReturnType<typeof rasterLayer>
 
-export type Layer = RasterLayer
+const vectorLayer = (id: number, ordinal: number) => ({
+  kind: 'vector' as const,
+  id,
+  label: `Vector ${ordinal}`,
+  visible: true,
+  graph: createGraph(),
+})
+
+export type VectorLayer = ReturnType<typeof vectorLayer>
+
+export type Layer = RasterLayer | VectorLayer
 
 const emptyDocument = (createCanvas: (width: number, height: number) => HTMLCanvasElement) => ({
   ...INITIAL_SIZE,
@@ -67,6 +78,9 @@ export const addRasterLayer = (document: Document): RasterLayer =>
     ),
   )
 
+export const addVectorLayer = (document: Document): VectorLayer =>
+  add(document, vectorLayer(document.nextId++, ordinalOf(document, 'vector')))
+
 export const createDocument = (
   createCanvas: (width: number, height: number) => HTMLCanvasElement,
 ): Document => {
@@ -83,10 +97,16 @@ export const activeRaster = (document: Document): RasterLayer | undefined => {
   return layer?.kind === 'raster' ? layer : undefined
 }
 
+export const activeVector = (document: Document): VectorLayer | undefined => {
+  const layer = activeLayer(document)
+  return layer?.kind === 'vector' ? layer : undefined
+}
+
 export const resize = (document: Document, width: number, height: number): void => {
   document.width = width
   document.height = height
-  for (const layer of document.layers) resizeSurface(layer.surface, width, height)
+  for (const layer of document.layers)
+    if (layer.kind === 'raster') resizeSurface(layer.surface, width, height)
   markDirty(document, wholeOf(document))
   changed(document)
 }

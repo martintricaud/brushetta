@@ -1,6 +1,30 @@
 import { frameClock } from './streams'
 import { Region, context2d } from './surface'
 import type { Document } from './document'
+import type { Graph } from './graph'
+
+/** Each mark is drawn in both, widest first, so it shows on any pixel. */
+const INKS = [
+  { colour: 'white', line: 3, square: 5 },
+  { colour: 'black', line: 1, square: 3 },
+]
+
+const drawGraph = (context: CanvasRenderingContext2D, graph: Graph): void => {
+  const { positions, edges } = graph
+  context.beginPath()
+  for (let i = 0; i < graph.edgeCount * 2; i += 2) {
+    context.moveTo(positions[edges[i] * 2], positions[edges[i] * 2 + 1])
+    context.lineTo(positions[edges[i + 1] * 2], positions[edges[i + 1] * 2 + 1])
+  }
+  for (const { colour, line, square } of INKS) {
+    context.strokeStyle = colour
+    context.lineWidth = line
+    context.stroke()
+    context.fillStyle = colour
+    for (let i = 0; i < graph.vertexCount * 2; i += 2)
+      context.fillRect(positions[i] - square / 2, positions[i + 1] - square / 2, square, square)
+  }
+}
 
 export const composite = (display: HTMLCanvasElement, document: Document): void => {
   if (display.width !== document.width || display.height !== document.height) {
@@ -14,7 +38,18 @@ export const composite = (display: HTMLCanvasElement, document: Document): void 
   // A hidden or transparent layer must uncover what lies under it.
   context.clearRect(x, y, width, height)
   for (const layer of document.layers)
-    if (layer.visible) context.drawImage(layer.surface.canvas, x, y, width, height, x, y, width, height)
+    if (layer.visible && layer.kind === 'raster')
+      context.drawImage(layer.surface.canvas, x, y, width, height, x, y, width, height)
+  const graphs = document.layers.flatMap((layer) =>
+    layer.visible && layer.kind === 'vector' ? [layer.graph] : [],
+  )
+  if (graphs.length === 0) return
+  context.save()
+  context.beginPath()
+  context.rect(x, y, width, height)
+  context.clip()
+  for (const graph of graphs) drawGraph(context, graph)
+  context.restore()
 }
 
 export const attachCompositor = (display: HTMLCanvasElement, document: Document): (() => void) => {
