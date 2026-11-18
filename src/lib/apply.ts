@@ -1,7 +1,8 @@
 import { frameClock } from './streams'
 import { clippedBounds, coverage } from './render'
 import { blitRegion } from './surface'
-import type { Surface } from './surface'
+import { activeRaster, markDirty } from './document'
+import type { Document, RasterLayer } from './document'
 import type { ParamValues, Params } from './tool'
 import { rankFor } from './rank'
 import { createSequence, createStepper, loadSequence, storeSequence } from './sort'
@@ -19,7 +20,8 @@ const frameState = (params: Params): FrameState => ({
   engaged: params.engaged.deref()!,
 })
 
-const gatherStateOf = (state: FrameState) => ({
+const gatherStateOf = (state: FrameState, layer: RasterLayer) => ({
+  layer: layer.id,
   x: state.position.x,
   y: state.position.y,
   scale: state.scale,
@@ -30,7 +32,8 @@ const gatherStateOf = (state: FrameState) => ({
 
 type GatherState = ReturnType<typeof gatherStateOf>
 
-const stillMatches = (gathered: GatherState, state: FrameState): boolean =>
+const stillMatches = (gathered: GatherState, state: FrameState, layer: RasterLayer): boolean =>
+  gathered.layer === layer.id &&
   gathered.x === state.position.x &&
   gathered.y === state.position.y &&
   gathered.scale === state.scale &&
@@ -38,14 +41,15 @@ const stillMatches = (gathered: GatherState, state: FrameState): boolean =>
   gathered.method === state.method &&
   gathered.rank === state.rank
 
-const gather = (surface: Surface, sequence: Sequence, state: FrameState) => {
+const gather = (layer: RasterLayer, sequence: Sequence, state: FrameState) => {
+  const { surface } = layer
   const { width, height } = surface.image
   const region = clippedBounds(state.shape, state.position, state.scale, { x: 0, y: 0, width, height })
   const positions = coverage(state.shape, state.position, state.scale, region, width)
   if (positions.length === 0) return undefined
   loadSequence(sequence, positions, surface.pixels, rankFor(state.rank))
   return {
-    state: gatherStateOf(state),
+    state: gatherStateOf(state, layer),
     region,
     positions,
     stepper: createStepper(state.method, sequence),
@@ -54,22 +58,24 @@ const gather = (surface: Surface, sequence: Sequence, state: FrameState) => {
 
 type Gathered = NonNullable<ReturnType<typeof gather>>
 
-export const attachRule = (surface: Surface, params: Params): (() => void) => {
+export const attachRule = (document: Document, params: Params): (() => void) => {
   const sequence = createSequence()
   let current: Gathered | undefined
 
   const onFrame = (): void => {
     const state = frameState(params)
-    if (!state.engaged) {
+    const layer = activeRaster(document)
+    if (!state.engaged || layer === undefined) {
       current = undefined
       return
     }
-    if (current === undefined || !stillMatches(current.state, state))
-      current = gather(surface, sequence, state)
+    if (current === undefined || !stillMatches(current.state, state, layer))
+      current = gather(layer, sequence, state)
     if (current === undefined || current.stepper.done) return
     current.stepper.step(state.speed)
-    storeSequence(sequence, current.positions, surface.pixels)
-    blitRegion(surface, current.region)
+    storeSequence(sequence, current.positions, layer.surface.pixels)
+    blitRegion(layer.surface, current.region)
+    markDirty(document, current.region)
   }
 
   // The clock is a source, not a debounce: it emits 16 times over 16 frames, where

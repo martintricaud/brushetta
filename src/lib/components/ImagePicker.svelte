@@ -1,16 +1,16 @@
 <script lang="ts">
-  import { drawImage } from '../surface'
-  import type { Surface } from '../surface'
+  import { loadImage } from '../document'
+  import type { Document } from '../document'
 
-  let { surface }: { surface: Surface | undefined } = $props()
+  let { document }: { document: Document } = $props()
 
   // currentTarget is gone after dispatch.
   const pick = async (event: Event & { currentTarget: HTMLInputElement }) => {
     const input = event.currentTarget
     const file = input.files?.[0]
-    if (file === undefined || surface === undefined) return
+    if (file === undefined) return
     try {
-      await drawImage(file, surface)
+      await loadImage(file, document)
       input.value = ''
     } catch (error) {
       console.error('could not draw the chosen image', error)

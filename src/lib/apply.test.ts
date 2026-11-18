@@ -3,8 +3,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { frameClock } from './streams'
 import { coverage } from './render'
 import { square } from './shape'
-import { createSurface } from './surface'
-import type { Region } from './surface'
+import { createDocument } from './document'
+import type { Layer } from './document'
+import { Region } from './surface'
 import { DEFAULTS, createParams } from './tool'
 import type { ParamValues, Params } from './tool'
 import { attachRule } from './apply'
@@ -32,8 +33,8 @@ const tick = (): void => {
   clock.next(frame)
 }
 
-/** One row of opaque greys, so one number per pixel describes the whole surface. */
-const stubSurface = (levels: readonly number[]) => {
+/** One layer of one row of opaque greys, so one number per pixel describes it. */
+const stubDocument = (levels: readonly number[]) => {
   const width = levels.length
   const height = 1
   const screen = new Uint8ClampedArray(width * height * 4)
@@ -75,7 +76,8 @@ const stubSurface = (levels: readonly number[]) => {
   }
 
   const element = { width, height, getContext: () => context } as unknown as HTMLCanvasElement
-  const surface = createSurface(element)
+  const document = createDocument(() => element)
+  const { surface } = document.layers[0]
 
   /** Writes both buffers without going through the rule, as an image load does. */
   const paint = (values: readonly number[]): void => {
@@ -87,7 +89,7 @@ const stubSurface = (levels: readonly number[]) => {
 
   paint(levels)
   return {
-    surface,
+    document,
     row: (): number[] => Array.from({ length: width }, (_, x) => screen[x * 4]),
     paint,
     blits: (): (Region | undefined)[] => blits,
@@ -119,7 +121,7 @@ afterEach(() => {
 
 describe('attachRule', () => {
   it('advances the sort once per frame, whatever is written between frames', () => {
-    const stub = stubSurface([250, 200, 150, 100, 50, 0])
+    const stub = stubDocument([250, 200, 150, 100, 50, 0])
     const params = createParams()
     setParams(params, {
       position: new Vec2([2.5, 0.5]),
@@ -127,7 +129,7 @@ describe('attachRule', () => {
       shape: square,
       speed: WHOLE_SORT,
     })
-    detach = attachRule(stub.surface, params)
+    detach = attachRule(stub.document, params)
 
     params.engaged.next(true)
     params.position.next(new Vec2([2.4, 0.5]))
@@ -152,11 +154,11 @@ describe('attachRule', () => {
   })
 
   it('keeps advancing the sort over frames in which nothing is written', () => {
-    const stub = stubSurface([250, 200, 150, 100, 50, 0])
+    const stub = stubDocument([250, 200, 150, 100, 50, 0])
     const params = createParams()
     // Two operations per frame, so the sort spans many frames.
     setParams(params, { position: new Vec2([2.5, 0.5]), scale: 3, shape: square, speed: 2 })
-    detach = attachRule(stub.surface, params)
+    detach = attachRule(stub.document, params)
     params.engaged.next(true)
 
     for (let i = 0; i < 100; i++) tick()
@@ -166,10 +168,10 @@ describe('attachRule', () => {
   })
 
   it('gathers at most once per frame, however many pointer events arrive', () => {
-    const stub = stubSurface([250, 200, 150, 100, 50, 0])
+    const stub = stubDocument([250, 200, 150, 100, 50, 0])
     const params = createParams()
     setParams(params, { position: new Vec2([2.5, 0.5]), scale: 3, shape: square, speed: 1 })
-    detach = attachRule(stub.surface, params)
+    detach = attachRule(stub.document, params)
     params.engaged.next(true)
     vi.mocked(coverage).mockClear()
 
@@ -185,7 +187,7 @@ describe('attachRule', () => {
   })
 
   it('gathers at the new mask when the position changes', () => {
-    const stub = stubSurface([40, 30, 20, 10, 240, 230, 220, 210])
+    const stub = stubDocument([40, 30, 20, 10, 240, 230, 220, 210])
     const params = createParams()
     setParams(params, {
       position: new Vec2([1.5, 0.5]),
@@ -193,7 +195,7 @@ describe('attachRule', () => {
       shape: square,
       speed: WHOLE_SORT,
     })
-    detach = attachRule(stub.surface, params)
+    detach = attachRule(stub.document, params)
 
     params.engaged.next(true)
     tick()
@@ -209,7 +211,7 @@ describe('attachRule', () => {
   })
 
   it('restarts the sort over the pixels the surface now holds when the method changes', () => {
-    const stub = stubSurface([250, 200, 150, 100, 50, 0])
+    const stub = stubDocument([250, 200, 150, 100, 50, 0])
     const params = createParams()
     setParams(params, {
       position: new Vec2([2.5, 0.5]),
@@ -218,7 +220,7 @@ describe('attachRule', () => {
       speed: WHOLE_SORT,
       method: 'bubble',
     })
-    detach = attachRule(stub.surface, params)
+    detach = attachRule(stub.document, params)
 
     params.engaged.next(true)
     tick()
@@ -234,5 +236,37 @@ describe('attachRule', () => {
     tick()
     expect(stub.blits().length).toBe(2)
     expect(stub.row()).toEqual([0, 50, 100, 150, 200, 250])
+  })
+
+  it('reports each region it shows as dirty on the document', () => {
+    const stub = stubDocument([40, 30, 20, 10, 240, 230, 220, 210])
+    const params = createParams()
+    setParams(params, { position: new Vec2([1.5, 0.5]), scale: 2, shape: square, speed: WHOLE_SORT })
+    detach = attachRule(stub.document, params)
+    params.engaged.next(true)
+
+    tick()
+    expect(stub.document.dirty).toEqual({ x: 0, y: 0, width: 4, height: 1 })
+
+    stub.document.dirty = Region.empty
+    params.position.next(new Vec2([5.5, 0.5]))
+    tick()
+    expect(stub.document.dirty).toEqual({ x: 4, y: 0, width: 4, height: 1 })
+  })
+
+  it('changes no pixel while the active layer is not a raster one', () => {
+    const stub = stubDocument([250, 200, 150, 100, 50, 0])
+    const params = createParams()
+    setParams(params, { position: new Vec2([2.5, 0.5]), scale: 3, shape: square, speed: WHOLE_SORT })
+    detach = attachRule(stub.document, params)
+    stub.document.layers.push({ kind: 'vector', id: 99 } as unknown as Layer)
+    stub.document.activeId = 99
+
+    params.engaged.next(true)
+    tick()
+
+    expect(stub.blits()).toEqual([])
+    expect(stub.row()).toEqual([250, 200, 150, 100, 50, 0])
+    expect(stub.document.dirty).toEqual(Region.empty)
   })
 })

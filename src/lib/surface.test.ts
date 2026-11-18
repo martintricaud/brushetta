@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from 'vitest'
-import { Region, blitRegion, createSurface, drawImage, pixelsOf } from './surface'
+import { describe, expect, it } from 'vitest'
+import { Region, blitRegion, createSurface, drawImage, pixelsOf, resizeSurface } from './surface'
 
 /** Node provides no `ImageData` constructor. */
 const imageData = (width: number, height: number, data?: ImageDataArray): ImageData => ({
@@ -15,20 +15,9 @@ const greys = (levels: readonly number[]): ImageDataArray => {
   return rgba
 }
 
-type StubBitmap = {
-  readonly width: number
-  readonly height: number
-  readonly levels: readonly number[]
-  readonly close: () => void
-}
-
 /** Names an image by its pixels, never by its bytes. */
-const imageFile = (levels: readonly number[]): Blob => ({ levels }) as unknown as Blob
-
-vi.stubGlobal('createImageBitmap', async (file: Blob): Promise<StubBitmap> => {
-  const { levels } = file as unknown as { levels: readonly number[] }
-  return { width: levels.length, height: 1, levels, close: () => {} }
-})
+const bitmapOf = (levels: readonly number[]): ImageBitmap =>
+  ({ width: levels.length, height: 1, levels }) as unknown as ImageBitmap
 
 const stubCanvas = (width: number) => {
   let screen = new Uint8ClampedArray(width * 4)
@@ -37,8 +26,9 @@ const stubCanvas = (width: number) => {
 
   const context = {
     createImageData: (w: number, h: number): ImageData => imageData(w, h),
-    drawImage: (bitmap: StubBitmap): void => {
-      screen = greys(bitmap.levels)
+    drawImage: (bitmap: ImageBitmap): void => {
+      const { levels } = bitmap as unknown as { levels: readonly number[] }
+      screen.set(greys(levels).subarray(0, screen.length))
     },
     // The surface reads only the whole canvas back, so the stub ignores sub-rectangles.
     getImageData: (): ImageData => {
@@ -69,7 +59,13 @@ const stubCanvas = (width: number) => {
   }
 
   const element = {
-    width,
+    get width(): number {
+      return screen.length / 4
+    },
+    // Setting a canvas dimension clears it.
+    set width(next: number) {
+      screen = new Uint8ClampedArray(next * 4)
+    },
     height: 1,
     getContext: () => context,
   } as unknown as HTMLCanvasElement
@@ -115,40 +111,64 @@ describe('createSurface', () => {
 })
 
 describe('drawImage', () => {
-  it('reads the canvas back exactly once per image load', async () => {
+  it('reads the canvas back exactly once per image drawn', () => {
     const canvas = stubCanvas(4)
     const surface = createSurface(canvas.element)
 
-    await drawImage(imageFile([10, 20, 30, 40]), surface)
+    drawImage(bitmapOf([10, 20, 30, 40]), surface)
     expect(canvas.reads()).toBe(1)
 
-    await drawImage(imageFile([50, 60, 70, 80]), surface)
+    drawImage(bitmapOf([50, 60, 70, 80]), surface)
     expect(canvas.reads()).toBe(2)
   })
 
-  it('replaces the owned buffer entirely when a second image is loaded', async () => {
+  it('draws at the origin, keeps the canvas size, and owns what the canvas then shows', () => {
     const canvas = stubCanvas(4)
     const surface = createSurface(canvas.element)
-    await drawImage(imageFile([10, 20, 30, 40]), surface)
+    drawImage(bitmapOf([10, 20, 30, 40]), surface)
     const first = surface.image
 
-    // Dirties the buffer, as a sort would, so the second load must overwrite it.
+    // Dirties the buffer, as a sort would, without showing it.
     surface.pixels.rgba.set([255, 255, 255, 255])
-    await drawImage(imageFile([50, 60, 70]), surface)
+    drawImage(bitmapOf([50, 60, 70]), surface)
 
     expect(surface.image).not.toBe(first)
-    expect(surface.image.width).toBe(3)
-    expect(Array.from(surface.image.data)).toEqual(Array.from(greys([50, 60, 70])))
+    expect(surface.image.width).toBe(4)
+    expect(Array.from(surface.image.data)).toEqual(Array.from(greys([50, 60, 70, 40])))
     expect(surface.pixels.rgba.buffer).toBe(surface.image.data.buffer)
-    expect(surface.pixels.words.length).toBe(3)
+    expect(surface.pixels.words.length).toBe(4)
+  })
+
+  it('clips an image wider than the canvas', () => {
+    const canvas = stubCanvas(2)
+    const surface = createSurface(canvas.element)
+
+    drawImage(bitmapOf([10, 20, 30]), surface)
+
+    expect(canvas.row()).toEqual([10, 20])
+  })
+})
+
+describe('resizeSurface', () => {
+  it('resizes the canvas and owns a transparent buffer of the new size', () => {
+    const canvas = stubCanvas(4)
+    const surface = createSurface(canvas.element)
+    drawImage(bitmapOf([10, 20, 30, 40]), surface)
+
+    resizeSurface(surface, 6, 1)
+
+    expect(canvas.element.width).toBe(6)
+    expect(surface.image.width).toBe(6)
+    expect(Array.from(surface.image.data)).toEqual(Array.from({ length: 24 }, () => 0))
+    expect(surface.pixels.words.length).toBe(6)
   })
 })
 
 describe('blitRegion', () => {
-  it('shows only the pixels the named region covers', async () => {
+  it('shows only the pixels the named region covers', () => {
     const canvas = stubCanvas(4)
     const surface = createSurface(canvas.element)
-    await drawImage(imageFile([10, 20, 30, 40]), surface)
+    drawImage(bitmapOf([10, 20, 30, 40]), surface)
 
     surface.pixels.rgba.set(greys([11, 22, 33, 44]))
     blitRegion(surface, { x: 1, y: 0, width: 2, height: 1 })

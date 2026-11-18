@@ -30,7 +30,7 @@ export const pixelsOf = (rgba: Uint8ClampedArray) => ({
 
 export type Pixels = ReturnType<typeof pixelsOf>
 
-const context2d = (canvas: HTMLCanvasElement): CanvasRenderingContext2D => {
+export const context2d = (canvas: HTMLCanvasElement): CanvasRenderingContext2D => {
   const context = canvas.getContext('2d')
   if (context === null) throw new Error('canvas has no 2D context')
   return context
@@ -45,20 +45,22 @@ export const createSurface = (canvas: HTMLCanvasElement) => {
 // costs 0.030 ms at scale 200, reading the region back and rewriting it whole 0.288 ms.
 export type Surface = ReturnType<typeof createSurface>
 
-export const drawImage = async (file: Blob, surface: Surface): Promise<void> => {
-  const bitmap = await createImageBitmap(file)
-  try {
-    const { canvas } = surface
-    canvas.width = bitmap.width
-    canvas.height = bitmap.height
-    const context = context2d(canvas)
-    context.drawImage(bitmap, 0, 0)
-    const image = context.getImageData(0, 0, canvas.width, canvas.height)
-    surface.image = image
-    surface.pixels = pixelsOf(image.data)
-  } finally {
-    bitmap.close()
-  }
+const adopt = (surface: Surface, image: ImageData): void => {
+  surface.image = image
+  surface.pixels = pixelsOf(image.data)
+}
+
+export const resizeSurface = (surface: Surface, width: number, height: number): void => {
+  surface.canvas.width = width
+  surface.canvas.height = height
+  adopt(surface, context2d(surface.canvas).createImageData(width, height))
+}
+
+export const drawImage = (bitmap: ImageBitmap, surface: Surface): void => {
+  const { canvas } = surface
+  const context = context2d(canvas)
+  context.drawImage(bitmap, 0, 0)
+  adopt(surface, context.getImageData(0, 0, canvas.width, canvas.height))
 }
 
 export const blitRegion = (surface: Surface, region: Region): void => {

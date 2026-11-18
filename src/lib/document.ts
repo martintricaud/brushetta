@@ -1,0 +1,107 @@
+import { reactive } from '@thi.ng/rstream'
+import { KEEP_OPEN } from './streams'
+import { Region, createSurface, drawImage, resizeSurface } from './surface'
+
+/** The size an HTML canvas has before anything sets it. */
+const INITIAL_SIZE = { width: 300, height: 150 }
+
+const rasterLayer = (id: number, ordinal: number, canvas: HTMLCanvasElement) => ({
+  kind: 'raster' as const,
+  id,
+  label: `Raster ${ordinal}`,
+  visible: true,
+  surface: createSurface(canvas),
+})
+
+export type RasterLayer = ReturnType<typeof rasterLayer>
+
+export type Layer = RasterLayer
+
+const emptyDocument = (createCanvas: (width: number, height: number) => HTMLCanvasElement) => ({
+  ...INITIAL_SIZE,
+  layers: [] as Layer[],
+  activeId: 0,
+  nextId: 1,
+  // False until an image is loaded: only then may a load set the size.
+  drawn: false,
+  dirty: Region.empty,
+  createCanvas,
+  changes: reactive(0, KEEP_OPEN),
+})
+
+export type Document = ReturnType<typeof emptyDocument>
+
+const changed = (document: Document): void => document.changes.next(document.changes.deref()! + 1)
+
+const wholeOf = (document: Document): Region => ({
+  x: 0,
+  y: 0,
+  width: document.width,
+  height: document.height,
+})
+
+/** Emits on a change of structure, never on a change of pixels. */
+export const documentChanges = (document: Document) => document.changes
+
+export const markDirty = (document: Document, region: Region): void => {
+  document.dirty = Region.union(document.dirty, region)
+}
+
+const ordinalOf = (document: Document, kind: Layer['kind']): number =>
+  document.layers.filter((layer) => layer.kind === kind).length + 1
+
+const add = <L extends Layer>(document: Document, layer: L): L => {
+  document.layers.push(layer)
+  document.activeId = layer.id
+  changed(document)
+  return layer
+}
+
+export const addRasterLayer = (document: Document): RasterLayer =>
+  add(
+    document,
+    rasterLayer(
+      document.nextId++,
+      ordinalOf(document, 'raster'),
+      document.createCanvas(document.width, document.height),
+    ),
+  )
+
+export const createDocument = (
+  createCanvas: (width: number, height: number) => HTMLCanvasElement,
+): Document => {
+  const document = emptyDocument(createCanvas)
+  addRasterLayer(document)
+  return document
+}
+
+export const activeLayer = (document: Document): Layer | undefined =>
+  document.layers.find((layer) => layer.id === document.activeId)
+
+export const activeRaster = (document: Document): RasterLayer | undefined => {
+  const layer = activeLayer(document)
+  return layer?.kind === 'raster' ? layer : undefined
+}
+
+export const resize = (document: Document, width: number, height: number): void => {
+  document.width = width
+  document.height = height
+  for (const layer of document.layers) resizeSurface(layer.surface, width, height)
+  markDirty(document, wholeOf(document))
+  changed(document)
+}
+
+export const loadImage = async (file: Blob, document: Document): Promise<void> => {
+  const bitmap = await createImageBitmap(file)
+  try {
+    const layer = activeRaster(document)
+    if (layer === undefined) return
+    if (!document.drawn && document.layers.length === 1)
+      resize(document, bitmap.width, bitmap.height)
+    drawImage(bitmap, layer.surface)
+    document.drawn = true
+    markDirty(document, wholeOf(document))
+  } finally {
+    bitmap.close()
+  }
+}

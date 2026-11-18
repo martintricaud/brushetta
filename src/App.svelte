@@ -1,7 +1,8 @@
 <script lang="ts">
   import Canvas from './lib/components/Canvas.svelte'
   import Outline from './lib/components/Outline.svelte'
-  import { createSurface } from './lib/surface'
+  import { createDocument } from './lib/document'
+  import { attachCompositor } from './lib/composite'
   import { createInputStreams, toStore } from './lib/streams'
   import { applyWiring } from './lib/wiring'
   import { attachRule } from './lib/apply'
@@ -11,7 +12,9 @@
 
   let canvas = $state<HTMLCanvasElement>()
 
-  let surface = $derived(canvas === undefined ? undefined : createSurface(canvas))
+  const layers = createDocument((width, height) =>
+    Object.assign(document.createElement('canvas'), { width, height }),
+  )
 
   // Read here, not in Outline, so the mask stays independent of any tool.
   const position = toStore(tool.params.position)
@@ -21,11 +24,14 @@
   const hovering = toStore(tool.params.hovering)
 
   $effect(() => {
-    if (canvas === undefined || surface === undefined) return
+    if (canvas === undefined) return
     const inputs = createInputStreams(canvas)
     const unwire = applyWiring(inputs, tool.params, tool.wiring)
-    const detach = attachRule(surface, tool.params)
+    // Attached before the compositor, so a frame shows the pixels it sorted.
+    const detach = attachRule(layers, tool.params)
+    const hide = attachCompositor(canvas, layers)
     return () => {
+      hide()
       detach()
       unwire()
     }
@@ -34,7 +40,7 @@
 
 <main>
   <header>
-    <ImagePicker {surface} />
+    <ImagePicker document={layers} />
     <Controls controls={tool.controls} />
   </header>
   <Canvas bind:element={canvas}>
