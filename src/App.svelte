@@ -18,8 +18,14 @@
   const tool = toStore(selectedTool)
 
   let options = $state<HTMLElement>()
+  let open = $state(false)
 
-  // Open at start, so the options are seen once.
+  const toggleOptions = (name: string): void => {
+    if ($tool.name === name) return void options?.togglePopover()
+    selectTool(name)
+    options?.showPopover()
+  }
+
   $effect(() => options?.showPopover())
 
   // Read here, not in Outline, so the mask stays independent of any tool.
@@ -44,17 +50,26 @@
   <header>
     <ImagePicker document={layers} />
     <Layers document={layers} />
-    <span role="group" aria-label="Tool">
+    <span class="tools" role="group" aria-label="Tool">
       {#each TOOLS as { name } (name)}
-        <button type="button" aria-pressed={$tool.name === name} onclick={() => selectTool(name)}>
-          {name}
-        </button>
-        {#if $tool.name === name}
-          <button type="button" popovertarget="tool-options" aria-label="{name} options">…</button>
-        {/if}
+        <span class="tool">
+          <button type="button" aria-pressed={$tool.name === name} onclick={() => selectTool(name)}>
+            {name}
+          </button>
+          <button
+            type="button"
+            aria-label="{name} options"
+            aria-expanded={open && $tool.name === name}
+            onclick={() => toggleOptions(name)}>…</button
+          >
+        </span>
       {/each}
     </span>
-    <section id="tool-options" popover="manual" bind:this={options}>
+    <section
+      popover="manual"
+      bind:this={options}
+      ontoggle={(event) => (open = event.newState === 'open')}
+    >
       <h2>{$tool.name} options</h2>
       <Controls controls={$tool.controls} />
     </section>
@@ -73,17 +88,45 @@
 </main>
 
 <style>
-  /* A default button shows no pressed state. */
+  .tools {
+    display: inline-flex;
+    gap: 0.5em;
+  }
+
+  .tool {
+    display: inline-flex;
+  }
+
+  button {
+    margin: 0;
+    border: 1px solid GrayText;
+    border-radius: 0;
+    padding: 2px 7px;
+    background: ButtonFace;
+  }
+
+  button:first-child {
+    border-radius: 3px 0 0 3px;
+  }
+
+  button:last-child {
+    margin-left: -1px;
+    border-radius: 0 3px 3px 0;
+  }
+
+  .tool:has([aria-pressed='true']) button:last-child {
+    anchor-name: --options;
+  }
+
   button[aria-pressed='true'] {
-    outline: 2px solid;
-    outline-offset: -2px;
-    anchor-name: --tool;
+    background: Highlight;
+    color: HighlightText;
   }
 
   /* Not a fieldset: its legend sits across the border. */
   section {
     position: absolute;
-    position-anchor: --tool;
+    position-anchor: --options;
     position-area: bottom span-right;
     position-try-fallbacks: flip-inline;
     inset: auto;
