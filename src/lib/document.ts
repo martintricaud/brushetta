@@ -102,6 +102,20 @@ export const activeVector = (document: Document): VectorLayer | undefined => {
   return layer?.kind === 'vector' ? layer : undefined
 }
 
+export const selectLayer = (document: Document, id: number): void => {
+  if (!document.layers.some((layer) => layer.id === id)) return
+  document.activeId = id
+  changed(document)
+}
+
+export const setVisible = (document: Document, id: number, visible: boolean): void => {
+  const layer = document.layers.find((layer) => layer.id === id)
+  if (layer === undefined) return
+  layer.visible = visible
+  markDirty(document, wholeOf(document))
+  changed(document)
+}
+
 export const resize = (document: Document, width: number, height: number): void => {
   document.width = width
   document.height = height

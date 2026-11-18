@@ -9,6 +9,7 @@
   import { tool } from './lib/tool'
   import Controls from './lib/components/Controls.svelte'
   import ImagePicker from './lib/components/ImagePicker.svelte'
+  import Layers from './lib/components/Layers.svelte'
 
   let canvas = $state<HTMLCanvasElement>()
 
@@ -41,6 +42,7 @@
 <main>
   <header>
     <ImagePicker document={layers} />
+    <Layers document={layers} />
     <Controls controls={tool.controls} />
   </header>
   <Canvas bind:element={canvas}>

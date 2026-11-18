@@ -10,6 +10,8 @@ import {
   loadImage,
   markDirty,
   resize,
+  selectLayer,
+  setVisible,
 } from './document'
 import type { Document, RasterLayer } from './document'
 import { Region } from './surface'
@@ -120,6 +122,46 @@ describe('addVectorLayer', () => {
 describe('activeVector', () => {
   it('is undefined while the active layer is a raster one', () => {
     expect(activeVector(createDocument(stubCanvas))).toBeUndefined()
+  })
+})
+
+describe('selectLayer', () => {
+  it('makes a layer of the document active and emits', () => {
+    const document = createDocument(stubCanvas)
+    addVectorLayer(document)
+    const seen = emissions(document)
+    const before = seen.length
+
+    selectLayer(document, first(document).id)
+
+    expect(activeRaster(document)).toBe(first(document))
+    expect(seen.length).toBe(before + 1)
+  })
+
+  it('ignores an id no layer has', () => {
+    const document = createDocument(stubCanvas)
+    const seen = emissions(document)
+    const before = seen.length
+
+    selectLayer(document, 99)
+
+    expect(activeRaster(document)).toBe(first(document))
+    expect(seen.length).toBe(before)
+  })
+})
+
+describe('setVisible', () => {
+  it('hides one layer, marks the whole document dirty, and emits', () => {
+    const document = createDocument(stubCanvas)
+    const added = addRasterLayer(document)
+    const seen = emissions(document)
+    const before = seen.length
+
+    setVisible(document, added.id, false)
+
+    expect(document.layers.map((layer) => layer.visible)).toEqual([true, false])
+    expect(document.dirty).toEqual({ x: 0, y: 0, width: 300, height: 150 })
+    expect(seen.length).toBe(before + 1)
   })
 })
 
