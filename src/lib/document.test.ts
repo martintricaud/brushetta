@@ -6,10 +6,10 @@ import {
   addVectorLayer,
   activeVector,
   createDocument,
+  growTo,
   documentChanges,
   loadImage,
   markDirty,
-  resize,
   selectLayer,
   setVisible,
 } from './document'
@@ -29,6 +29,7 @@ const stubCanvas = (width: number, height: number) => {
   const context = {
     createImageData: image,
     getImageData: image,
+    putImageData: () => {},
     drawImage: (bitmap: ImageBitmap) => drawn.push(bitmap),
   }
   return Object.assign(element, { getContext: () => context, drawn }) as HTMLCanvasElement & {
@@ -179,56 +180,57 @@ describe('markDirty', () => {
   })
 })
 
-describe('resize', () => {
-  it('resizes every raster layer, marks the whole document dirty, and emits', () => {
+describe('growTo', () => {
+  it('grows every raster layer, marks the whole document dirty, and emits', () => {
     const document = createDocument(stubCanvas)
-    const rasters = [document.layers[0] as RasterLayer, addRasterLayer(document)]
+    const rasters = [first(document), addRasterLayer(document)]
     addVectorLayer(document)
     const seen = emissions(document)
     const before = seen.length
 
-    resize(document, 40, 30)
+    growTo(document, 400, 300)
 
-    expect([document.width, document.height]).toEqual([40, 30])
+    expect([document.width, document.height]).toEqual([400, 300])
     for (const layer of rasters) {
-      expect([layer.surface.canvas.width, layer.surface.canvas.height]).toEqual([40, 30])
-      expect([layer.surface.image.width, layer.surface.image.height]).toEqual([40, 30])
+      expect([layer.surface.canvas.width, layer.surface.canvas.height]).toEqual([400, 300])
+      expect([layer.surface.image.width, layer.surface.image.height]).toEqual([400, 300])
     }
-    expect(document.dirty).toEqual({ x: 0, y: 0, width: 40, height: 30 })
+    expect(document.dirty).toEqual({ x: 0, y: 0, width: 400, height: 300 })
     expect(seen.length).toBe(before + 1)
+  })
+
+  it('grows one axis without shrinking the other', () => {
+    const document = createDocument(stubCanvas)
+
+    growTo(document, 400, 100)
+
+    expect([document.width, document.height]).toEqual([400, 150])
+  })
+
+  it('changes nothing and emits nothing for a size no larger on either axis', () => {
+    const document = createDocument(stubCanvas)
+    const seen = emissions(document)
+    const before = seen.length
+
+    growTo(document, 300, 100)
+
+    expect([document.width, document.height]).toEqual([300, 150])
+    expect(document.dirty).toEqual(Region.empty)
+    expect(seen.length).toBe(before)
   })
 })
 
 describe('loadImage', () => {
-  it('sizes a document nothing was drawn in to the first image', async () => {
-    const document = createDocument(stubCanvas)
-
-    await loadImage(imageFile(40, 30), document)
-
-    expect([document.width, document.height]).toEqual([40, 30])
-    expect(drawnOn(first(document)).length).toBe(1)
-    expect(document.dirty).toEqual({ x: 0, y: 0, width: 40, height: 30 })
-  })
-
-  it('keeps the size for a later image', async () => {
-    const document = createDocument(stubCanvas)
-    await loadImage(imageFile(40, 30), document)
-
-    await loadImage(imageFile(80, 60), document)
-
-    expect([document.width, document.height]).toEqual([40, 30])
-    expect(drawnOn(first(document)).length).toBe(2)
-  })
-
-  it('keeps the size once a second layer exists, and draws into the active layer only', async () => {
+  it('draws into the active raster layer only, keeps the size, and marks the whole dirty', async () => {
     const document = createDocument(stubCanvas)
     const added = addRasterLayer(document)
 
-    await loadImage(imageFile(40, 30), document)
+    await loadImage(imageFile(400, 300), document)
 
     expect([document.width, document.height]).toEqual([300, 150])
     expect(drawnOn(added).length).toBe(1)
     expect(drawnOn(first(document)).length).toBe(0)
+    expect(document.dirty).toEqual({ x: 0, y: 0, width: 300, height: 150 })
   })
 
   it('draws nothing while the active layer is a vector one', async () => {

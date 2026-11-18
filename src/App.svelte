@@ -1,7 +1,7 @@
 <script lang="ts">
   import Canvas from './lib/components/Canvas.svelte'
   import Outline from './lib/components/Outline.svelte'
-  import { createDocument } from './lib/document'
+  import { createDocument, growTo } from './lib/document'
   import { attachCompositor } from './lib/composite'
   import { createInputStreams, toStore } from './lib/streams'
   import { TOOLS, attachSelectedTool, selectTool, selectedTool } from './lib/tools'
@@ -14,6 +14,14 @@
   const layers = createDocument((width, height) =>
     Object.assign(document.createElement('canvas'), { width, height }),
   )
+
+  // The drawing is the page.
+  $effect(() => {
+    const fit = (): void => growTo(layers, window.innerWidth, window.innerHeight)
+    fit()
+    window.addEventListener('resize', fit)
+    return () => window.removeEventListener('resize', fit)
+  })
 
   const tool = toStore(selectedTool)
 
@@ -88,6 +96,15 @@
 </main>
 
 <style>
+  header {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 1;
+    padding: 0.5em;
+    background: Canvas;
+  }
+
   .tools {
     display: inline-flex;
     gap: 0.5em;

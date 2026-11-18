@@ -33,8 +33,6 @@ const emptyDocument = (createCanvas: (width: number, height: number) => HTMLCanv
   layers: [] as Layer[],
   activeId: 0,
   nextId: 1,
-  // False until an image is loaded: only then may a load set the size.
-  drawn: false,
   dirty: Region.empty,
   createCanvas,
   changes: reactive(0, KEEP_OPEN),
@@ -116,11 +114,13 @@ export const setVisible = (document: Document, id: number, visible: boolean): vo
   changed(document)
 }
 
-export const resize = (document: Document, width: number, height: number): void => {
-  document.width = width
-  document.height = height
+/** Never shrinks, so no resize discards pixels. */
+export const growTo = (document: Document, width: number, height: number): void => {
+  if (width <= document.width && height <= document.height) return
+  document.width = Math.max(document.width, width)
+  document.height = Math.max(document.height, height)
   for (const layer of document.layers)
-    if (layer.kind === 'raster') resizeSurface(layer.surface, width, height)
+    if (layer.kind === 'raster') resizeSurface(layer.surface, document.width, document.height)
   markDirty(document, wholeOf(document))
   changed(document)
 }
@@ -130,10 +130,7 @@ export const loadImage = async (file: Blob, document: Document): Promise<void> =
   try {
     const layer = activeRaster(document)
     if (layer === undefined) return
-    if (!document.drawn && document.layers.length === 1)
-      resize(document, bitmap.width, bitmap.height)
     drawImage(bitmap, layer.surface)
-    document.drawn = true
     markDirty(document, wholeOf(document))
   } finally {
     bitmap.close()

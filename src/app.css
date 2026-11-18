@@ -1,3 +1,9 @@
+/* The canvas covers the viewport, which must neither offset it nor scroll. */
+body {
+  margin: 0;
+  overflow: hidden;
+}
+
 /* One look for every button: a default button cannot be joined to another
    with square corners, so the joined ones would differ from the rest. */
 button,

@@ -150,17 +150,32 @@ describe('drawImage', () => {
 })
 
 describe('resizeSurface', () => {
-  it('resizes the canvas and owns a transparent buffer of the new size', () => {
+  it('keeps every pixel at its place when growing, shows them, and leaves the rest transparent', () => {
     const canvas = stubCanvas(4)
     const surface = createSurface(canvas.element)
     drawImage(bitmapOf([10, 20, 30, 40]), surface)
+    // A sort the canvas has not shown yet must survive too.
+    surface.pixels.rgba.set([11, 11, 11, 255])
 
     resizeSurface(surface, 6, 1)
 
     expect(canvas.element.width).toBe(6)
     expect(surface.image.width).toBe(6)
-    expect(Array.from(surface.image.data)).toEqual(Array.from({ length: 24 }, () => 0))
+    expect(Array.from(surface.image.data)).toEqual([...greys([11, 20, 30, 40]), 0, 0, 0, 0, 0, 0, 0, 0])
+    expect(canvas.row()).toEqual([11, 20, 30, 40, 0, 0])
+    expect(surface.pixels.rgba.buffer).toBe(surface.image.data.buffer)
     expect(surface.pixels.words.length).toBe(6)
+  })
+
+  it('keeps the pixels that fit when shrinking', () => {
+    const canvas = stubCanvas(4)
+    const surface = createSurface(canvas.element)
+    drawImage(bitmapOf([10, 20, 30, 40]), surface)
+
+    resizeSurface(surface, 2, 1)
+
+    expect(Array.from(surface.image.data)).toEqual(Array.from(greys([10, 20])))
+    expect(canvas.row()).toEqual([10, 20])
   })
 })
 
