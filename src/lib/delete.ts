@@ -1,83 +1,48 @@
 import { reactive } from '@thi.ng/rstream'
+import { containerCommandType, from, gripType, marksOfDelete, pickUp, removeInstrument } from 'oldowan'
+import type { ContainerInput, DeleteAttrs } from 'oldowan'
 import { Marks, marks, takePointer } from './container'
-import type { Container, PointerInput } from './container'
+import { machine, targets } from './instruments'
 import { KEEP_OPEN } from './streams'
 import { createOutlineParams, defineTool } from './tool'
 
-const idle = (hovered?: { name: string; element: string }) => ({ phase: 'idle' as const, hovered })
+export const deleteState = reactive<DeleteAttrs>(removeInstrument.initial, KEEP_OPEN)
 
-const collecting = (name: string, container: Container, ids: readonly string[]) => ({
-  phase: 'collecting' as const,
-  name,
-  container,
-  ids,
-})
+let feed: ((input: ContainerInput) => void) | undefined
 
-const confirming = (
-  name: string,
-  container: Container,
-  ids: readonly string[],
-  x: number,
-  y: number,
-) => ({ phase: 'confirming' as const, name, container, ids, x, y })
+export const deleteInput = (input: ContainerInput): void => feed?.(input)
 
-export type DeleteState =
-  | ReturnType<typeof idle>
-  | ReturnType<typeof collecting>
-  | ReturnType<typeof confirming>
+export const confirmDelete = (): void => deleteInput({ kind: 'confirm' })
 
-const NOTHING = idle()
+export const cancelDelete = (): void => deleteInput({ kind: 'cancel' })
 
-export const stepDelete = (state: DeleteState, input: PointerInput): DeleteState => {
-  const { hit } = input
-  if (input.type === 'down') {
-    if (hit === undefined) return state
-    return collecting(hit.name, hit.container, hit.element === undefined ? [] : [hit.element])
-  }
-  if (state.phase === 'collecting') {
-    if (input.type === 'up')
-      return state.ids.length === 0
-        ? NOTHING
-        : confirming(state.name, state.container, state.ids, input.x, input.y)
-    if (hit?.name !== state.name || hit.element === undefined || state.ids.includes(hit.element))
-      return state
-    return collecting(state.name, state.container, [...state.ids, hit.element])
-  }
-  if (state.phase === 'confirming' || input.type === 'up') return state
-  if (hit?.element === undefined) return state.hovered === undefined ? state : NOTHING
-  if (state.hovered?.name === hit.name && state.hovered.element === hit.element) return state
-  return idle({ name: hit.name, element: hit.element })
+const show = (attrs: DeleteAttrs): void => {
+  if (attrs !== deleteState.deref()) deleteState.next(attrs)
+  const shown = marksOfDelete(attrs)
+  if (shown !== marks.deref()) marks.next(shown)
 }
-
-export const marksFor = (state: DeleteState): Marks =>
-  state.phase === 'idle'
-    ? state.hovered === undefined
-      ? Marks.none
-      : { ...Marks.none, container: state.hovered.name, hovered: state.hovered.element }
-    : { ...Marks.none, container: state.name, pending: state.ids }
-
-export const deleteState = reactive<DeleteState>(NOTHING, KEEP_OPEN)
-
-const become = (state: DeleteState): void => {
-  if (state === deleteState.deref()) return
-  deleteState.next(state)
-  marks.next(marksFor(state))
-}
-
-export const confirmDelete = (): void => {
-  const state = deleteState.deref()!
-  if (state.phase !== 'confirming') return
-  become(NOTHING)
-  state.container.remove(state.ids)
-}
-
-export const cancelDelete = (): void => become(NOTHING)
 
 export const attachDelete = (target: EventTarget): (() => void) => {
-  const release = takePointer(target, (input) => become(stepDelete(deleteState.deref()!, input)))
+  const inputs = machine.pushChannel<ContainerInput>('delete:inputs')
+  const held = pickUp(
+    machine,
+    'delete',
+    removeInstrument,
+    gripType(containerCommandType),
+    from(machine, inputs),
+    targets(),
+  )
+  const unwatch = machine.output(held.attrsStream(), show)
+  feed = inputs.push
+  const release = takePointer(target, deleteInput)
   return () => {
     release()
-    cancelDelete()
+    feed = undefined
+    unwatch()
+    held.drop()
+    inputs.close()
+    show(removeInstrument.initial)
+    marks.next(Marks.none)
   }
 }
 

@@ -8,7 +8,8 @@
     markDirty,
     verticesContainer,
   } from './lib/document'
-  import { Marks, marks, marksOf, registerContainer } from './lib/container'
+  import { Marks, marks, marksOf } from './lib/container'
+  import { registerContainer } from './lib/instruments'
   import { addState, cancelAdd, chooseKind } from './lib/add'
   import { cancelDelete, confirmDelete, deleteState } from './lib/delete'
   import { attachCompositor } from './lib/composite'
@@ -137,7 +138,7 @@
     y={$adding.y}
     message="Add"
     options={[
-      ...$adding.kinds.map(({ id, label }) => ({ label, choose: () => chooseKind(id) })),
+      ...$adding.hit.kinds.map(({ id, label }) => ({ label, choose: () => chooseKind(id) })),
       { label: 'Cancel', choose: cancelAdd },
     ]}
   />

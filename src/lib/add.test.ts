@@ -1,148 +1,130 @@
+import type { ContainerInput, Hit, Kind, Place } from 'oldowan'
 import { afterEach, describe, expect, it } from 'vitest'
-import { addState, attachAdd, cancelAdd, chooseKind, marksForAdd, stepAdd } from './add'
-import type { AddState } from './add'
+import { addInput, addState, attachAdd, cancelAdd, chooseKind } from './add'
 import { Marks, marks } from './container'
-import type { Container, Hit, PointerInput } from './container'
+import type { Container } from './container'
+import { registerContainer } from './instruments'
 
-const IDLE: AddState = { phase: 'idle', over: undefined }
+const TWO: readonly Kind[] = [
+  { id: 'raster', label: 'Raster' },
+  { id: 'vector', label: 'Vector' },
+]
+const ONE: readonly Kind[] = [{ id: 'vertex', label: 'Vertex' }]
 
-/** Records each call to `add` as its arguments. */
-const holding = (...kinds: string[]) => {
-  const added: unknown[][] = []
+/** A container adapter that records the calls it receives, registered under `name`. */
+const recording = (name: string, kinds: readonly Kind[]) => {
+  const added: [string, Place][] = []
+  const removed: (readonly string[])[] = []
   const container: Container = {
-    kinds: () => kinds.map((id) => ({ id, label: id.toUpperCase() })),
-    add: (...args) => added.push(args),
-    remove: () => {},
+    kinds: () => kinds,
+    add: (kind, place) => added.push([kind, place]),
+    remove: (ids) => removed.push(ids),
   }
-  const hit: Hit = { name: 'rows', container, element: undefined, x: 30, y: 10, index: 2 }
-  return { hit, added }
+  registerContainer(name, container)
+  const on = (index: number): Hit => ({ container: name, kinds, element: undefined, place: { x: 30, y: 10, index } })
+  return { on, added, removed }
 }
 
-const press = (hit: Hit | undefined): PointerInput => ({ type: 'down', hit, x: 500, y: 300 })
+const pointer = (kind: 'down' | 'move' | 'up', hit?: Hit): ContainerInput => ({ kind, hit, x: 500, y: 300 })
 
-afterEach(cancelAdd)
+let detach: (() => void) | undefined
 
-describe('stepAdd', () => {
-  it('adds at once to a container that holds one kind, at the position in the widget', () => {
-    const { hit, added } = holding('vertex')
+/** Registers the containers first: an instrument is bound to the targets that exist when it is picked up. */
+const pickedUp = () => {
+  const rows = recording('rows', TWO)
+  const points = recording('points', ONE)
+  detach = attachAdd(new EventTarget())
+  return { rows, points }
+}
 
-    const { state, run } = stepAdd(IDLE, press(hit))
-    expect(added).toEqual([])
-    run?.()
-
-    expect(state).toEqual(IDLE)
-    expect(added).toEqual([['vertex', hit]])
-  })
-
-  it('waits for a choice on a container that holds several kinds, at the page position', () => {
-    const { hit, added } = holding('raster', 'vector')
-
-    const { state, run } = stepAdd(IDLE, press(hit))
-
-    expect(run).toBeUndefined()
-    expect(added).toEqual([])
-    expect(state).toMatchObject({ phase: 'choosing', x: 500, y: 300 })
-    expect(state.phase === 'choosing' && state.kinds.map((kind) => kind.id)).toEqual([
-      'raster',
-      'vector',
-    ])
-  })
-
-  it('does nothing on a container that holds no kind now', () => {
-    const { hit, added } = holding()
-
-    const { state, run } = stepAdd(IDLE, press(hit))
-
-    expect([state, run, added]).toEqual([IDLE, undefined, []])
-  })
-
-  it('keeps a pending choice through a press outside every container, a move and a release', () => {
-    const { hit } = holding('raster', 'vector')
-    const { state: pending } = stepAdd(IDLE, press(hit))
-
-    expect(stepAdd(pending, press(undefined)).state).toBe(pending)
-    expect(stepAdd(pending, { ...press(hit), type: 'move' }).state).toBe(pending)
-    expect(stepAdd(pending, { ...press(hit), type: 'up' }).state).toBe(pending)
-  })
-
-  it('replaces a pending choice by a press on another container', () => {
-    const first = holding('raster', 'vector')
-    const second = holding('a', 'b')
-    const { state: pending } = stepAdd(IDLE, press(first.hit))
-
-    const { state } = stepAdd(pending, press(second.hit))
-
-    expect(state.phase === 'choosing' && state.hit).toBe(second.hit)
-  })
+afterEach(() => {
+  detach?.()
+  detach = undefined
 })
 
-describe('the ghost', () => {
-  it('sits where the element would go while the instrument is over a container', () => {
-    const { hit } = holding('raster', 'vector')
+describe('Add, run on oldowan', () => {
+  it('adds at once, at the place of the press, to a container that declares one kind', () => {
+    const { points } = pickedUp()
 
-    const { state, run } = stepAdd(IDLE, { ...press(hit), type: 'move' })
+    addInput(pointer('down', points.on(0)))
 
-    expect(run).toBeUndefined()
-    expect(marksForAdd(state)).toEqual({ ...Marks.none, container: 'rows', insertion: hit })
-    expect(marksForAdd(state).insertion?.index).toBe(2)
+    expect(points.added).toEqual([['vertex', { x: 30, y: 10, index: 0 }]])
   })
 
-  it('is absent outside every container and over one that holds no kind now', () => {
-    const { hit } = holding('raster')
-    const over = stepAdd(IDLE, { ...press(hit), type: 'move' }).state
+  it('waits for a choice on a container that declares two kinds, then adds the chosen one once', () => {
+    const { rows } = pickedUp()
 
-    expect(marksForAdd(stepAdd(over, { ...press(undefined), type: 'move' }).state)).toEqual(Marks.none)
-    expect(marksForAdd(stepAdd(over, { ...press(holding().hit), type: 'move' }).state)).toEqual(
-      Marks.none,
-    )
-  })
-
-  it('stays in place while a kind is chosen, and goes once it is', () => {
-    const { hit } = holding('raster', 'vector')
-    const detach = attachAdd(new EventTarget())
-    const pending = stepAdd(IDLE, press(hit)).state
-    expect(marksForAdd(pending).insertion).toBe(hit)
-
-    addState.next(pending)
-    marks.next(marksForAdd(pending))
-    chooseKind('vector')
-
-    expect(marks.deref()).toEqual(Marks.none)
-    detach()
-  })
-})
-
-describe('chooseKind and cancelAdd', () => {
-  it('adds the chosen kind where the press was and returns to idle', () => {
-    const { hit, added } = holding('raster', 'vector')
-    addState.next(stepAdd(IDLE, press(hit)).state)
+    addInput(pointer('down', rows.on(2)))
+    expect(rows.added).toEqual([])
+    expect(addState.deref()).toMatchObject({ phase: 'choosing', x: 500, y: 300, hit: { kinds: TWO } })
 
     chooseKind('vector')
 
-    expect(added).toEqual([['vector', hit]])
-    expect(addState.deref()).toEqual(IDLE)
+    expect(rows.added).toEqual([['vector', { x: 30, y: 10, index: 2 }]])
+    expect(addState.deref()).toEqual({ phase: 'idle', over: undefined })
   })
 
-  it('adds nothing on Cancel', () => {
-    const { hit, added } = holding('raster', 'vector')
-    addState.next(stepAdd(IDLE, press(hit)).state)
+  it('adds nothing on Cancel, nor for a choice made after it', () => {
+    const { rows } = pickedUp()
+    addInput(pointer('down', rows.on(1)))
 
     cancelAdd()
     chooseKind('vector')
 
-    expect(added).toEqual([])
-    expect(addState.deref()).toEqual(IDLE)
+    expect(rows.added).toEqual([])
   })
-})
 
-describe('attachAdd', () => {
-  it('drops a pending choice when the instrument is put down', () => {
-    const { hit } = holding('raster', 'vector')
-    const detach = attachAdd(new EventTarget())
-    addState.next(stepAdd(IDLE, press(hit)).state)
+  it('publishes the ghost while over a container, keeps it while choosing, and clears it after', () => {
+    const { rows } = pickedUp()
 
-    detach()
+    addInput(pointer('move', rows.on(1)))
+    expect(marks.deref()).toEqual({ ...Marks.none, container: 'rows', insertion: { x: 30, y: 10, index: 1 } })
 
-    expect(addState.deref()).toEqual(IDLE)
+    addInput(pointer('down', rows.on(1)))
+    addInput(pointer('move', rows.on(0)))
+    expect(marks.deref()?.insertion?.index).toBe(1)
+
+    chooseKind('raster')
+    expect(marks.deref()).toBe(Marks.none)
+
+    addInput(pointer('move'))
+    expect(marks.deref()).toBe(Marks.none)
+  })
+
+  it('reaches the container registered last under a name', () => {
+    pickedUp()
+    const replaced = recording('points', ONE)
+
+    addInput(pointer('down', replaced.on(0)))
+
+    expect(replaced.added.length).toBe(1)
+  })
+
+  it('calls nothing and resets the state and the marks when put down during a pending choice', () => {
+    const { rows } = pickedUp()
+    addInput(pointer('down', rows.on(1)))
+
+    detach?.()
+    detach = undefined
+    chooseKind('vector')
+    addInput(pointer('down', rows.on(1)))
+
+    expect(rows.added).toEqual([])
+    expect(addState.deref()).toEqual({ phase: 'idle', over: undefined })
+    expect(marks.deref()).toBe(Marks.none)
+  })
+
+  it('starts from the initial state when picked up again', () => {
+    const { rows } = pickedUp()
+    addInput(pointer('down', rows.on(1)))
+    detach?.()
+
+    detach = attachAdd(new EventTarget())
+    chooseKind('vector')
+    expect(rows.added).toEqual([])
+
+    addInput(pointer('down', rows.on(0)))
+    chooseKind('raster')
+    expect(rows.added).toEqual([['raster', { x: 30, y: 10, index: 0 }]])
   })
 })

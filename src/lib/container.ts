@@ -1,13 +1,13 @@
 import { reactive } from '@thi.ng/rstream'
+import { NO_MARKS } from 'oldowan'
+import type { ContainerInput, Hit, Kind, Marks as InstrumentMarks, Place } from 'oldowan'
 import { KEEP_OPEN, mapStore } from './streams'
 import type { Readable } from './streams'
 
-/** A position in the widget and a rank among its elements. */
-export type Place = { readonly x: number; readonly y: number; readonly index: number }
-
+/** The adapter of a widget's substrate. */
 export interface Container {
   /** Empty when it can create nothing now. */
-  kinds(): readonly { readonly id: string; readonly label: string }[]
+  kinds(): readonly Kind[]
   add(kind: string, place: Place): void
   remove(ids: readonly string[]): void
   elementAt?(x: number, y: number): string | undefined
@@ -29,14 +29,17 @@ const indexAt = (widget: Marked, clientY: number): number =>
 
 const registry = new Map<string, Container>()
 
-export const registerContainer = (name: string, container: Container): (() => void) => {
+export const enrol = (name: string, container: Container): (() => void) => {
   registry.set(name, container)
   return () => {
     if (registry.get(name) === container) registry.delete(name)
   }
 }
 
-export const resolveHit = (target: Marked, clientX: number, clientY: number) => {
+export const enrolled = (name: string): Container | undefined => registry.get(name)
+
+/** What is under the pointer, read from the DOM. */
+export const resolveHit = (target: Marked, clientX: number, clientY: number): Hit | undefined => {
   let rendered: string | undefined
   for (let node: Marked | null = target; node !== null; node = node.parentElement) {
     rendered ??= node.dataset.element
@@ -48,34 +51,21 @@ export const resolveHit = (target: Marked, clientX: number, clientY: number) => 
     const x = clientX - left
     const y = clientY - top
     return {
-      name,
-      container,
+      container: name,
+      kinds: container.kinds(),
       element: rendered ?? container.elementAt?.(x, y),
-      x,
-      y,
-      index: indexAt(node, clientY),
+      place: { x, y, index: indexAt(node, clientY) },
     }
   }
   return undefined
 }
-
-export type Hit = NonNullable<ReturnType<typeof resolveHit>>
-
-const pointerInput = (type: 'down' | 'move' | 'up', hit: Hit | undefined, x: number, y: number) => ({
-  type,
-  hit,
-  x,
-  y,
-})
-
-export type PointerInput = ReturnType<typeof pointerInput>
 
 const TAKEN = { pointerdown: 'down', pointermove: 'move', pointerup: 'up' } as const
 
 /** While attached, a container widget's own controls do not act. */
 export const takePointer = (
   target: EventTarget,
-  onInput: (input: PointerInput) => void,
+  onInput: (input: ContainerInput) => void,
 ): (() => void) => {
   const hitOf = (event: MouseEvent): Hit | undefined => {
     if (!(event.target instanceof HTMLElement)) return undefined
@@ -93,7 +83,7 @@ export const takePointer = (
           type,
           (event: Event) => {
             const pointer = event as PointerEvent
-            onInput(pointerInput(TAKEN[type], hitOf(pointer), pointer.clientX, pointer.clientY))
+            onInput({ kind: TAKEN[type], hit: hitOf(pointer), x: pointer.clientX, y: pointer.clientY })
           },
         ] as const,
     ),
@@ -108,15 +98,7 @@ export const takePointer = (
   }
 }
 
-const NO_MARKS = {
-  container: undefined as string | undefined,
-  hovered: undefined as string | undefined,
-  pending: [] as readonly string[],
-  // Where Add would add; drawn as a ghost.
-  insertion: undefined as Place | undefined,
-}
-
-export type Marks = typeof NO_MARKS
+export type Marks = InstrumentMarks
 
 export const Marks = { none: NO_MARKS }
 

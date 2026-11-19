@@ -1,70 +1,49 @@
 import { reactive } from '@thi.ng/rstream'
+import { addInstrument, containerCommandType, from, gripType, marksOfAdd, pickUp } from 'oldowan'
+import type { AddAttrs, ContainerInput } from 'oldowan'
 import { Marks, marks, takePointer } from './container'
-import type { Hit, PointerInput } from './container'
+import { machine, targets } from './instruments'
 import { KEEP_OPEN } from './streams'
 import { createOutlineParams, defineTool } from './tool'
 
-const idle = (over?: Hit) => ({ phase: 'idle' as const, over })
+export const addState = reactive<AddAttrs>(addInstrument.initial, KEEP_OPEN)
 
-const choosing = (hit: Hit, kinds: ReturnType<Hit['container']['kinds']>, x: number, y: number) => ({
-  phase: 'choosing' as const,
-  hit,
-  kinds,
-  x,
-  y,
-})
+let feed: ((input: ContainerInput) => void) | undefined
 
-export type AddState = ReturnType<typeof idle> | ReturnType<typeof choosing>
+/** The only way Add's state changes, and only while it is in hand. */
+export const addInput = (input: ContainerInput): void => feed?.(input)
 
-const NOTHING = idle()
+export const chooseKind = (kind: string): void => addInput({ kind: 'choose', of: kind })
 
-/** `run`, when present, is the effect on the container; the step itself changes nothing. */
-export const stepAdd = (
-  state: AddState,
-  input: PointerInput,
-): { state: AddState; run?: () => void } => {
-  const { hit } = input
-  const kinds = hit?.container.kinds() ?? []
-  if (input.type === 'move' && state.phase === 'idle')
-    return { state: hit !== undefined && kinds.length > 0 ? idle(hit) : NOTHING }
-  if (input.type !== 'down' || hit === undefined) return { state }
-  if (kinds.length === 0) return { state: NOTHING }
-  if (kinds.length > 1) return { state: choosing(hit, kinds, input.x, input.y) }
-  return { state: NOTHING, run: () => hit.container.add(kinds[0].id, hit) }
+export const cancelAdd = (): void => addInput({ kind: 'cancel' })
+
+const show = (attrs: AddAttrs): void => {
+  if (attrs !== addState.deref()) addState.next(attrs)
+  const shown = marksOfAdd(attrs)
+  if (shown !== marks.deref()) marks.next(shown)
 }
-
-/** The ghost stays where the element will go while its kind is chosen. */
-export const marksForAdd = (state: AddState): Marks => {
-  const at = state.phase === 'idle' ? state.over : state.hit
-  return at === undefined ? Marks.none : { ...Marks.none, container: at.name, insertion: at }
-}
-
-export const addState = reactive<AddState>(NOTHING, KEEP_OPEN)
-
-const become = (state: AddState): void => {
-  if (state === addState.deref()) return
-  addState.next(state)
-  marks.next(marksForAdd(state))
-}
-
-export const chooseKind = (kind: string): void => {
-  const state = addState.deref()!
-  if (state.phase !== 'choosing') return
-  become(NOTHING)
-  state.hit.container.add(kind, state.hit)
-}
-
-export const cancelAdd = (): void => become(NOTHING)
 
 export const attachAdd = (target: EventTarget): (() => void) => {
-  const release = takePointer(target, (input) => {
-    const { state, run } = stepAdd(addState.deref()!, input)
-    become(state)
-    run?.()
-  })
+  const inputs = machine.pushChannel<ContainerInput>('add:inputs')
+  const held = pickUp(
+    machine,
+    'add',
+    addInstrument,
+    gripType(containerCommandType),
+    from(machine, inputs),
+    targets(),
+  )
+  const unwatch = machine.output(held.attrsStream(), show)
+  feed = inputs.push
+  const release = takePointer(target, addInput)
   return () => {
     release()
-    cancelAdd()
+    feed = undefined
+    unwatch()
+    held.drop()
+    inputs.close()
+    show(addInstrument.initial)
+    marks.next(Marks.none)
   }
 }
 
