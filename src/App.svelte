@@ -16,6 +16,7 @@
   import { TOOLS, attachSelectedTool, selectTool, selectedTool } from './lib/tools'
   import Controls from './lib/components/Controls.svelte'
   import ImagePicker from './lib/components/ImagePicker.svelte'
+  import Box from './lib/components/Box.svelte'
   import Layers from './lib/components/Layers.svelte'
   import Prompt from './lib/components/Prompt.svelte'
 
@@ -47,6 +48,9 @@
     window.addEventListener('resize', fit)
     return () => window.removeEventListener('resize', fit)
   })
+
+  // The margin the boxes start at, from the left edge or, negated, from the right one.
+  const EDGE = 16
 
   const tool = toStore(selectedTool)
 
@@ -83,10 +87,19 @@
 </script>
 
 <main>
-  <header>
-    <ImagePicker document={layers} />
-    <Layers document={layers} container="layers" />
-    <span class="tools" role="group" aria-label="Tool">
+  <Canvas bind:element={canvas} container="vertices">
+    {#snippet overlay()}
+      <Outline
+        position={$position}
+        scale={$scale}
+        shape={$shape}
+        engaged={$engaged}
+        hovering={$hovering}
+      />
+    {/snippet}
+  </Canvas>
+  <Box title="Tools" x={EDGE} y={EDGE}>
+    <div class="tools" role="group" aria-label="Tool">
       {#each TOOLS as { name } (name)}
         <span class="tool">
           <button type="button" aria-pressed={$tool.name === name} onclick={() => selectTool(name)}>
@@ -100,27 +113,23 @@
           >
         </span>
       {/each}
-    </span>
+    </div>
     <section
+      class="box"
       popover="manual"
       bind:this={options}
       ontoggle={(event) => (open = event.newState === 'open')}
     >
-      <h2>{$tool.name} options</h2>
+      <h2 class="box-title">{$tool.name} options</h2>
       <Controls controls={$tool.controls} />
     </section>
-  </header>
-  <Canvas bind:element={canvas} container="vertices">
-    {#snippet overlay()}
-      <Outline
-        position={$position}
-        scale={$scale}
-        shape={$shape}
-        engaged={$engaged}
-        hovering={$hovering}
-      />
-    {/snippet}
-  </Canvas>
+  </Box>
+  <Box title="Image" x={-EDGE} y={EDGE}>
+    <ImagePicker document={layers} />
+  </Box>
+  <Box title="Layers" x={-EDGE} y={EDGE + 90}>
+    <Layers document={layers} container="layers" />
+  </Box>
 </main>
 {#if $adding.phase === 'choosing'}
   <Prompt
@@ -146,25 +155,14 @@
 {/if}
 
 <style>
-  header {
-    display: flex;
-    align-items: flex-start;
-    gap: 0.5em;
-    position: fixed;
-    top: 0;
-    left: 0;
-    z-index: 1;
-    padding: 0.5em;
-    background: Canvas;
-  }
-
   .tools {
-    display: inline-flex;
-    gap: 0.5em;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25em;
   }
 
   .tool {
-    display: inline-flex;
+    display: flex;
   }
 
   .tool button {
@@ -173,39 +171,28 @@
   }
 
   .tool button:first-child {
-    border-radius: 3px 0 0 3px;
+    flex: 1;
+    border-radius: var(--radius) 0 0 var(--radius);
+    text-align: left;
   }
 
   .tool button:last-child {
     margin-left: -1px;
-    border-radius: 0 3px 3px 0;
+    border-radius: 0 var(--radius) var(--radius) 0;
   }
 
   .tool:has([aria-pressed='true']) button:last-child {
     anchor-name: --options;
   }
 
-  button[aria-pressed='true'] {
-    background: Highlight;
-    color: HighlightText;
-  }
-
-  /* Not a fieldset: its legend sits across the border. */
+  /* Opens beside the "…" pressed, on the side that has room. */
   section {
     position: absolute;
     position-anchor: --options;
-    position-area: bottom span-right;
-    position-try-fallbacks: flip-inline;
+    position-area: right span-bottom;
+    position-try-fallbacks: flip-inline, flip-block;
     inset: auto;
-    margin: 0.25em 0 0;
+    margin: 0 calc(var(--pad) + 0.25em);
     width: max-content;
-    border: 1px solid;
-    padding: 0.5em;
-    background: Canvas;
-  }
-
-  h2 {
-    margin: 0 0 0.5em;
-    font-size: 1em;
   }
 </style>

@@ -52,34 +52,30 @@
 <style>
   ul {
     margin: 0;
-    border: 1px solid GrayText;
-    padding: 0.25em;
-    min-width: 8em;
+    padding: 0;
+    min-width: 14em;
     min-height: 1.5em;
     list-style: none;
     user-select: none;
   }
 
   li {
-    padding: 0.1em 0.5em;
+    border-radius: var(--radius);
+    padding: 0.1em var(--pad);
   }
 
-  li[aria-selected='true'] {
-    background: Highlight;
-    color: HighlightText;
+  .ghost,
+  .hovered {
+    outline: 1px dashed GrayText;
+    outline-offset: -1px;
   }
 
   .ghost {
-    outline: 1px dashed GrayText;
-    outline-offset: -1px;
     color: GrayText;
-  }
-
-  .hovered {
-    outline: 1px dashed;
   }
 
   .pending {
     outline: 2px solid red;
+    outline-offset: -2px;
   }
 </style>

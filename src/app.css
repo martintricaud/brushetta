@@ -1,15 +1,29 @@
+/* The one design language: every surface, control and state takes its look here. */
+:root {
+  --line: 1px solid GrayText;
+  --radius: 3px;
+  --pad: 0.5em;
+}
+
 /* The canvas covers the viewport, which must neither offset it nor scroll. */
 body {
   margin: 0;
   overflow: hidden;
+  font: 13px/1.4 system-ui, sans-serif;
 }
 
-/* One look for every button: a default button cannot be joined to another
-   with square corners, so the joined ones would differ from the rest. */
+button,
+input,
+select,
+::file-selector-button {
+  font: inherit;
+}
+
+/* A default button cannot be joined to another with square corners, so none keeps the default look. */
 button,
 ::file-selector-button {
-  border: 1px solid GrayText;
-  border-radius: 3px;
+  border: var(--line);
+  border-radius: var(--radius);
   padding: 2px 7px;
   background: ButtonFace;
   color: ButtonText;
@@ -23,4 +37,35 @@ button:hover,
 button:active,
 ::file-selector-button:active {
   filter: brightness(0.88);
+}
+
+input:not([type='file']),
+select {
+  border: var(--line);
+  border-radius: var(--radius);
+  padding: 2px 4px;
+  background: Canvas;
+  color: CanvasText;
+}
+
+/* A surface floating over the canvas: a movable box, the options of a tool, a prompt. */
+.box {
+  border: var(--line);
+  border-radius: var(--radius);
+  padding: var(--pad);
+  background: Canvas;
+  color: CanvasText;
+}
+
+.box-title {
+  margin: 0 0 var(--pad);
+  font-size: 1em;
+  font-weight: 600;
+}
+
+/* The chosen one of a set: the tool in hand, a selected row. */
+[aria-pressed='true'],
+[aria-selected='true'] {
+  background: Highlight;
+  color: HighlightText;
 }

@@ -12,7 +12,7 @@
   } = $props()
 </script>
 
-<div style:left="{x}px" style:top="{y}px">
+<div class="box" style:left="{x}px" style:top="{y}px">
   {message}
   {#each options as { label, choose } (label)}
     <button type="button" onclick={choose}>{label}</button>
@@ -20,12 +20,13 @@
 </div>
 
 <style>
-  /* Opens at the pointer, above everything, where the instrument was applied. */
-  div {
+  /* At the pointer, above the movable boxes. */
+  .box {
     position: fixed;
-    z-index: 2;
-    border: 1px solid;
-    padding: 0.5em;
-    background: Canvas;
+    z-index: 3;
+  }
+
+  button {
+    margin-left: 0.25em;
   }
 </style>
