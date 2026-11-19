@@ -32,7 +32,9 @@ export type Layer = RasterLayer | VectorLayer
 const emptyDocument = (createCanvas: (width: number, height: number) => HTMLCanvasElement) => ({
   ...INITIAL_SIZE,
   layers: [] as Layer[],
+  // The layer selected last, which the tools act on.
   activeId: 0,
+  selectedIds: [] as number[],
   nextId: 1,
   dirty: Region.empty,
   createCanvas,
@@ -60,14 +62,15 @@ export const markDirty = (document: Document, region: Region): void => {
 const ordinalOf = (document: Document, kind: Layer['kind']): number =>
   document.layers.filter((layer) => layer.kind === kind).length + 1
 
-const add = <L extends Layer>(document: Document, layer: L): L => {
-  document.layers.push(layer)
+const add = <L extends Layer>(document: Document, layer: L, index: number): L => {
+  document.layers.splice(index, 0, layer)
   document.activeId = layer.id
+  document.selectedIds = [layer.id]
   changed(document)
   return layer
 }
 
-export const addRasterLayer = (document: Document): RasterLayer =>
+export const addRasterLayer = (document: Document, index = document.layers.length): RasterLayer =>
   add(
     document,
     rasterLayer(
@@ -75,10 +78,11 @@ export const addRasterLayer = (document: Document): RasterLayer =>
       ordinalOf(document, 'raster'),
       document.createCanvas(document.width, document.height),
     ),
+    index,
   )
 
-export const addVectorLayer = (document: Document): VectorLayer =>
-  add(document, vectorLayer(document.nextId++, ordinalOf(document, 'vector')))
+export const addVectorLayer = (document: Document, index = document.layers.length): VectorLayer =>
+  add(document, vectorLayer(document.nextId++, ordinalOf(document, 'vector')), index)
 
 export const createDocument = (
   createCanvas: (width: number, height: number) => HTMLCanvasElement,
@@ -101,17 +105,29 @@ export const activeVector = (document: Document): VectorLayer | undefined => {
   return layer?.kind === 'vector' ? layer : undefined
 }
 
-export const selectLayer = (document: Document, id: number): void => {
-  if (!document.layers.some((layer) => layer.id === id)) return
-  document.activeId = id
-  changed(document)
-}
-
-export const setVisible = (document: Document, id: number, visible: boolean): void => {
-  const layer = document.layers.find((layer) => layer.id === id)
-  if (layer === undefined) return
-  layer.visible = visible
-  markDirty(document, wholeOf(document))
+/** `toggle` adds or removes one layer; `range` extends from the active layer to this one. */
+export const selectLayer = (
+  document: Document,
+  id: number,
+  mode: 'replace' | 'toggle' | 'range' = 'replace',
+): void => {
+  const ids = document.layers.map((layer) => layer.id)
+  const at = ids.indexOf(id)
+  if (at < 0) return
+  const selected = document.selectedIds
+  if (mode === 'toggle' && selected.includes(id)) {
+    document.selectedIds = selected.filter((other) => other !== id)
+    document.activeId = document.selectedIds.at(-1) ?? 0
+  } else {
+    const from = ids.indexOf(document.activeId)
+    document.selectedIds =
+      mode === 'toggle'
+        ? [...selected, id]
+        : mode === 'range' && from >= 0
+          ? ids.slice(Math.min(from, at), Math.max(from, at) + 1)
+          : [id]
+    document.activeId = id
+  }
   changed(document)
 }
 
@@ -119,7 +135,12 @@ export const removeLayers = (document: Document, ids: readonly number[]): void =
   const kept = document.layers.filter((layer) => !ids.includes(layer.id))
   if (kept.length === document.layers.length) return
   document.layers.splice(0, document.layers.length, ...kept)
-  if (activeLayer(document) === undefined) document.activeId = kept.at(-1)?.id ?? 0
+  document.selectedIds = document.selectedIds.filter((id) => !ids.includes(id))
+  if (activeLayer(document) === undefined) {
+    document.activeId = document.selectedIds.at(-1) ?? kept.at(-1)?.id ?? 0
+    if (document.selectedIds.length === 0 && kept.length > 0)
+      document.selectedIds = [document.activeId]
+  }
   markDirty(document, wholeOf(document))
   changed(document)
 }
@@ -131,9 +152,9 @@ const LAYER_KINDS = [
 
 export const layersContainer = (document: Document): Container => ({
   kinds: () => LAYER_KINDS,
-  add: (kind) => {
-    if (kind === 'raster') addRasterLayer(document)
-    if (kind === 'vector') addVectorLayer(document)
+  add: (kind, { index }) => {
+    if (kind === 'raster') addRasterLayer(document, index)
+    if (kind === 'vector') addVectorLayer(document, index)
   },
   remove: (ids) => removeLayers(document, ids.map(Number)),
 })
@@ -146,7 +167,7 @@ const PICK_RADIUS = 6
 /** The vertices of whichever vector layer is active; nothing while none is. */
 export const verticesContainer = (document: Document): Container => ({
   kinds: () => (activeVector(document) === undefined ? [] : VERTEX_KINDS),
-  add: (_kind, x, y) => {
+  add: (_kind, { x, y }) => {
     const layer = activeVector(document)
     if (layer === undefined) return
     addVertex(layer.graph, x, y)

@@ -13,7 +13,6 @@ import {
   loadImage,
   markDirty,
   selectLayer,
-  setVisible,
   verticesContainer,
 } from './document'
 import type { Document, RasterLayer } from './document'
@@ -130,42 +129,92 @@ describe('activeVector', () => {
 })
 
 describe('selectLayer', () => {
-  it('makes a layer of the document active and emits', () => {
+  /** Four layers, the last one added being active and alone selected. */
+  const four = () => {
     const document = createDocument(stubCanvas)
     addVectorLayer(document)
+    addRasterLayer(document)
+    addVectorLayer(document)
+    return { document, ids: document.layers.map((layer) => layer.id) }
+  }
+
+  it('selects one layer alone, makes it active, and emits', () => {
+    const { document, ids } = four()
     const seen = emissions(document)
     const before = seen.length
 
-    selectLayer(document, first(document).id)
+    selectLayer(document, ids[0])
 
+    expect(document.selectedIds).toEqual([ids[0]])
     expect(activeRaster(document)).toBe(first(document))
     expect(seen.length).toBe(before + 1)
   })
 
+  it('adds a layer to the selection on toggle, and makes it the active one', () => {
+    const { document, ids } = four()
+    selectLayer(document, ids[0])
+
+    selectLayer(document, ids[2], 'toggle')
+
+    expect(document.selectedIds).toEqual([ids[0], ids[2]])
+    expect(activeLayer(document)).toBe(document.layers[2])
+  })
+
+  it('removes a selected layer on toggle, and the one selected before it becomes active', () => {
+    const { document, ids } = four()
+    selectLayer(document, ids[0])
+    selectLayer(document, ids[2], 'toggle')
+
+    selectLayer(document, ids[2], 'toggle')
+    expect(document.selectedIds).toEqual([ids[0]])
+    expect(activeLayer(document)).toBe(document.layers[0])
+
+    selectLayer(document, ids[0], 'toggle')
+    expect(document.selectedIds).toEqual([])
+    expect(activeLayer(document)).toBeUndefined()
+  })
+
+  it('selects every layer from the active one to the one named on range, in either direction', () => {
+    const { document, ids } = four()
+    selectLayer(document, ids[1])
+
+    selectLayer(document, ids[3], 'range')
+    expect(document.selectedIds).toEqual([ids[1], ids[2], ids[3]])
+    expect(activeLayer(document)).toBe(document.layers[3])
+
+    selectLayer(document, ids[0], 'range')
+    expect(document.selectedIds).toEqual(ids)
+  })
+
   it('ignores an id no layer has', () => {
-    const document = createDocument(stubCanvas)
+    const { document, ids } = four()
     const seen = emissions(document)
     const before = seen.length
 
     selectLayer(document, 99)
 
-    expect(activeRaster(document)).toBe(first(document))
+    expect(document.selectedIds).toEqual([ids[3]])
     expect(seen.length).toBe(before)
   })
 })
 
-describe('setVisible', () => {
-  it('hides one layer, marks the whole document dirty, and emits', () => {
+describe('adding at an index', () => {
+  it('puts the layer at that rank, active and alone selected', () => {
     const document = createDocument(stubCanvas)
-    const added = addRasterLayer(document)
-    const seen = emissions(document)
-    const before = seen.length
+    addVectorLayer(document)
 
-    setVisible(document, added.id, false)
+    const added = addRasterLayer(document, 0)
+    const between = addVectorLayer(document, 2)
 
-    expect(document.layers.map((layer) => layer.visible)).toEqual([true, false])
-    expect(document.dirty).toEqual({ x: 0, y: 0, width: 300, height: 150 })
-    expect(seen.length).toBe(before + 1)
+    expect(document.layers.map((layer) => layer.label)).toEqual([
+      'Raster 2',
+      'Raster 1',
+      'Vector 2',
+      'Vector 1',
+    ])
+    expect(document.layers[0]).toBe(added)
+    expect(document.selectedIds).toEqual([between.id])
+    expect(activeLayer(document)).toBe(between)
   })
 })
 
@@ -193,6 +242,20 @@ describe('removeLayers', () => {
     removeLayers(document, [third.id])
 
     expect(activeLayer(document)).toBe(second)
+  })
+
+  it('drops removed layers from the selection, and selects the layer it makes active', () => {
+    const document = createDocument(stubCanvas)
+    const second = addRasterLayer(document)
+    const third = addVectorLayer(document)
+    selectLayer(document, second.id, 'toggle')
+
+    removeLayers(document, [second.id])
+    expect(document.selectedIds).toEqual([third.id])
+    expect(activeLayer(document)).toBe(third)
+
+    removeLayers(document, [third.id])
+    expect(document.selectedIds).toEqual([first(document).id])
   })
 
   it('leaves no active layer when every layer is removed', () => {
@@ -223,11 +286,11 @@ describe('layersContainer', () => {
     const container = layersContainer(document)
 
     expect(container.kinds().map((kind) => kind.id)).toEqual(['raster', 'vector'])
-    container.add('vector', 0, 0)
-    container.add('raster', 0, 0)
-    container.add('unknown', 0, 0)
+    container.add('vector', { x: 0, y: 0, index: 1 })
+    container.add('raster', { x: 0, y: 0, index: 0 })
+    container.add('unknown', { x: 0, y: 0, index: 0 })
 
-    expect(document.layers.map((layer) => layer.label)).toEqual(['Raster 1', 'Vector 1', 'Raster 2'])
+    expect(document.layers.map((layer) => layer.label)).toEqual(['Raster 2', 'Raster 1', 'Vector 1'])
   })
 
   it('removes the layers whose ids it is given as text', () => {
@@ -247,7 +310,7 @@ describe('verticesContainer', () => {
     selectLayer(document, first(document).id)
     const container = verticesContainer(document)
 
-    container.add('vertex', 5, 6)
+    container.add('vertex', { x: 5, y: 6, index: 0 })
 
     expect(container.kinds()).toEqual([])
     expect(container.elementAt?.(5, 6)).toBeUndefined()
@@ -260,7 +323,7 @@ describe('verticesContainer', () => {
     const { graph } = addVectorLayer(document)
     const container = verticesContainer(document)
 
-    container.add('vertex', 40, 30)
+    container.add('vertex', { x: 40, y: 30, index: 0 })
 
     expect(container.kinds().map((kind) => kind.id)).toEqual(['vertex'])
     expect([graph.vertexCount, graph.positions[0], graph.positions[1]]).toEqual([1, 40, 30])
@@ -271,8 +334,8 @@ describe('verticesContainer', () => {
     const document = createDocument(stubCanvas)
     const { graph } = addVectorLayer(document)
     const container = verticesContainer(document)
-    container.add('vertex', 40, 30)
-    container.add('vertex', 80, 30)
+    container.add('vertex', { x: 40, y: 30, index: 0 })
+    container.add('vertex', { x: 80, y: 30, index: 0 })
 
     expect(container.elementAt?.(42, 31)).toBe('0')
     expect(container.elementAt?.(78, 30)).toBe('1')

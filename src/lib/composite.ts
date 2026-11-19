@@ -56,6 +56,15 @@ const drawMarks = (context: CanvasRenderingContext2D, graph: Graph, marked: Mark
       MARK_SQUARE,
     )
   }
+  if (marked.insertion !== undefined) {
+    // The vertex Add would add.
+    context.globalAlpha = 0.5
+    for (const { colour, square: side } of INKS) {
+      context.fillStyle = colour
+      context.fillRect(marked.insertion.x - side / 2, marked.insertion.y - side / 2, side, side)
+    }
+    context.globalAlpha = 1
+  }
   if (marked.hovered !== undefined) square(marked.hovered, 'orange')
   for (const id of marked.pending) square(id, 'red')
 }

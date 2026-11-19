@@ -21,7 +21,7 @@ const holding = (name: string) => {
     add: () => {},
     remove: (ids) => removed.push(ids),
   }
-  const on = (element?: string): Hit => ({ name, container, element, x: 0, y: 0 })
+  const on = (element?: string): Hit => ({ name, container, element, x: 0, y: 0, index: 0 })
   return { on, removed }
 }
 

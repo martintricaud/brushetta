@@ -5,8 +5,14 @@ import type { Container, Marked } from './container'
 const element = (
   dataset: Marked['dataset'],
   parentElement: Marked | null = null,
-  at: { left: number; top: number } = { left: 0, top: 0 },
-): Marked => ({ dataset, parentElement, getBoundingClientRect: () => at })
+  at: { left: number; top: number; bottom?: number } = { left: 0, top: 0 },
+  rows: readonly Marked[] = [],
+): Marked => ({
+  dataset,
+  parentElement,
+  getBoundingClientRect: () => ({ bottom: at.top, ...at }),
+  querySelectorAll: () => rows,
+})
 
 const container = (extra: Partial<Container> = {}): Container => ({
   kinds: () => [],
@@ -29,6 +35,7 @@ describe('resolveHit', () => {
       element: '7',
       x: 30,
       y: 10,
+      index: 0,
     })
     release()
   })
@@ -68,14 +75,35 @@ describe('resolveHit', () => {
   })
 })
 
+describe('the index of a hit', () => {
+  it('counts the elements whose centre is above the pointer', () => {
+    const release = registerContainer('rows', container())
+    // Three rows 20 pixels high, stacked from y = 100.
+    const rows = [100, 120, 140].map((top) => element({ element: 'r' }, null, { left: 0, top, bottom: top + 20 }))
+    const widget = element({ container: 'rows' }, null, { left: 0, top: 100 }, rows)
+
+    expect([90, 109, 111, 131, 149, 151, 400].map((y) => resolveHit(widget, 0, y)?.index)).toEqual([
+      0, 0, 1, 2, 2, 3, 3,
+    ])
+    release()
+  })
+
+  it('is 0 in a widget that holds no element', () => {
+    const release = registerContainer('rows', container())
+
+    expect(resolveHit(element({ container: 'rows' }), 0, 50)?.index).toBe(0)
+    release()
+  })
+})
+
 describe('marksOf', () => {
   it('shows a widget the marks of its own container and none of another', () => {
     const seen: Marks[] = []
     const watching = marksOf('rows').subscribe((value) => seen.push(value))
-    const onRows = { container: 'rows', hovered: '1', pending: [] }
+    const onRows = { ...Marks.none, container: 'rows', hovered: '1' }
 
     marks.next(onRows)
-    marks.next({ container: 'points', hovered: '2', pending: [] })
+    marks.next({ ...Marks.none, container: 'points', hovered: '2' })
     watching.unsubscribe()
     marks.next(Marks.none)
 

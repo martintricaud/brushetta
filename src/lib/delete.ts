@@ -53,8 +53,8 @@ export const marksFor = (state: DeleteState): Marks =>
   state.phase === 'idle'
     ? state.hovered === undefined
       ? Marks.none
-      : { container: state.hovered.name, hovered: state.hovered.element, pending: [] }
-    : { container: state.name, hovered: undefined, pending: state.ids }
+      : { ...Marks.none, container: state.hovered.name, hovered: state.hovered.element }
+    : { ...Marks.none, container: state.name, pending: state.ids }
 
 export const deleteState = reactive<DeleteState>(NOTHING, KEEP_OPEN)
 

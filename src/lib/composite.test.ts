@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { composite } from './composite'
+import { Marks } from './container'
 import {
   addRasterLayer,
   addVectorLayer,
@@ -177,7 +178,12 @@ describe('composite', () => {
 
     markDirty(document, DIRTY)
     const marked = stubDisplay(document.width, document.height)
-    composite(marked.element, document, { container: 'vertices', hovered: '0', pending: ['1', '2'] })
+    composite(marked.element, document, {
+      ...Marks.none,
+      container: 'vertices',
+      hovered: '0',
+      pending: ['1', '2'],
+    })
 
     const squares = marked.calls.filter(([name]) => name === 'fillRect')
     expect(squares.length).toBe(plain.calls.filter(([name]) => name === 'fillRect').length + 3)
@@ -201,9 +207,27 @@ describe('composite', () => {
     }
     const plain = count(undefined)
 
-    expect(count({ container: 'vertices', hovered: '7', pending: [] })).toBe(plain)
+    expect(count({ ...Marks.none, container: 'vertices', hovered: '7' })).toBe(plain)
 
     selectLayer(document, document.layers[0].id)
-    expect(count({ container: 'vertices', hovered: '0', pending: [] })).toBe(plain)
+    expect(count({ ...Marks.none, container: 'vertices', hovered: '0' })).toBe(plain)
+  })
+
+  it('draws the vertex Add would add as two squares centred on its place', () => {
+    const document = createDocument(stubLayerCanvas)
+    addVectorLayer(document)
+    markDirty(document, DIRTY)
+    const display = stubDisplay(document.width, document.height)
+
+    composite(display.element, document, {
+      ...Marks.none,
+      container: 'vertices',
+      insertion: { x: 10, y: 5, index: 0 },
+    })
+
+    expect(display.calls.filter(([name]) => name === 'fillRect')).toEqual([
+      ['fillRect', 7.5, 2.5, 5, 5],
+      ['fillRect', 8.5, 3.5, 3, 3],
+    ])
   })
 })

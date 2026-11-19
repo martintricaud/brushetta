@@ -147,6 +147,9 @@
 
 <style>
   header {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5em;
     position: fixed;
     top: 0;
     left: 0;

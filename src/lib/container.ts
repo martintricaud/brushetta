@@ -2,12 +2,13 @@ import { reactive } from '@thi.ng/rstream'
 import { KEEP_OPEN, mapStore } from './streams'
 import type { Readable } from './streams'
 
-/** A substrate that holds elements. */
+/** A position in the widget and a rank among its elements. */
+export type Place = { readonly x: number; readonly y: number; readonly index: number }
+
 export interface Container {
   /** Empty when it can create nothing now. */
   kinds(): readonly { readonly id: string; readonly label: string }[]
-  /** `x`, `y`: in the widget's coordinates. */
-  add(kind: string, x: number, y: number): void
+  add(kind: string, place: Place): void
   remove(ids: readonly string[]): void
   elementAt?(x: number, y: number): string | undefined
 }
@@ -15,8 +16,16 @@ export interface Container {
 export interface Marked {
   readonly dataset: { readonly [key: string]: string | undefined }
   readonly parentElement: Marked | null
-  getBoundingClientRect(): { readonly left: number; readonly top: number }
+  getBoundingClientRect(): { readonly left: number; readonly top: number; readonly bottom: number }
+  querySelectorAll(selector: string): ArrayLike<Pick<Marked, 'getBoundingClientRect'>>
 }
+
+/** After every element whose centre is above the pointer. */
+const indexAt = (widget: Marked, clientY: number): number =>
+  Array.from(widget.querySelectorAll('[data-element]')).filter((node) => {
+    const { top, bottom } = node.getBoundingClientRect()
+    return (top + bottom) / 2 < clientY
+  }).length
 
 const registry = new Map<string, Container>()
 
@@ -38,7 +47,14 @@ export const resolveHit = (target: Marked, clientX: number, clientY: number) => 
     const { left, top } = node.getBoundingClientRect()
     const x = clientX - left
     const y = clientY - top
-    return { name, container, element: rendered ?? container.elementAt?.(x, y), x, y }
+    return {
+      name,
+      container,
+      element: rendered ?? container.elementAt?.(x, y),
+      x,
+      y,
+      index: indexAt(node, clientY),
+    }
   }
   return undefined
 }
@@ -96,6 +112,8 @@ const NO_MARKS = {
   container: undefined as string | undefined,
   hovered: undefined as string | undefined,
   pending: [] as readonly string[],
+  // Where Add would add; drawn as a ghost.
+  insertion: undefined as Place | undefined,
 }
 
 export type Marks = typeof NO_MARKS

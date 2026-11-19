@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { addState, attachAdd, cancelAdd, chooseKind, stepAdd } from './add'
+import { addState, attachAdd, cancelAdd, chooseKind, marksForAdd, stepAdd } from './add'
 import type { AddState } from './add'
+import { Marks, marks } from './container'
 import type { Container, Hit, PointerInput } from './container'
 
-const IDLE: AddState = { phase: 'idle' }
+const IDLE: AddState = { phase: 'idle', over: undefined }
 
 /** Records each call to `add` as its arguments. */
 const holding = (...kinds: string[]) => {
@@ -13,7 +14,7 @@ const holding = (...kinds: string[]) => {
     add: (...args) => added.push(args),
     remove: () => {},
   }
-  const hit: Hit = { name: 'rows', container, element: undefined, x: 30, y: 10 }
+  const hit: Hit = { name: 'rows', container, element: undefined, x: 30, y: 10, index: 2 }
   return { hit, added }
 }
 
@@ -30,7 +31,7 @@ describe('stepAdd', () => {
     run?.()
 
     expect(state).toEqual(IDLE)
-    expect(added).toEqual([['vertex', 30, 10]])
+    expect(added).toEqual([['vertex', hit]])
   })
 
   it('waits for a choice on a container that holds several kinds, at the page position', () => {
@@ -75,6 +76,42 @@ describe('stepAdd', () => {
   })
 })
 
+describe('the ghost', () => {
+  it('sits where the element would go while the instrument is over a container', () => {
+    const { hit } = holding('raster', 'vector')
+
+    const { state, run } = stepAdd(IDLE, { ...press(hit), type: 'move' })
+
+    expect(run).toBeUndefined()
+    expect(marksForAdd(state)).toEqual({ ...Marks.none, container: 'rows', insertion: hit })
+    expect(marksForAdd(state).insertion?.index).toBe(2)
+  })
+
+  it('is absent outside every container and over one that holds no kind now', () => {
+    const { hit } = holding('raster')
+    const over = stepAdd(IDLE, { ...press(hit), type: 'move' }).state
+
+    expect(marksForAdd(stepAdd(over, { ...press(undefined), type: 'move' }).state)).toEqual(Marks.none)
+    expect(marksForAdd(stepAdd(over, { ...press(holding().hit), type: 'move' }).state)).toEqual(
+      Marks.none,
+    )
+  })
+
+  it('stays in place while a kind is chosen, and goes once it is', () => {
+    const { hit } = holding('raster', 'vector')
+    const detach = attachAdd(new EventTarget())
+    const pending = stepAdd(IDLE, press(hit)).state
+    expect(marksForAdd(pending).insertion).toBe(hit)
+
+    addState.next(pending)
+    marks.next(marksForAdd(pending))
+    chooseKind('vector')
+
+    expect(marks.deref()).toEqual(Marks.none)
+    detach()
+  })
+})
+
 describe('chooseKind and cancelAdd', () => {
   it('adds the chosen kind where the press was and returns to idle', () => {
     const { hit, added } = holding('raster', 'vector')
@@ -82,7 +119,7 @@ describe('chooseKind and cancelAdd', () => {
 
     chooseKind('vector')
 
-    expect(added).toEqual([['vector', 30, 10]])
+    expect(added).toEqual([['vector', hit]])
     expect(addState.deref()).toEqual(IDLE)
   })
 
