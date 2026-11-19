@@ -7,6 +7,8 @@ import {
   activeVector,
   createDocument,
   growTo,
+  layersContainer,
+  removeLayers,
   documentChanges,
   loadImage,
   markDirty,
@@ -163,6 +165,77 @@ describe('setVisible', () => {
     expect(document.layers.map((layer) => layer.visible)).toEqual([true, false])
     expect(document.dirty).toEqual({ x: 0, y: 0, width: 300, height: 150 })
     expect(seen.length).toBe(before + 1)
+  })
+})
+
+describe('removeLayers', () => {
+  it('removes the named layers, marks the whole document dirty, and emits', () => {
+    const document = createDocument(stubCanvas)
+    const second = addRasterLayer(document)
+    const third = addVectorLayer(document)
+    const seen = emissions(document)
+    const before = seen.length
+
+    removeLayers(document, [second.id])
+
+    expect(document.layers).toEqual([first(document), third])
+    expect(activeLayer(document)).toBe(third)
+    expect(document.dirty).toEqual({ x: 0, y: 0, width: 300, height: 150 })
+    expect(seen.length).toBe(before + 1)
+  })
+
+  it('makes the last remaining layer active when the active one is removed', () => {
+    const document = createDocument(stubCanvas)
+    const second = addRasterLayer(document)
+    const third = addVectorLayer(document)
+
+    removeLayers(document, [third.id])
+
+    expect(activeLayer(document)).toBe(second)
+  })
+
+  it('leaves no active layer when every layer is removed', () => {
+    const document = createDocument(stubCanvas)
+
+    removeLayers(document, [first(document).id])
+
+    expect(document.layers).toEqual([])
+    expect(activeLayer(document)).toBeUndefined()
+    expect(activeRaster(document)).toBeUndefined()
+  })
+
+  it('changes nothing and emits nothing for an id no layer has', () => {
+    const document = createDocument(stubCanvas)
+    const seen = emissions(document)
+    const before = seen.length
+
+    removeLayers(document, [99])
+
+    expect(document.layers.length).toBe(1)
+    expect(seen.length).toBe(before)
+  })
+})
+
+describe('layersContainer', () => {
+  it('declares a raster and a vector kind, and adds a layer of the kind asked', () => {
+    const document = createDocument(stubCanvas)
+    const container = layersContainer(document)
+
+    expect(container.kinds().map((kind) => kind.id)).toEqual(['raster', 'vector'])
+    container.add('vector', 0, 0)
+    container.add('raster', 0, 0)
+    container.add('unknown', 0, 0)
+
+    expect(document.layers.map((layer) => layer.label)).toEqual(['Raster 1', 'Vector 1', 'Raster 2'])
+  })
+
+  it('removes the layers whose ids it is given as text', () => {
+    const document = createDocument(stubCanvas)
+    const second = addVectorLayer(document)
+
+    layersContainer(document).remove([String(second.id)])
+
+    expect(document.layers).toEqual([first(document)])
   })
 })
 

@@ -1,19 +1,29 @@
 <script lang="ts">
   import Canvas from './lib/components/Canvas.svelte'
   import Outline from './lib/components/Outline.svelte'
-  import { createDocument, growTo } from './lib/document'
+  import { createDocument, growTo, layersContainer } from './lib/document'
+  import { registerContainer } from './lib/container'
+  import { addState, cancelAdd, chooseKind } from './lib/add'
+  import { cancelDelete, confirmDelete, deleteState } from './lib/delete'
   import { attachCompositor } from './lib/composite'
   import { createInputStreams, toStore } from './lib/streams'
   import { TOOLS, attachSelectedTool, selectTool, selectedTool } from './lib/tools'
   import Controls from './lib/components/Controls.svelte'
   import ImagePicker from './lib/components/ImagePicker.svelte'
   import Layers from './lib/components/Layers.svelte'
+  import Prompt from './lib/components/Prompt.svelte'
 
   let canvas = $state<HTMLCanvasElement>()
 
   const layers = createDocument((width, height) =>
     Object.assign(document.createElement('canvas'), { width, height }),
   )
+
+  // Bound here: neither the widget nor the substrate names the other.
+  $effect(() => registerContainer('layers', layersContainer(layers)))
+
+  const adding = toStore(addState)
+  const deleting = toStore(deleteState)
 
   // The drawing is the page.
   $effect(() => {
@@ -57,7 +67,7 @@
 <main>
   <header>
     <ImagePicker document={layers} />
-    <Layers document={layers} />
+    <Layers document={layers} container="layers" />
     <span class="tools" role="group" aria-label="Tool">
       {#each TOOLS as { name } (name)}
         <span class="tool">
@@ -94,6 +104,28 @@
     {/snippet}
   </Canvas>
 </main>
+{#if $adding.phase === 'choosing'}
+  <Prompt
+    x={$adding.x}
+    y={$adding.y}
+    message="Add"
+    options={[
+      ...$adding.kinds.map(({ id, label }) => ({ label, choose: () => chooseKind(id) })),
+      { label: 'Cancel', choose: cancelAdd },
+    ]}
+  />
+{/if}
+{#if $deleting.phase === 'confirming'}
+  <Prompt
+    x={$deleting.x}
+    y={$deleting.y}
+    message="Delete {$deleting.ids.length} item(s)?"
+    options={[
+      { label: 'Confirm', choose: confirmDelete },
+      { label: 'Cancel', choose: cancelDelete },
+    ]}
+  />
+{/if}
 
 <style>
   header {

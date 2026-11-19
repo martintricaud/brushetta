@@ -1,5 +1,6 @@
 import { reactive } from '@thi.ng/rstream'
 import { KEEP_OPEN } from './streams'
+import type { Container } from './container'
 import { createGraph } from './graph'
 import { Region, createSurface, drawImage, resizeSurface } from './surface'
 
@@ -113,6 +114,29 @@ export const setVisible = (document: Document, id: number, visible: boolean): vo
   markDirty(document, wholeOf(document))
   changed(document)
 }
+
+export const removeLayers = (document: Document, ids: readonly number[]): void => {
+  const kept = document.layers.filter((layer) => !ids.includes(layer.id))
+  if (kept.length === document.layers.length) return
+  document.layers.splice(0, document.layers.length, ...kept)
+  if (activeLayer(document) === undefined) document.activeId = kept.at(-1)?.id ?? 0
+  markDirty(document, wholeOf(document))
+  changed(document)
+}
+
+const LAYER_KINDS = [
+  { id: 'raster', label: 'Raster' },
+  { id: 'vector', label: 'Vector' },
+]
+
+export const layersContainer = (document: Document): Container => ({
+  kinds: () => LAYER_KINDS,
+  add: (kind) => {
+    if (kind === 'raster') addRasterLayer(document)
+    if (kind === 'vector') addVectorLayer(document)
+  },
+  remove: (ids) => removeLayers(document, ids.map(Number)),
+})
 
 /** Never shrinks, so no resize discards pixels. */
 export const growTo = (document: Document, width: number, height: number): void => {
