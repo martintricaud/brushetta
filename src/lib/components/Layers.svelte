@@ -1,5 +1,7 @@
 <script lang="ts">
+  import { domView } from 'oldowan'
   import { marksOf } from '../container'
+  import { registerView } from '../instruments'
   import { documentChanges, selectLayer } from '../document'
   import type { Document } from '../document'
   import { mapStore } from '../streams'
@@ -17,6 +19,10 @@
     ),
   )
   const marked = $derived(marksOf(container))
+
+  let rows = $state<HTMLUListElement>()
+
+  $effect(() => (rows === undefined ? undefined : registerView(domView(rows))))
   const ghostAt = $derived($marked.insertion?.index)
 
   const pick = (event: MouseEvent, id: string): void =>
@@ -31,7 +37,7 @@
   <li class="ghost" aria-hidden="true">New layer</li>
 {/snippet}
 
-<ul data-container={container} role="listbox" aria-label="Layers" aria-multiselectable="true">
+<ul bind:this={rows} data-container={container} role="listbox" aria-label="Layers" aria-multiselectable="true">
   {#each $list as layer, index (layer.id)}
     {#if ghostAt === index}{@render ghost()}{/if}
     <!-- svelte-ignore a11y_click_events_have_key_events -->
@@ -39,8 +45,6 @@
       data-element={layer.id}
       role="option"
       aria-selected={layer.selected}
-      class:hovered={$marked.hovered === layer.id}
-      class:pending={$marked.pending.includes(layer.id)}
       onclick={(event) => pick(event, layer.id)}
     >
       {layer.label}
@@ -64,18 +68,9 @@
     padding: 0.1em var(--pad);
   }
 
-  .ghost,
-  .hovered {
+  .ghost {
     outline: 1px dashed GrayText;
     outline-offset: -1px;
-  }
-
-  .ghost {
     color: GrayText;
-  }
-
-  .pending {
-    outline: 2px solid red;
-    outline-offset: -2px;
   }
 </style>

@@ -1,3 +1,4 @@
+import { pointRegion, rectRegion, viewViolations } from 'oldowan'
 import { describe, expect, it, vi } from 'vitest'
 import {
   activeLayer,
@@ -14,6 +15,7 @@ import {
   markDirty,
   selectLayer,
   verticesContainer,
+  verticesView,
 } from './document'
 import type { Document, RasterLayer } from './document'
 import { Region } from './surface'
@@ -310,10 +312,9 @@ describe('verticesContainer', () => {
     selectLayer(document, first(document).id)
     const container = verticesContainer(document)
 
-    container.add('vertex', { x: 5, y: 6, index: 0 })
+    container.add('vertex', { x: 5, y: 6, index: undefined })
 
     expect(container.kinds()).toEqual([])
-    expect(container.elementAt?.(5, 6)).toBeUndefined()
     expect(graph.vertexCount).toBe(0)
     expect(document.dirty).toEqual(Region.empty)
   })
@@ -323,27 +324,72 @@ describe('verticesContainer', () => {
     const { graph } = addVectorLayer(document)
     const container = verticesContainer(document)
 
-    container.add('vertex', { x: 40, y: 30, index: 0 })
+    container.add('vertex', { x: 40, y: 30, index: undefined })
 
     expect(container.kinds().map((kind) => kind.id)).toEqual(['vertex'])
     expect([graph.vertexCount, graph.positions[0], graph.positions[1]]).toEqual([1, 40, 30])
     expect(document.dirty).toEqual({ x: 0, y: 0, width: 300, height: 150 })
   })
 
-  it('names the vertex near a position, and removes the vertices named', () => {
+  it('removes the vertices named', () => {
     const document = createDocument(stubCanvas)
     const { graph } = addVectorLayer(document)
     const container = verticesContainer(document)
-    container.add('vertex', { x: 40, y: 30, index: 0 })
-    container.add('vertex', { x: 80, y: 30, index: 0 })
-
-    expect(container.elementAt?.(42, 31)).toBe('0')
-    expect(container.elementAt?.(78, 30)).toBe('1')
-    expect(container.elementAt?.(60, 30)).toBeUndefined()
+    container.add('vertex', { x: 40, y: 30, index: undefined })
+    container.add('vertex', { x: 80, y: 30, index: undefined })
 
     container.remove(['0'])
 
     expect([graph.vertexCount, graph.positions[0]]).toEqual([1, 80])
+  })
+})
+
+describe('verticesView', () => {
+  /** A canvas whose top-left corner is at (100, 50) in the viewport, showing two vertices. */
+  const shown = () => {
+    const document = createDocument(stubCanvas)
+    addVectorLayer(document)
+    const container = verticesContainer(document)
+    container.add('vertex', { x: 40, y: 30, index: undefined })
+    container.add('vertex', { x: 80, y: 30, index: undefined })
+    return { document, view: verticesView(document, () => ({ left: 100, top: 50, right: 400, bottom: 200 })) }
+  }
+
+  it('names the vertex within a few pixels of a point of the viewport, and none farther', () => {
+    const { view } = shown()
+
+    expect(view.under(pointRegion(142, 81))).toEqual(['0'])
+    expect(view.under(pointRegion(178, 80))).toEqual(['1'])
+    expect(view.under(pointRegion(160, 80))).toEqual([])
+  })
+
+  it('shows each vertex in a square centred on it, in the viewport', () => {
+    const { view } = shown()
+
+    expect(view.whereShown(['1'])).toEqual([{ left: 174, top: 74, right: 186, bottom: 86 }])
+    expect(view.whereShown(['7'])).toEqual([])
+  })
+
+  it('agrees with itself in both directions on samples', () => {
+    const { view } = shown()
+    const regions = [
+      pointRegion(140, 80),
+      pointRegion(160, 80),
+      rectRegion({ left: 0, top: 0, right: 500, bottom: 500 }),
+      { kind: 'disc' as const, x: 160, y: 80, radius: 16 },
+    ]
+
+    expect(viewViolations(view, regions, ['0', '1'])).toEqual([])
+  })
+
+  it('is unordered, and shows nothing while a raster layer is active', () => {
+    const { document, view } = shown()
+    expect(view.ordered).toBe(false)
+
+    selectLayer(document, first(document).id)
+
+    expect(view.under(rectRegion({ left: 0, top: 0, right: 500, bottom: 500 }))).toEqual([])
+    expect(view.whereShown(['0'])).toEqual([])
   })
 })
 

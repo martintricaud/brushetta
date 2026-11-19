@@ -168,49 +168,18 @@ describe('composite', () => {
     expect(display.names()).toEqual(['clearRect', 'drawImage'])
   })
 
-  it('draws a larger square over the hovered vertex and each pending one of the active vector layer', () => {
+  it('draws no mark on a hovered or pending vertex: the overlay draws those', () => {
     const document = createDocument(stubLayerCanvas)
     const { graph } = addVectorLayer(document)
     for (const px of [10, 20, 30]) addVertex(graph, px, 5)
-    markDirty(document, DIRTY)
-    const plain = stubDisplay(document.width, document.height)
-    composite(plain.element, document)
-
-    markDirty(document, DIRTY)
-    const marked = stubDisplay(document.width, document.height)
-    composite(marked.element, document, {
-      ...Marks.none,
-      container: 'vertices',
-      hovered: '0',
-      pending: ['1', '2'],
-    })
-
-    const squares = marked.calls.filter(([name]) => name === 'fillRect')
-    expect(squares.length).toBe(plain.calls.filter(([name]) => name === 'fillRect').length + 3)
-    expect(squares.slice(-3)).toEqual([
-      ['fillRect', 5.5, 0.5, 9, 9],
-      ['fillRect', 15.5, 0.5, 9, 9],
-      ['fillRect', 25.5, 0.5, 9, 9],
-    ])
-    expect(marked.names().lastIndexOf('fillRect')).toBeLessThan(marked.names().indexOf('restore'))
-  })
-
-  it('draws no mark for a vertex the graph no longer has, or while a raster layer is active', () => {
-    const document = createDocument(stubLayerCanvas)
-    const { graph } = addVectorLayer(document)
-    addVertex(graph, 10, 5)
     const count = (marks: Parameters<typeof composite>[2]): number => {
       markDirty(document, DIRTY)
       const display = stubDisplay(document.width, document.height)
       composite(display.element, document, marks)
       return display.calls.filter(([name]) => name === 'fillRect').length
     }
-    const plain = count(undefined)
 
-    expect(count({ ...Marks.none, container: 'vertices', hovered: '7' })).toBe(plain)
-
-    selectLayer(document, document.layers[0].id)
-    expect(count({ ...Marks.none, container: 'vertices', hovered: '0' })).toBe(plain)
+    expect(count({ ...Marks.none, container: 'vertices', hovered: '0', pending: ['1', '2'] })).toBe(count(undefined))
   })
 
   it('draws the vertex Add would add as two squares centred on its place', () => {
@@ -222,7 +191,7 @@ describe('composite', () => {
     composite(display.element, document, {
       ...Marks.none,
       container: 'vertices',
-      insertion: { x: 10, y: 5, index: 0 },
+      insertion: { x: 10, y: 5, index: undefined },
     })
 
     expect(display.calls.filter(([name]) => name === 'fillRect')).toEqual([

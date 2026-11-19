@@ -1,5 +1,12 @@
-import { containerCommandType, createMachine, createRouter, heldPerformer } from 'oldowan'
-import type { Target } from 'oldowan'
+import {
+  containerCommandType,
+  createMachine,
+  createRouter,
+  createViews,
+  heldPerformer,
+  takePointer,
+} from 'oldowan'
+import type { ContainerInput, Target, View } from 'oldowan'
 import { enrol, enrolled } from './container'
 import type { Container } from './container'
 
@@ -24,3 +31,10 @@ export const registerContainer = (name: string, container: Container): (() => vo
 }
 
 export const targets = (): readonly Target[] => [...performers.values()]
+
+export const views = createViews()
+
+export const registerView = (view: View): (() => void) => views.register(view)
+
+export const listen = (target: EventTarget, onInput: (input: ContainerInput) => void): (() => void) =>
+  takePointer(target, views, (name) => enrolled(name)?.kinds() ?? [], onInput)

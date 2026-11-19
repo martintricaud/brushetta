@@ -42,34 +42,17 @@ const drawGraph = (context: CanvasRenderingContext2D, graph: Graph): void => {
   }
 }
 
-const MARK_SQUARE = 9
-
-const drawMarks = (context: CanvasRenderingContext2D, graph: Graph, marked: Marks): void => {
-  const square = (id: string, colour: string): void => {
-    const vertex = Number(id)
-    if (!(vertex < graph.vertexCount)) return
+/** The vertex Add would add. */
+const drawGhost = (context: CanvasRenderingContext2D, marked: Marks): void => {
+  if (marked.insertion === undefined) return
+  context.globalAlpha = 0.5
+  for (const { colour, square } of INKS) {
     context.fillStyle = colour
-    context.fillRect(
-      graph.positions[vertex * 2] - MARK_SQUARE / 2,
-      graph.positions[vertex * 2 + 1] - MARK_SQUARE / 2,
-      MARK_SQUARE,
-      MARK_SQUARE,
-    )
+    context.fillRect(marked.insertion.x - square / 2, marked.insertion.y - square / 2, square, square)
   }
-  if (marked.insertion !== undefined) {
-    // The vertex Add would add.
-    context.globalAlpha = 0.5
-    for (const { colour, square: side } of INKS) {
-      context.fillStyle = colour
-      context.fillRect(marked.insertion.x - side / 2, marked.insertion.y - side / 2, side, side)
-    }
-    context.globalAlpha = 1
-  }
-  if (marked.hovered !== undefined) square(marked.hovered, 'orange')
-  for (const id of marked.pending) square(id, 'red')
+  context.globalAlpha = 1
 }
 
-/** `marked` names vertices of the active vector layer. */
 export const composite = (
   display: HTMLCanvasElement,
   document: Document,
@@ -98,7 +81,7 @@ export const composite = (
   context.clip()
   for (const graph of graphs) drawGraph(context, graph)
   const active = activeVector(document)
-  if (active?.visible) drawMarks(context, active.graph, marked)
+  if (active?.visible) drawGhost(context, marked)
   context.restore()
 }
 

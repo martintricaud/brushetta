@@ -1,96 +1,28 @@
 import { describe, expect, it } from 'vitest'
-import { Marks, marks, marksOf, enrol, resolveHit } from './container'
-import type { Container, Marked } from './container'
+import { Marks, enrol, enrolled, marks, marksOf } from './container'
+import type { Container } from './container'
 
-const element = (
-  dataset: Marked['dataset'],
-  parentElement: Marked | null = null,
-  at: { left: number; top: number; bottom?: number } = { left: 0, top: 0 },
-  rows: readonly Marked[] = [],
-): Marked => ({
-  dataset,
-  parentElement,
-  getBoundingClientRect: () => ({ bottom: at.top, ...at }),
-  querySelectorAll: () => rows,
-})
+const container = (): Container => ({ kinds: () => [], add: () => {}, remove: () => {} })
 
-const container = (extra: Partial<Container> = {}): Container => ({
-  kinds: () => [],
-  add: () => {},
-  remove: () => {},
-  ...extra,
-})
-
-describe('resolveHit', () => {
-  it('finds the nearest element under the nearest container, in the widget coordinates', () => {
+describe('enrol', () => {
+  it('makes a container reachable by name until its registration is disposed', () => {
     const held = container()
     const release = enrol('rows', held)
-    const widget = element({ container: 'rows' }, null, { left: 100, top: 40 })
-    const row = element({ element: '7' }, widget)
-    const inner = element({}, row)
+    expect(enrolled('rows')).toBe(held)
 
-    expect(resolveHit(inner, 130, 50)).toEqual({
-      container: 'rows',
-      kinds: held.kinds(),
-      element: '7',
-      place: { x: 30, y: 10, index: 0 },
-    })
     release()
+
+    expect(enrolled('rows')).toBeUndefined()
   })
 
-  it('names no element for a target on the widget itself', () => {
+  it('keeps the container registered last when an earlier registration is disposed', () => {
     const release = enrol('rows', container())
-    const widget = element({ container: 'rows' })
+    const later = container()
+    enrol('rows', later)
 
-    expect(resolveHit(element({}, widget), 5, 5)?.element).toBeUndefined()
     release()
-  })
 
-  it('asks a container that hit-tests itself, when no node names an element', () => {
-    const release = enrol(
-      'points',
-      container({ elementAt: (x, y) => (x === 30 && y === 10 ? '3' : undefined) }),
-    )
-    const widget = element({ container: 'points' }, null, { left: 100, top: 40 })
-
-    expect(resolveHit(widget, 130, 50)?.element).toBe('3')
-    expect(resolveHit(widget, 131, 50)?.element).toBeUndefined()
-    release()
-  })
-
-  it('resolves nothing outside every container', () => {
-    expect(resolveHit(element({}, element({ element: '1' })), 0, 0)).toBeUndefined()
-  })
-
-  it('resolves nothing for a name no container is registered under, or no longer is', () => {
-    const widget = element({ container: 'gone' })
-    expect(resolveHit(widget, 0, 0)).toBeUndefined()
-
-    const release = enrol('gone', container())
-    expect(resolveHit(widget, 0, 0)).toBeDefined()
-    release()
-    expect(resolveHit(widget, 0, 0)).toBeUndefined()
-  })
-})
-
-describe('the index of a hit', () => {
-  it('counts the elements whose centre is above the pointer', () => {
-    const release = enrol('rows', container())
-    // Three rows 20 pixels high, stacked from y = 100.
-    const rows = [100, 120, 140].map((top) => element({ element: 'r' }, null, { left: 0, top, bottom: top + 20 }))
-    const widget = element({ container: 'rows' }, null, { left: 0, top: 100 }, rows)
-
-    expect([90, 109, 111, 131, 149, 151, 400].map((y) => resolveHit(widget, 0, y)?.place.index)).toEqual([
-      0, 0, 1, 2, 2, 3, 3,
-    ])
-    release()
-  })
-
-  it('is 0 in a widget that holds no element', () => {
-    const release = enrol('rows', container())
-
-    expect(resolveHit(element({ container: 'rows' }), 0, 50)?.place.index).toBe(0)
-    release()
+    expect(enrolled('rows')).toBe(later)
   })
 })
 

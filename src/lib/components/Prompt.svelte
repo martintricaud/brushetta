@@ -23,7 +23,7 @@
   /* At the pointer, above the movable boxes. */
   .box {
     position: fixed;
-    z-index: 3;
+    z-index: 4;
   }
 
   button {

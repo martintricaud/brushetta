@@ -1,7 +1,9 @@
 import { reactive } from '@thi.ng/rstream'
 import { KEEP_OPEN } from './streams'
 import type { Container } from './container'
-import { addVertex, createGraph, removeVertices, vertexNear } from './graph'
+import { meets } from 'oldowan'
+import type { Rect, View } from 'oldowan'
+import { addVertex, createGraph, removeVertices } from './graph'
 import { Region, createSurface, drawImage, resizeSurface } from './surface'
 
 /** The size an HTML canvas has before anything sets it. */
@@ -179,12 +181,32 @@ export const verticesContainer = (document: Document): Container => ({
     removeVertices(layer.graph, ids.map(Number))
     markDirty(document, wholeOf(document))
   },
-  elementAt: (x, y) => {
-    const layer = activeVector(document)
-    const vertex = layer && vertexNear(layer.graph, x, y, PICK_RADIUS)
-    return vertex === undefined ? undefined : String(vertex)
-  },
 })
+
+/** A vertex is shown in a square around it, so the pointer names it from a few pixels away. */
+export const verticesView = (document: Document, frame: () => Rect): View => {
+  const shown = (): readonly (readonly [string, Rect])[] => {
+    const layer = activeVector(document)
+    if (layer === undefined) return []
+    const { left, top } = frame()
+    return Array.from({ length: layer.graph.vertexCount }, (_, vertex) => {
+      const x = left + layer.graph.positions[vertex * 2]
+      const y = top + layer.graph.positions[vertex * 2 + 1]
+      return [
+        String(vertex),
+        { left: x - PICK_RADIUS, top: y - PICK_RADIUS, right: x + PICK_RADIUS, bottom: y + PICK_RADIUS },
+      ]
+    })
+  }
+  return {
+    name: 'vertices',
+    rect: frame,
+    ordered: false,
+    axis: 'y',
+    under: (region) => shown().flatMap(([id, rect]) => (meets(region, rect) ? [id] : [])),
+    whereShown: (ids) => shown().flatMap(([id, rect]) => (ids.includes(id) ? [rect] : [])),
+  }
+}
 
 /** Never shrinks, so no resize discards pixels. */
 export const growTo = (document: Document, width: number, height: number): void => {

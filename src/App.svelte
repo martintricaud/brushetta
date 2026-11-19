@@ -7,9 +7,10 @@
     layersContainer,
     markDirty,
     verticesContainer,
+    verticesView,
   } from './lib/document'
   import { Marks, marks, marksOf } from './lib/container'
-  import { registerContainer } from './lib/instruments'
+  import { registerContainer, registerView } from './lib/instruments'
   import { addState, cancelAdd, chooseKind } from './lib/add'
   import { cancelDelete, confirmDelete, deleteState } from './lib/delete'
   import { attachCompositor } from './lib/composite'
@@ -19,6 +20,7 @@
   import ImagePicker from './lib/components/ImagePicker.svelte'
   import Box from './lib/components/Box.svelte'
   import Layers from './lib/components/Layers.svelte'
+  import MarksOverlay from './lib/components/Marks.svelte'
   import Prompt from './lib/components/Prompt.svelte'
 
   let canvas = $state<HTMLCanvasElement>()
@@ -30,6 +32,11 @@
   // Bound here: neither the widget nor the substrate names the other.
   $effect(() => registerContainer('layers', layersContainer(layers)))
   $effect(() => registerContainer('vertices', verticesContainer(layers)))
+  $effect(() => {
+    const shown = canvas
+    if (shown === undefined) return
+    return registerView(verticesView(layers, () => shown.getBoundingClientRect()))
+  })
 
   // The canvas draws the marks, so a change of marks is a change of pixels.
   $effect(() => {
@@ -132,6 +139,7 @@
     <Layers document={layers} container="layers" />
   </Box>
 </main>
+<MarksOverlay />
 {#if $adding.phase === 'choosing'}
   <Prompt
     x={$adding.x}

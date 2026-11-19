@@ -1,8 +1,8 @@
 import { reactive } from '@thi.ng/rstream'
 import { containerCommandType, from, gripType, marksOfDelete, pickUp, removeInstrument } from 'oldowan'
 import type { ContainerInput, DeleteAttrs } from 'oldowan'
-import { Marks, marks, takePointer } from './container'
-import { machine, targets } from './instruments'
+import { Marks, marks } from './container'
+import { listen, machine, targets } from './instruments'
 import { KEEP_OPEN } from './streams'
 import { createOutlineParams, defineTool } from './tool'
 
@@ -34,7 +34,7 @@ export const attachDelete = (target: EventTarget): (() => void) => {
   )
   const unwatch = machine.output(held.attrsStream(), show)
   feed = inputs.push
-  const release = takePointer(target, deleteInput)
+  const release = listen(target, deleteInput)
   return () => {
     release()
     feed = undefined
