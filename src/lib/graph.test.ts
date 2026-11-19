@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { addEdge, addVertex, bounds, createGraph, setPosition, x, y } from './graph'
+import {
+  addEdge,
+  addVertex,
+  bounds,
+  createGraph,
+  removeVertices,
+  setPosition,
+  vertexNear,
+  x,
+  y,
+} from './graph'
 import { Region } from './surface'
 
 const edgesOf = (graph: ReturnType<typeof createGraph>): number[][] =>
@@ -85,5 +95,70 @@ describe('bounds', () => {
 
   it('is the empty region for no vertex', () => {
     expect(bounds(createGraph(), [])).toEqual(Region.empty)
+  })
+})
+
+/** Each edge as the two positions it joins, which a renumbering must not change. */
+const joined = (graph: ReturnType<typeof createGraph>): number[][] =>
+  edgesOf(graph).map(([a, b]) => [x(graph, a), y(graph, a), x(graph, b), y(graph, b)])
+
+describe('removeVertices', () => {
+  it('removes a vertex with exactly the edges that touched it', () => {
+    const graph = createGraph()
+    const hub = addVertex(graph, 0, 0)
+    const spokes = [addVertex(graph, 10, 0), addVertex(graph, 0, 10), addVertex(graph, -10, 0)]
+    for (const spoke of spokes) addEdge(graph, hub, spoke)
+    addEdge(graph, spokes[0], spokes[1])
+    addEdge(graph, spokes[1], spokes[2])
+
+    removeVertices(graph, [hub])
+
+    expect(graph.vertexCount).toBe(3)
+    expect(joined(graph)).toEqual([
+      [10, 0, 0, 10],
+      [0, 10, -10, 0],
+    ])
+  })
+
+  it('keeps every remaining vertex at its position and every remaining edge between the same two', () => {
+    const graph = createGraph()
+    for (let i = 0; i < 6; i++) addVertex(graph, i * 10, i)
+    for (let i = 0; i < 5; i++) addEdge(graph, i, i + 1)
+
+    removeVertices(graph, [1, 4])
+
+    expect(Array.from({ length: graph.vertexCount }, (_, i) => [x(graph, i), y(graph, i)])).toEqual([
+      [0, 0],
+      [20, 2],
+      [30, 3],
+      [50, 5],
+    ])
+    expect(joined(graph)).toEqual([[20, 2, 30, 3]])
+  })
+
+  it('changes the revision when it removes, and not when given nothing to remove', () => {
+    const graph = createGraph()
+    addVertex(graph, 0, 0)
+    const before = graph.revision
+
+    removeVertices(graph, [])
+    expect(graph.revision).toBe(before)
+
+    removeVertices(graph, [0])
+    expect(graph.revision).not.toBe(before)
+    expect(graph.vertexCount).toBe(0)
+  })
+})
+
+describe('vertexNear', () => {
+  it('is the nearest vertex within the radius, and none beyond it', () => {
+    const graph = createGraph()
+    addVertex(graph, 10, 10)
+    addVertex(graph, 14, 10)
+
+    expect(vertexNear(graph, 13, 10, 6)).toBe(1)
+    expect(vertexNear(graph, 11, 10, 6)).toBe(0)
+    expect(vertexNear(graph, 30, 10, 6)).toBeUndefined()
+    expect(vertexNear(createGraph(), 0, 0, 6)).toBeUndefined()
   })
 })

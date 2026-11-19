@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { composite } from './composite'
-import { addRasterLayer, addVectorLayer, createDocument, markDirty } from './document'
+import {
+  addRasterLayer,
+  addVectorLayer,
+  createDocument,
+  markDirty,
+  selectLayer,
+} from './document'
 import type { RasterLayer } from './document'
 import { addEdge, addVertex } from './graph'
 import { Region } from './surface'
@@ -159,5 +165,45 @@ describe('composite', () => {
     composite(display.element, document)
 
     expect(display.names()).toEqual(['clearRect', 'drawImage'])
+  })
+
+  it('draws a larger square over the hovered vertex and each pending one of the active vector layer', () => {
+    const document = createDocument(stubLayerCanvas)
+    const { graph } = addVectorLayer(document)
+    for (const px of [10, 20, 30]) addVertex(graph, px, 5)
+    markDirty(document, DIRTY)
+    const plain = stubDisplay(document.width, document.height)
+    composite(plain.element, document)
+
+    markDirty(document, DIRTY)
+    const marked = stubDisplay(document.width, document.height)
+    composite(marked.element, document, { container: 'vertices', hovered: '0', pending: ['1', '2'] })
+
+    const squares = marked.calls.filter(([name]) => name === 'fillRect')
+    expect(squares.length).toBe(plain.calls.filter(([name]) => name === 'fillRect').length + 3)
+    expect(squares.slice(-3)).toEqual([
+      ['fillRect', 5.5, 0.5, 9, 9],
+      ['fillRect', 15.5, 0.5, 9, 9],
+      ['fillRect', 25.5, 0.5, 9, 9],
+    ])
+    expect(marked.names().lastIndexOf('fillRect')).toBeLessThan(marked.names().indexOf('restore'))
+  })
+
+  it('draws no mark for a vertex the graph no longer has, or while a raster layer is active', () => {
+    const document = createDocument(stubLayerCanvas)
+    const { graph } = addVectorLayer(document)
+    addVertex(graph, 10, 5)
+    const count = (marks: Parameters<typeof composite>[2]): number => {
+      markDirty(document, DIRTY)
+      const display = stubDisplay(document.width, document.height)
+      composite(display.element, document, marks)
+      return display.calls.filter(([name]) => name === 'fillRect').length
+    }
+    const plain = count(undefined)
+
+    expect(count({ container: 'vertices', hovered: '7', pending: [] })).toBe(plain)
+
+    selectLayer(document, document.layers[0].id)
+    expect(count({ container: 'vertices', hovered: '0', pending: [] })).toBe(plain)
   })
 })

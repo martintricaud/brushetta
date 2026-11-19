@@ -7,6 +7,8 @@ export const createGraph = (capacity = 64) => ({
   vertexCount: 0,
   edges: new Uint32Array(capacity * 2),
   edgeCount: 0,
+  // Changes when vertices are renumbered: an index held across it is stale.
+  revision: 0,
 })
 
 export type Graph = ReturnType<typeof createGraph>
@@ -43,6 +45,50 @@ export const y = (graph: Graph, index: number): number => graph.positions[index 
 export const setPosition = (graph: Graph, index: number, px: number, py: number): void => {
   graph.positions[index * 2] = px
   graph.positions[index * 2 + 1] = py
+}
+
+export const removeVertices = (graph: Graph, indices: Iterable<number>): void => {
+  const gone = new Set(indices)
+  if (gone.size === 0) return
+  const { positions, edges } = graph
+  const renumbered = new Int32Array(graph.vertexCount)
+  let vertices = 0
+  for (let vertex = 0; vertex < graph.vertexCount; vertex++) {
+    renumbered[vertex] = gone.has(vertex) ? -1 : vertices
+    if (gone.has(vertex)) continue
+    positions[vertices * 2] = positions[vertex * 2]
+    positions[vertices * 2 + 1] = positions[vertex * 2 + 1]
+    vertices++
+  }
+  let kept = 0
+  for (let i = 0; i < graph.edgeCount * 2; i += 2) {
+    const a = renumbered[edges[i]]
+    const b = renumbered[edges[i + 1]]
+    if (a < 0 || b < 0) continue
+    edges[kept * 2] = a
+    edges[kept * 2 + 1] = b
+    kept++
+  }
+  graph.vertexCount = vertices
+  graph.edgeCount = kept
+  graph.revision++
+}
+
+export const vertexNear = (
+  graph: Graph,
+  px: number,
+  py: number,
+  radius: number,
+): number | undefined => {
+  let nearest: number | undefined
+  let best = radius
+  for (let vertex = 0; vertex < graph.vertexCount; vertex++) {
+    const distance = Math.hypot(x(graph, vertex) - px, y(graph, vertex) - py)
+    if (distance > best) continue
+    best = distance
+    nearest = vertex
+  }
+  return nearest
 }
 
 /** One vertex bounds a region of zero width and height. */

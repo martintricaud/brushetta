@@ -1,7 +1,7 @@
 import { reactive } from '@thi.ng/rstream'
 import { KEEP_OPEN } from './streams'
 import type { Container } from './container'
-import { createGraph } from './graph'
+import { addVertex, createGraph, removeVertices, vertexNear } from './graph'
 import { Region, createSurface, drawImage, resizeSurface } from './surface'
 
 /** The size an HTML canvas has before anything sets it. */
@@ -136,6 +136,33 @@ export const layersContainer = (document: Document): Container => ({
     if (kind === 'vector') addVectorLayer(document)
   },
   remove: (ids) => removeLayers(document, ids.map(Number)),
+})
+
+const VERTEX_KINDS = [{ id: 'vertex', label: 'Vertex' }]
+
+/** How near the pointer must be to a vertex to name it, in pixels. */
+const PICK_RADIUS = 6
+
+/** The vertices of whichever vector layer is active; nothing while none is. */
+export const verticesContainer = (document: Document): Container => ({
+  kinds: () => (activeVector(document) === undefined ? [] : VERTEX_KINDS),
+  add: (_kind, x, y) => {
+    const layer = activeVector(document)
+    if (layer === undefined) return
+    addVertex(layer.graph, x, y)
+    markDirty(document, wholeOf(document))
+  },
+  remove: (ids) => {
+    const layer = activeVector(document)
+    if (layer === undefined) return
+    removeVertices(layer.graph, ids.map(Number))
+    markDirty(document, wholeOf(document))
+  },
+  elementAt: (x, y) => {
+    const layer = activeVector(document)
+    const vertex = layer && vertexNear(layer.graph, x, y, PICK_RADIUS)
+    return vertex === undefined ? undefined : String(vertex)
+  },
 })
 
 /** Never shrinks, so no resize discards pixels. */

@@ -1,7 +1,7 @@
 import { Vec2 } from '@thi.ng/vectors/vec2'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { addVectorLayer, createDocument, selectLayer } from './document'
-import { addEdge, addVertex, x, y } from './graph'
+import { addEdge, addVertex, removeVertices, x, y } from './graph'
 import type { Graph } from './graph'
 import { attachProjection, createProjectionParams } from './projection'
 import { frameClock } from './streams'
@@ -228,5 +228,28 @@ describe('attachProjection', () => {
     tick(3)
 
     expect(document.dirty).toEqual(Region.empty)
+  })
+
+  it('drops its targets when vertices are removed, since the indices it holds are renumbered', () => {
+    const { graph, press, moveTo } = setup(
+      [
+        [20, 10],
+        [40, 10],
+        [300, 90],
+      ],
+      20,
+      2,
+    )
+    press(0, 0)
+    moveTo(100, 0)
+    tick()
+    expect(at(graph, 1)).toEqual([40, 8])
+
+    // The far vertex takes index 1, which held a target until now.
+    removeVertices(graph, [0, 1])
+    tick(5)
+
+    expect(graph.vertexCount).toBe(1)
+    expect(at(graph, 0)).toEqual([300, 90])
   })
 })

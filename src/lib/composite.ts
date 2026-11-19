@@ -1,5 +1,7 @@
 import { frameClock } from './streams'
 import { Region, context2d } from './surface'
+import { Marks } from './container'
+import { activeVector } from './document'
 import type { Document } from './document'
 import type { Graph } from './graph'
 
@@ -40,7 +42,30 @@ const drawGraph = (context: CanvasRenderingContext2D, graph: Graph): void => {
   }
 }
 
-export const composite = (display: HTMLCanvasElement, document: Document): void => {
+const MARK_SQUARE = 9
+
+const drawMarks = (context: CanvasRenderingContext2D, graph: Graph, marked: Marks): void => {
+  const square = (id: string, colour: string): void => {
+    const vertex = Number(id)
+    if (!(vertex < graph.vertexCount)) return
+    context.fillStyle = colour
+    context.fillRect(
+      graph.positions[vertex * 2] - MARK_SQUARE / 2,
+      graph.positions[vertex * 2 + 1] - MARK_SQUARE / 2,
+      MARK_SQUARE,
+      MARK_SQUARE,
+    )
+  }
+  if (marked.hovered !== undefined) square(marked.hovered, 'orange')
+  for (const id of marked.pending) square(id, 'red')
+}
+
+/** `marked` names vertices of the active vector layer. */
+export const composite = (
+  display: HTMLCanvasElement,
+  document: Document,
+  marked: Marks = Marks.none,
+): void => {
   if (display.width !== document.width || display.height !== document.height) {
     display.width = document.width
     display.height = document.height
@@ -63,12 +88,18 @@ export const composite = (display: HTMLCanvasElement, document: Document): void 
   context.rect(x, y, width, height)
   context.clip()
   for (const graph of graphs) drawGraph(context, graph)
+  const active = activeVector(document)
+  if (active?.visible) drawMarks(context, active.graph, marked)
   context.restore()
 }
 
-export const attachCompositor = (display: HTMLCanvasElement, document: Document): (() => void) => {
+export const attachCompositor = (
+  display: HTMLCanvasElement,
+  document: Document,
+  marked: () => Marks = () => Marks.none,
+): (() => void) => {
   const subscription = frameClock().subscribe({
-    next: () => composite(display, document),
+    next: () => composite(display, document, marked()),
     error: (error: unknown): boolean => {
       console.error('the display failed to composite this frame', error)
       return true

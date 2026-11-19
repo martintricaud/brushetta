@@ -1,12 +1,15 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
 
-  let { element = $bindable(), overlay }: { element?: HTMLCanvasElement; overlay?: Snippet } =
-    $props()
+  let {
+    element = $bindable(),
+    container,
+    overlay,
+  }: { element?: HTMLCanvasElement; container: string; overlay?: Snippet } = $props()
 </script>
 
 <div>
-  <canvas bind:this={element}></canvas>
+  <canvas bind:this={element} data-container={container}></canvas>
   {@render overlay?.()}
 </div>
 

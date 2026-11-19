@@ -1,8 +1,14 @@
 <script lang="ts">
   import Canvas from './lib/components/Canvas.svelte'
   import Outline from './lib/components/Outline.svelte'
-  import { createDocument, growTo, layersContainer } from './lib/document'
-  import { registerContainer } from './lib/container'
+  import {
+    createDocument,
+    growTo,
+    layersContainer,
+    markDirty,
+    verticesContainer,
+  } from './lib/document'
+  import { Marks, marks, marksOf, registerContainer } from './lib/container'
   import { addState, cancelAdd, chooseKind } from './lib/add'
   import { cancelDelete, confirmDelete, deleteState } from './lib/delete'
   import { attachCompositor } from './lib/composite'
@@ -21,6 +27,15 @@
 
   // Bound here: neither the widget nor the substrate names the other.
   $effect(() => registerContainer('layers', layersContainer(layers)))
+  $effect(() => registerContainer('vertices', verticesContainer(layers)))
+
+  // The canvas draws the marks, so a change of marks is a change of pixels.
+  $effect(() => {
+    const watching = marksOf('vertices').subscribe(() =>
+      markDirty(layers, { x: 0, y: 0, width: layers.width, height: layers.height }),
+    )
+    return () => void watching.unsubscribe()
+  })
 
   const adding = toStore(addState)
   const deleting = toStore(deleteState)
@@ -56,7 +71,10 @@
   $effect(() => {
     if (canvas === undefined) return
     const deselect = attachSelectedTool(selectedTool, createInputStreams(canvas), layers)
-    const hide = attachCompositor(canvas, layers)
+    const hide = attachCompositor(canvas, layers, () => {
+      const current = marks.deref()!
+      return current.container === 'vertices' ? current : Marks.none
+    })
     return () => {
       hide()
       deselect()
@@ -92,7 +110,7 @@
       <Controls controls={$tool.controls} />
     </section>
   </header>
-  <Canvas bind:element={canvas}>
+  <Canvas bind:element={canvas} container="vertices">
     {#snippet overlay()}
       <Outline
         position={$position}

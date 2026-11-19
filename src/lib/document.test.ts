@@ -14,6 +14,7 @@ import {
   markDirty,
   selectLayer,
   setVisible,
+  verticesContainer,
 } from './document'
 import type { Document, RasterLayer } from './document'
 import { Region } from './surface'
@@ -236,6 +237,50 @@ describe('layersContainer', () => {
     layersContainer(document).remove([String(second.id)])
 
     expect(document.layers).toEqual([first(document)])
+  })
+})
+
+describe('verticesContainer', () => {
+  it('declares no kind and adds nothing while a raster layer is active', () => {
+    const document = createDocument(stubCanvas)
+    const { graph } = addVectorLayer(document)
+    selectLayer(document, first(document).id)
+    const container = verticesContainer(document)
+
+    container.add('vertex', 5, 6)
+
+    expect(container.kinds()).toEqual([])
+    expect(container.elementAt?.(5, 6)).toBeUndefined()
+    expect(graph.vertexCount).toBe(0)
+    expect(document.dirty).toEqual(Region.empty)
+  })
+
+  it('adds a vertex at the position to the active vector layer and marks the document dirty', () => {
+    const document = createDocument(stubCanvas)
+    const { graph } = addVectorLayer(document)
+    const container = verticesContainer(document)
+
+    container.add('vertex', 40, 30)
+
+    expect(container.kinds().map((kind) => kind.id)).toEqual(['vertex'])
+    expect([graph.vertexCount, graph.positions[0], graph.positions[1]]).toEqual([1, 40, 30])
+    expect(document.dirty).toEqual({ x: 0, y: 0, width: 300, height: 150 })
+  })
+
+  it('names the vertex near a position, and removes the vertices named', () => {
+    const document = createDocument(stubCanvas)
+    const { graph } = addVectorLayer(document)
+    const container = verticesContainer(document)
+    container.add('vertex', 40, 30)
+    container.add('vertex', 80, 30)
+
+    expect(container.elementAt?.(42, 31)).toBe('0')
+    expect(container.elementAt?.(78, 30)).toBe('1')
+    expect(container.elementAt?.(60, 30)).toBeUndefined()
+
+    container.remove(['0'])
+
+    expect([graph.vertexCount, graph.positions[0]]).toEqual([1, 80])
   })
 })
 

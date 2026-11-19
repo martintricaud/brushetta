@@ -31,6 +31,15 @@ export const attachProjection = (document: Document, params: ProjectionParams): 
   let stroke: { layer: VectorLayer; path: number[] } | undefined
   // Outlives the stroke: a move finishes after release.
   const migrations = new Map<VectorLayer, Map<number, [number, number]>>()
+  const revisions = new Map<VectorLayer, number>()
+
+  // A removal renumbers the vertices, so the targets held name the wrong ones.
+  const dropStale = (): void => {
+    for (const [layer, targets] of migrations) {
+      if (revisions.get(layer) !== layer.graph.revision) targets.clear()
+      revisions.set(layer, layer.graph.revision)
+    }
+  }
 
   const sample = (position: Vec2): void => {
     if (stroke === undefined) return
@@ -48,6 +57,7 @@ export const attachProjection = (document: Document, params: ProjectionParams): 
     const radius = params.scale.deref()!
     const targets = migrations.get(layer) ?? new Map<number, [number, number]>()
     migrations.set(layer, targets)
+    revisions.set(layer, graph.revision)
     for (let i = 0; i + 3 < path.length; i += 2) {
       const [ax, ay, bx, by] = [path[i], path[i + 1], path[i + 2], path[i + 3]]
       for (let vertex = 0; vertex < graph.vertexCount; vertex++) {
@@ -101,6 +111,7 @@ export const attachProjection = (document: Document, params: ProjectionParams): 
   const position = params.position.subscribe({ next: sample })
   const frames = frameClock().subscribe({
     next: () => {
+      dropStale()
       capture()
       migrate()
     },
