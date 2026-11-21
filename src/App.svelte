@@ -5,6 +5,7 @@
   import {
     addBox,
     addInterfaceLayer,
+    boxesPlaced,
     createDocument,
     documentChanges,
     growTo,
@@ -14,10 +15,12 @@
     moveBox,
     raiseBox,
     verticesContainer,
+    verticesPlaced,
     verticesView,
   } from './lib/document'
-  import { Marks, marks, marksOf } from './lib/container'
-  import { registerContainer, registerView } from './lib/instruments'
+  import { Marks, marks, marksOf, placesView } from './lib/container'
+  import { registerContainer, registerPlaced, registerView } from './lib/instruments'
+  import { attachDisplace } from './lib/displace'
   import { addState, cancelAdd, chooseKind } from './lib/add'
   import { cancelDelete, confirmDelete, deleteState } from './lib/delete'
   import { attachCompositor } from './lib/composite'
@@ -81,6 +84,27 @@
   )
 
   const viewport = () => ({ width: window.innerWidth, height: window.innerHeight })
+
+  const titles = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('[data-container="boxes"]')]
+
+  const room = (boxId: number) => {
+    const box = titles().find((title) => title.dataset.element === String(boxId))?.parentElement
+    return box ? { size: { width: box.offsetWidth, height: box.offsetHeight }, viewport: viewport() } : undefined
+  }
+
+  $effect(() => registerPlaced('boxes', boxesPlaced(layers, room), true))
+  $effect(() => registerPlaced('vertices', verticesPlaced(layers)))
+  $effect(() =>
+    registerView(
+      placesView(
+        'boxes',
+        () => ({ left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight }),
+        () => titles().map((title) => [title.dataset.element ?? '', title.getBoundingClientRect()]),
+      ),
+    ),
+  )
+  // After the registrations: an instrument is bound to the targets that exist when it is picked up.
+  $effect(() => attachDisplace(window))
 
   // What a box shows, by the name its record carries.
   const contents: Record<string, Snippet> = { tools, image, layers: layerList }
@@ -173,6 +197,8 @@
             x={box.x}
             y={box.y}
             order={box.order}
+            container="boxes"
+            element={String(box.id)}
             onplace={(to, size) => moveBox(layers, box.id, to, size, viewport())}
             onraise={() => raiseBox(layers, box.id)}
           >

@@ -6,6 +6,8 @@ import {
   addBox,
   addInterfaceLayer,
   boxOf,
+  boxesPlaced,
+  verticesPlaced,
   interfaceLayers,
   moveBox,
   raiseBox,
@@ -564,5 +566,61 @@ describe('an interface layer', () => {
     raiseBox(document, first.id)
     expect(layer.boxes).toEqual([second, first])
     expect(emitted).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('boxesPlaced', () => {
+  const room = () => ({ size: { width: 200, height: 100 }, viewport: { width: 1000, height: 600 } })
+
+  it('gives the position of a box, moves it inside the viewport, and draws it above the others', () => {
+    const document = createDocument(stubCanvas)
+    const layer = addInterfaceLayer(document)
+    const first = addBox(document, layer.id, { title: 'A', content: 'a', x: 10, y: 20 })!
+    const second = addBox(document, layer.id, { title: 'B', content: 'b', x: 300, y: 20 })!
+    const placed = boxesPlaced(document, room)
+
+    expect(placed.position(String(first.id))).toEqual({ x: 10, y: 20 })
+    expect(placed.position('9999')).toBeUndefined()
+
+    placed.move(String(first.id), { x: 950, y: 40 })
+
+    expect([first.x, first.y]).toEqual([800, 40])
+    expect(layer.boxes).toEqual([second, first])
+  })
+
+  it('moves nothing while the page cannot measure the box', () => {
+    const document = createDocument(stubCanvas)
+    const layer = addInterfaceLayer(document)
+    const only = addBox(document, layer.id, { title: 'A', content: 'a', x: 10, y: 20 })!
+
+    boxesPlaced(document, () => undefined).move(String(only.id), { x: 50, y: 50 })
+
+    expect([only.x, only.y]).toEqual([10, 20])
+  })
+})
+
+describe('verticesPlaced', () => {
+  it('gives and sets the position of a vertex of the active vector layer, and marks the document dirty', () => {
+    const document = createDocument(stubCanvas)
+    addVectorLayer(document)
+    verticesContainer(document).add('vertex', { x: 5, y: 6, index: undefined })
+    const placed = verticesPlaced(document)
+    document.dirty = Region.empty
+
+    expect(placed.position('0')).toEqual({ x: 5, y: 6 })
+    placed.move('0', { x: 40, y: 50 })
+
+    expect(placed.position('0')).toEqual({ x: 40, y: 50 })
+    expect(document.dirty).toEqual({ x: 0, y: 0, width: document.width, height: document.height })
+  })
+
+  it('has no position for a vertex that does not exist, or while a raster layer is active', () => {
+    const document = createDocument(stubCanvas)
+    const placed = verticesPlaced(document)
+    expect(placed.position('0')).toBeUndefined()
+
+    addVectorLayer(document)
+    expect(placed.position('0')).toBeUndefined()
+    expect(() => placed.move('3', { x: 1, y: 1 })).not.toThrow()
   })
 })

@@ -1,10 +1,10 @@
 import { reactive } from '@thi.ng/rstream'
 import { KEEP_OPEN } from './streams'
-import type { Container } from './container'
-import { meets } from 'oldowan'
+import { placesView } from './container'
+import type { Container, Placed } from './container'
 import type { Rect, View } from 'oldowan'
 import { placeWithin } from './box'
-import { addVertex, createGraph, removeVertices } from './graph'
+import { addVertex, createGraph, removeVertices, setPosition, x, y } from './graph'
 import { Region, createSurface, drawImage, resizeSurface } from './surface'
 
 /** The size an HTML canvas has before anything sets it. */
@@ -268,29 +268,60 @@ export const verticesContainer = (document: Document): Container => ({
 })
 
 /** A vertex is shown in a square around it, so the pointer names it from a few pixels away. */
-export const verticesView = (document: Document, frame: () => Rect): View => {
-  const shown = (): readonly (readonly [string, Rect])[] => {
+export const verticesView = (document: Document, frame: () => Rect): View =>
+  placesView('vertices', frame, () => {
     const layer = activeVector(document)
     if (layer === undefined) return []
     const { left, top } = frame()
     return Array.from({ length: layer.graph.vertexCount }, (_, vertex) => {
-      const x = left + layer.graph.positions[vertex * 2]
-      const y = top + layer.graph.positions[vertex * 2 + 1]
+      const px = left + x(layer.graph, vertex)
+      const py = top + y(layer.graph, vertex)
       return [
         String(vertex),
-        { left: x - PICK_RADIUS, top: y - PICK_RADIUS, right: x + PICK_RADIUS, bottom: y + PICK_RADIUS },
+        { left: px - PICK_RADIUS, top: py - PICK_RADIUS, right: px + PICK_RADIUS, bottom: py + PICK_RADIUS },
       ]
     })
+  })
+
+export const verticesPlaced = (document: Document): Placed => {
+  const vertexOf = (id: string) => {
+    const layer = activeVector(document)
+    const vertex = Number(id)
+    return layer !== undefined && vertex >= 0 && vertex < layer.graph.vertexCount
+      ? { graph: layer.graph, vertex }
+      : undefined
   }
   return {
-    name: 'vertices',
-    rect: frame,
-    ordered: false,
-    axis: 'y',
-    under: (region) => shown().flatMap(([id, rect]) => (meets(region, rect) ? [id] : [])),
-    whereShown: (ids) => shown().flatMap(([id, rect]) => (ids.includes(id) ? [rect] : [])),
+    position: (id) => {
+      const found = vertexOf(id)
+      return found && { x: x(found.graph, found.vertex), y: y(found.graph, found.vertex) }
+    },
+    move: (id, to) => {
+      const found = vertexOf(id)
+      if (found === undefined) return
+      setPosition(found.graph, found.vertex, to.x, to.y)
+      markDirty(document, wholeOf(document))
+    },
   }
 }
+
+/** Only the page knows the sizes `room` gives. */
+export const boxesPlaced = (
+  document: Document,
+  room: (boxId: number) => { size: Size; viewport: Size } | undefined,
+): Placed => ({
+  position: (id) => {
+    const found = boxOf(document, Number(id))
+    return found && { x: found.x, y: found.y }
+  },
+  // A box that is moved is drawn above the others.
+  move: (id, to) => {
+    const around = room(Number(id))
+    if (around === undefined) return
+    raiseBox(document, Number(id))
+    moveBox(document, Number(id), to, around.size, around.viewport)
+  },
+})
 
 /** Never shrinks, so no resize discards pixels. */
 export const growTo = (document: Document, width: number, height: number): void => {

@@ -43,6 +43,14 @@ const testTool = (name: string) => {
 const NO_DOCUMENT = {} as Document
 
 describe('selectTool', () => {
+  it('offers Displace among the tools, and selects it by name', () => {
+    selectTool('Displace')
+
+    expect(selectedTool.deref()?.name).toBe('Displace')
+    expect(TOOLS.map(({ name }) => name)).toContain('Displace')
+    selectTool(TOOLS[0].name)
+  })
+
   it('emits the tool of that name', () => {
     const seen: Tool[] = []
     const watching = selectedTool.subscribe({ next: (tool) => seen.push(tool) })

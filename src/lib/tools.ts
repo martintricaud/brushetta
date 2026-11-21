@@ -9,8 +9,9 @@ import { polyline } from './polyline'
 import { projection } from './projection'
 import { add } from './add'
 import { remove } from './delete'
+import { displaceTool } from './displace'
 
-export const TOOLS: readonly Tool[] = [sortilege, polyline, projection, add, remove]
+export const TOOLS: readonly Tool[] = [sortilege, polyline, projection, add, remove, displaceTool]
 
 export const selectedTool = reactive<Tool>(TOOLS[0], KEEP_OPEN)
 

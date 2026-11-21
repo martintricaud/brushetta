@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { Marks, enrol, enrolled, marks, marksOf } from './container'
-import type { Container } from './container'
+import { pointRegion, viewViolations } from 'oldowan'
+import { Marks, enrol, enrolPlaced, enrolled, holds, marks, marksOf, placedIn, placesView } from './container'
+import type { Container, Placed } from './container'
 
 const container = (): Container => ({ kinds: () => [], add: () => {}, remove: () => {} })
 
@@ -38,5 +39,48 @@ describe('marksOf', () => {
     marks.next(Marks.none)
 
     expect(seen).toEqual([Marks.none, onRows, Marks.none])
+  })
+})
+
+describe('holds', () => {
+  it('is true for a hit in a container that creates or removes, and false elsewhere', () => {
+    const release = enrol('held', container())
+    expect([holds({ container: 'held' }), holds({ container: 'nowhere' })]).toEqual([true, false])
+    release()
+  })
+})
+
+describe('enrolPlaced', () => {
+  const positions = (): Placed => ({ position: () => undefined, move: () => {} })
+
+  it('makes a container of positions reachable by name, with its flag, until disposed', () => {
+    const always = positions()
+    const release = enrolPlaced('panels', always, true)
+    const other = positions()
+    enrolPlaced('points', other)
+
+    expect(placedIn('panels')).toEqual({ placed: always, always: true })
+    expect(placedIn('points')).toEqual({ placed: other, always: false })
+
+    release()
+    expect(placedIn('panels')).toBeUndefined()
+  })
+})
+
+describe('placesView', () => {
+  const frame = { left: 0, top: 0, right: 100, bottom: 100 }
+  const view = placesView('spots', () => frame, () => [
+    ['a', { left: 10, top: 10, right: 20, bottom: 20 }],
+    ['b', { left: 50, top: 50, right: 60, bottom: 60 }],
+  ])
+
+  it('names the element at a point, and gives the place of an element named', () => {
+    expect(view.under(pointRegion(15, 15))).toEqual(['a'])
+    expect(view.under(pointRegion(30, 30))).toEqual([])
+    expect(view.whereShown(['b'])).toEqual([{ left: 50, top: 50, right: 60, bottom: 60 }])
+  })
+
+  it('agrees with itself in both directions on samples', () => {
+    expect(viewViolations(view, [pointRegion(15, 15), pointRegion(55, 55), pointRegion(30, 30)], ['a', 'b'])).toEqual([])
   })
 })

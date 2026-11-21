@@ -2,13 +2,14 @@
   import type { Snippet } from 'svelte'
 
   type Size = { readonly width: number; readonly height: number }
-  type Position = { readonly x: number; readonly y: number }
 
   let {
     title,
     x,
     y,
     order,
+    container,
+    element: name,
     onplace,
     onraise,
     children,
@@ -17,32 +18,21 @@
     x: number
     y: number
     order: number
-    onplace: (to: Position, size: Size) => void
+    container: string
+    element: string
+    onplace: (to: { readonly x: number; readonly y: number }, size: Size) => void
     onraise: () => void
     children: Snippet
   } = $props()
 
   let element = $state<HTMLElement>()
 
-  const size = (box: HTMLElement): Size => ({ width: box.offsetWidth, height: box.offsetHeight })
-
   // A negative `x` is a distance from the right edge, known once the box has a width.
   $effect(() => {
     if (element === undefined) return
-    const { width } = size(element)
-    onplace({ x: x < 0 ? window.innerWidth - width + x : x, y }, size(element))
+    const size = { width: element.offsetWidth, height: element.offsetHeight }
+    onplace({ x: x < 0 ? window.innerWidth - size.width + x : x, y }, size)
   })
-  let grab: Position | undefined
-
-  const press = (event: PointerEvent & { currentTarget: HTMLElement }): void => {
-    event.currentTarget.setPointerCapture(event.pointerId)
-    grab = { x: event.clientX - x, y: event.clientY - y }
-  }
-
-  const drag = (event: PointerEvent): void => {
-    if (grab === undefined || element === undefined) return
-    onplace({ x: event.clientX - grab.x, y: event.clientY - grab.y }, size(element))
-  }
 </script>
 
 <div
@@ -53,16 +43,7 @@
   style:z-index={order}
   onpointerdowncapture={onraise}
 >
-  <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div
-    class="box-title"
-    onpointerdown={press}
-    onpointermove={drag}
-    onpointerup={() => (grab = undefined)}
-    onpointercancel={() => (grab = undefined)}
-  >
-    {title}
-  </div>
+  <div class="box-title" data-container={container} data-element={name}>{title}</div>
   {@render children()}
 </div>
 
