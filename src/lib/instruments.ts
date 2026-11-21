@@ -24,7 +24,7 @@ export const registerContainer = (name: string, container: Container): (() => vo
       heldPerformer(machine, router, name, containerCommandType, (command) => {
         const reached = enrolled(name)
         if (command.kind === 'add') reached?.add(command.of, command.place)
-        else reached?.remove(command.ids)
+        else if (command.kind === 'remove') reached?.remove(command.ids)
       }),
     )
   return enrol(name, container)

@@ -1,11 +1,18 @@
 <script lang="ts">
   import Canvas from './lib/components/Canvas.svelte'
   import Outline from './lib/components/Outline.svelte'
+  import type { Snippet } from 'svelte'
   import {
+    addBox,
+    addInterfaceLayer,
     createDocument,
+    documentChanges,
     growTo,
+    interfaceLayers,
     layersContainer,
     markDirty,
+    moveBox,
+    raiseBox,
     verticesContainer,
     verticesView,
   } from './lib/document'
@@ -14,7 +21,7 @@
   import { addState, cancelAdd, chooseKind } from './lib/add'
   import { cancelDelete, confirmDelete, deleteState } from './lib/delete'
   import { attachCompositor } from './lib/composite'
-  import { createInputStreams, toStore } from './lib/streams'
+  import { createInputStreams, mapStore, toStore } from './lib/streams'
   import { TOOLS, attachSelectedTool, selectTool, selectedTool } from './lib/tools'
   import Controls from './lib/components/Controls.svelte'
   import ImagePicker from './lib/components/ImagePicker.svelte'
@@ -60,6 +67,24 @@
   // The margin the boxes start at, from the left edge or, negated, from the right one.
   const EDGE = 16
 
+  const panels = addInterfaceLayer(layers)
+  addBox(layers, panels.id, { title: 'Tools', content: 'tools', x: EDGE, y: EDGE })
+  addBox(layers, panels.id, { title: 'Image', content: 'image', x: -EDGE, y: EDGE })
+  addBox(layers, panels.id, { title: 'Layers', content: 'layers', x: -EDGE, y: EDGE + 90 })
+
+  // A copy per change, in a fixed order: a box that is raised keeps its place in the DOM.
+  const shown = mapStore(documentChanges(layers), () =>
+    interfaceLayers(layers).map(({ id, boxes }) => ({
+      id,
+      boxes: boxes.map((box, order) => ({ ...box, order })).sort((a, b) => a.id - b.id),
+    })),
+  )
+
+  const viewport = () => ({ width: window.innerWidth, height: window.innerHeight })
+
+  // What a box shows, by the name its record carries.
+  const contents: Record<string, Snippet> = { tools, image, layers: layerList }
+
   const tool = toStore(selectedTool)
 
   let options = $state<HTMLElement>()
@@ -94,6 +119,39 @@
   })
 </script>
 
+{#snippet tools()}
+  <div class="tools" role="group" aria-label="Tool">
+    {#each TOOLS as { name } (name)}
+      <span class="tool">
+        <button type="button" aria-pressed={$tool.name === name} onclick={() => selectTool(name)}>
+          {name}
+        </button>
+        <button
+          type="button"
+          aria-label="{name} options"
+          aria-expanded={open && $tool.name === name}
+          onclick={() => toggleOptions(name)}>…</button
+        >
+      </span>
+    {/each}
+  </div>
+  <section
+    class="box"
+    popover="manual"
+    bind:this={options}
+    ontoggle={(event) => (open = event.newState === 'open')}
+  >
+    <h2 class="box-title">{$tool.name} options</h2>
+    <Controls controls={$tool.controls} />
+  </section>
+{/snippet}
+{#snippet image()}
+  <ImagePicker document={layers} />
+{/snippet}
+{#snippet layerList()}
+  <Layers document={layers} container="layers" />
+{/snippet}
+
 <main>
   <Canvas bind:element={canvas} container="vertices">
     {#snippet overlay()}
@@ -106,38 +164,24 @@
       />
     {/snippet}
   </Canvas>
-  <Box title="Tools" x={EDGE} y={EDGE}>
-    <div class="tools" role="group" aria-label="Tool">
-      {#each TOOLS as { name } (name)}
-        <span class="tool">
-          <button type="button" aria-pressed={$tool.name === name} onclick={() => selectTool(name)}>
-            {name}
-          </button>
-          <button
-            type="button"
-            aria-label="{name} options"
-            aria-expanded={open && $tool.name === name}
-            onclick={() => toggleOptions(name)}>…</button
+  <div class="interface">
+    {#each $shown as layer, rank (layer.id)}
+      <div class="interface-layer" style:z-index={rank}>
+        {#each layer.boxes as box (box.id)}
+          <Box
+            title={box.title}
+            x={box.x}
+            y={box.y}
+            order={box.order}
+            onplace={(to, size) => moveBox(layers, box.id, to, size, viewport())}
+            onraise={() => raiseBox(layers, box.id)}
           >
-        </span>
-      {/each}
-    </div>
-    <section
-      class="box"
-      popover="manual"
-      bind:this={options}
-      ontoggle={(event) => (open = event.newState === 'open')}
-    >
-      <h2 class="box-title">{$tool.name} options</h2>
-      <Controls controls={$tool.controls} />
-    </section>
-  </Box>
-  <Box title="Image" x={-EDGE} y={EDGE}>
-    <ImagePicker document={layers} />
-  </Box>
-  <Box title="Layers" x={-EDGE} y={EDGE + 90}>
-    <Layers document={layers} container="layers" />
-  </Box>
+            {@render contents[box.content]?.()}
+          </Box>
+        {/each}
+      </div>
+    {/each}
+  </div>
 </main>
 <MarksOverlay />
 {#if $adding.phase === 'choosing'}
@@ -164,6 +208,18 @@
 {/if}
 
 <style>
+  /* Over the canvas, under the marks. Only the boxes take the pointer. */
+  .interface,
+  .interface-layer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .interface {
+    z-index: 1;
+  }
+
   .tools {
     display: flex;
     flex-direction: column;

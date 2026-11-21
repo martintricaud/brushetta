@@ -3,6 +3,12 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   activeLayer,
   activeRaster,
+  addBox,
+  addInterfaceLayer,
+  boxOf,
+  interfaceLayers,
+  moveBox,
+  raiseBox,
   addRasterLayer,
   addVectorLayer,
   activeVector,
@@ -468,5 +474,95 @@ describe('loadImage', () => {
 
     expect(drawnOn(first(document)).length).toBe(0)
     expect(document.dirty).toEqual(Region.empty)
+  })
+})
+
+describe('an interface layer', () => {
+  const VIEWPORT = { width: 1000, height: 600 }
+  const SIZE = { width: 200, height: 100 }
+
+  const fresh = (): Document => createDocument(stubCanvas)
+
+  /** One raster layer, then one interface layer that holds two boxes. */
+  const withBoxes = () => {
+    const document = fresh()
+    const layer = addInterfaceLayer(document)
+    const first = addBox(document, layer.id, { title: 'A', content: 'a', x: 10, y: 20 })!
+    const second = addBox(document, layer.id, { title: 'B', content: 'b', x: 300, y: 20 })!
+    return { document, layer, first, second }
+  }
+
+  it('goes above every layer, leaves the selection where it is, and emits', () => {
+    const document = fresh()
+    const base = activeLayer(document)!
+    const emitted = vi.fn()
+    documentChanges(document).subscribe({ next: emitted })
+    emitted.mockClear()
+
+    const layer = addInterfaceLayer(document)
+
+    expect(document.layers.at(-1)).toBe(layer)
+    expect(layer.label).toBe('Interface 1')
+    expect([document.activeId, document.selectedIds]).toEqual([base.id, [base.id]])
+    expect(emitted).toHaveBeenCalledTimes(1)
+  })
+
+  it('stays above a drawing layer added afterwards, at any index', () => {
+    const { document, layer } = withBoxes()
+
+    const raster = addRasterLayer(document)
+    const vector = addVectorLayer(document, 99)
+    const low = addVectorLayer(document, 0)
+
+    expect(document.layers.map(({ id }) => id).slice(-3)).toEqual([raster.id, vector.id, layer.id])
+    expect(document.layers[0]).toBe(low)
+  })
+
+  it('is left in place by removeLayers, and a drawing layer becomes active, not it', () => {
+    const { document, layer } = withBoxes()
+    const base = document.layers[0]
+    const other = addRasterLayer(document)
+
+    removeLayers(document, [layer.id, other.id])
+
+    expect(document.layers.map(({ id }) => id)).toEqual([base.id, layer.id])
+    expect(document.activeId).toBe(base.id)
+  })
+
+  it('holds its boxes in the order they were added, each under an id of its own', () => {
+    const { document, layer, first, second } = withBoxes()
+
+    expect(interfaceLayers(document)).toEqual([layer])
+    expect(layer.boxes).toEqual([first, second])
+    expect(first.id).not.toBe(second.id)
+    expect(boxOf(document, second.id)).toBe(second)
+    expect(addBox(document, 9999, { title: 'C', content: 'c', x: 0, y: 0 })).toBeUndefined()
+  })
+
+  it('moves a box to the nearest position inside the viewport, and emits only when it moved', () => {
+    const { document, first } = withBoxes()
+    const emitted = vi.fn()
+    documentChanges(document).subscribe({ next: emitted })
+    emitted.mockClear()
+
+    moveBox(document, first.id, { x: 950, y: -30 }, SIZE, VIEWPORT)
+    expect([first.x, first.y]).toEqual([800, 0])
+
+    moveBox(document, first.id, { x: 2000, y: -5 }, SIZE, VIEWPORT)
+    expect(emitted).toHaveBeenCalledTimes(1)
+  })
+
+  it('draws a raised box last, and changes nothing for the one already last', () => {
+    const { document, layer, first, second } = withBoxes()
+    const emitted = vi.fn()
+    documentChanges(document).subscribe({ next: emitted })
+    emitted.mockClear()
+
+    raiseBox(document, second.id)
+    expect(emitted).not.toHaveBeenCalled()
+
+    raiseBox(document, first.id)
+    expect(layer.boxes).toEqual([second, first])
+    expect(emitted).toHaveBeenCalledTimes(1)
   })
 })

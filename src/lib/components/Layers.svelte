@@ -11,10 +11,12 @@
   // A copy per change: the document is mutated in place, which a store cannot see.
   const list = $derived(
     mapStore(documentChanges(document), () =>
-      document.layers.map(({ id, label }) => ({
+      document.layers.map(({ id, label, kind }) => ({
         id: String(id),
         label,
         selected: document.selectedIds.includes(id),
+        // Not yet addable or removable.
+        element: kind === 'interface' ? undefined : String(id),
       })),
     ),
   )
@@ -42,7 +44,7 @@
     {#if ghostAt === index}{@render ghost()}{/if}
     <!-- svelte-ignore a11y_click_events_have_key_events -->
     <li
-      data-element={layer.id}
+      data-element={layer.element}
       role="option"
       aria-selected={layer.selected}
       onclick={(event) => pick(event, layer.id)}

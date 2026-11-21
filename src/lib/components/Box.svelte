@@ -1,51 +1,57 @@
-<script module lang="ts">
-  let count = 0
-  const front = $state({ id: 0 })
-</script>
-
 <script lang="ts">
-  import { untrack } from 'svelte'
   import type { Snippet } from 'svelte'
-  import { placeWithin } from '../box'
 
-  let { title, x, y, children }: { title: string; x: number; y: number; children: Snippet } =
-    $props()
+  type Size = { readonly width: number; readonly height: number }
+  type Position = { readonly x: number; readonly y: number }
 
-  const id = ++count
+  let {
+    title,
+    x,
+    y,
+    order,
+    onplace,
+    onraise,
+    children,
+  }: {
+    title: string
+    x: number
+    y: number
+    order: number
+    onplace: (to: Position, size: Size) => void
+    onraise: () => void
+    children: Snippet
+  } = $props()
+
   let element = $state<HTMLElement>()
-  let position = $state(untrack(() => ({ x, y })))
+
+  const size = (box: HTMLElement): Size => ({ width: box.offsetWidth, height: box.offsetHeight })
 
   // A negative `x` is a distance from the right edge, known once the box has a width.
   $effect(() => {
     if (element === undefined) return
-    const size = { width: element.offsetWidth, height: element.offsetHeight }
-    const start = untrack(() => ({ x: x < 0 ? window.innerWidth - size.width + x : x, y }))
-    position = placeWithin(start, size, { width: window.innerWidth, height: window.innerHeight })
+    const { width } = size(element)
+    onplace({ x: x < 0 ? window.innerWidth - width + x : x, y }, size(element))
   })
-  let grab: { x: number; y: number } | undefined
+  let grab: Position | undefined
 
   const press = (event: PointerEvent & { currentTarget: HTMLElement }): void => {
     event.currentTarget.setPointerCapture(event.pointerId)
-    grab = { x: event.clientX - position.x, y: event.clientY - position.y }
+    grab = { x: event.clientX - x, y: event.clientY - y }
   }
 
   const drag = (event: PointerEvent): void => {
     if (grab === undefined || element === undefined) return
-    position = placeWithin(
-      { x: event.clientX - grab.x, y: event.clientY - grab.y },
-      { width: element.offsetWidth, height: element.offsetHeight },
-      { width: window.innerWidth, height: window.innerHeight },
-    )
+    onplace({ x: event.clientX - grab.x, y: event.clientY - grab.y }, size(element))
   }
 </script>
 
 <div
   class="box"
   bind:this={element}
-  style:left="{position.x}px"
-  style:top="{position.y}px"
-  style:z-index={front.id === id ? 2 : 1}
-  onpointerdowncapture={() => (front.id = id)}
+  style:left="{x}px"
+  style:top="{y}px"
+  style:z-index={order}
+  onpointerdowncapture={onraise}
 >
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div
@@ -63,6 +69,7 @@
 <style>
   .box {
     position: fixed;
+    pointer-events: auto;
   }
 
   .box-title {

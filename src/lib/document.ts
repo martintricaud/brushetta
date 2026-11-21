@@ -3,6 +3,7 @@ import { KEEP_OPEN } from './streams'
 import type { Container } from './container'
 import { meets } from 'oldowan'
 import type { Rect, View } from 'oldowan'
+import { placeWithin } from './box'
 import { addVertex, createGraph, removeVertices } from './graph'
 import { Region, createSurface, drawImage, resizeSurface } from './surface'
 
@@ -29,7 +30,27 @@ const vectorLayer = (id: number, ordinal: number) => ({
 
 export type VectorLayer = ReturnType<typeof vectorLayer>
 
-export type Layer = RasterLayer | VectorLayer
+/** A negative `x` counts from the right edge, until the box is first placed. */
+const box = (id: number, spec: { title: string; content: string; x: number; y: number }) => ({
+  id,
+  ...spec,
+})
+
+export type Box = ReturnType<typeof box>
+
+/** Its coordinates are the viewport's. */
+const interfaceLayer = (id: number, ordinal: number) => ({
+  kind: 'interface' as const,
+  id,
+  label: `Interface ${ordinal}`,
+  visible: true,
+  // A later box is drawn above an earlier one.
+  boxes: [] as Box[],
+})
+
+export type InterfaceLayer = ReturnType<typeof interfaceLayer>
+
+export type Layer = RasterLayer | VectorLayer | InterfaceLayer
 
 const emptyDocument = (createCanvas: (width: number, height: number) => HTMLCanvasElement) => ({
   ...INITIAL_SIZE,
@@ -64,8 +85,12 @@ export const markDirty = (document: Document, region: Region): void => {
 const ordinalOf = (document: Document, kind: Layer['kind']): number =>
   document.layers.filter((layer) => layer.kind === kind).length + 1
 
+const drawingCount = (document: Document): number =>
+  document.layers.filter((layer) => layer.kind !== 'interface').length
+
+/** A drawing layer lands under every interface layer. */
 const add = <L extends Layer>(document: Document, layer: L, index: number): L => {
-  document.layers.splice(index, 0, layer)
+  document.layers.splice(Math.min(index, drawingCount(document)), 0, layer)
   document.activeId = layer.id
   document.selectedIds = [layer.id]
   changed(document)
@@ -85,6 +110,61 @@ export const addRasterLayer = (document: Document, index = document.layers.lengt
 
 export const addVectorLayer = (document: Document, index = document.layers.length): VectorLayer =>
   add(document, vectorLayer(document.nextId++, ordinalOf(document, 'vector')), index)
+
+/** The selection stays where it is. */
+export const addInterfaceLayer = (document: Document): InterfaceLayer => {
+  const layer = interfaceLayer(document.nextId++, ordinalOf(document, 'interface'))
+  document.layers.push(layer)
+  changed(document)
+  return layer
+}
+
+export const interfaceLayers = (document: Document): readonly InterfaceLayer[] =>
+  document.layers.filter((layer) => layer.kind === 'interface')
+
+export const addBox = (
+  document: Document,
+  layerId: number,
+  spec: Parameters<typeof box>[1],
+): Box | undefined => {
+  const layer = interfaceLayers(document).find((layer) => layer.id === layerId)
+  if (layer === undefined) return undefined
+  const added = box(document.nextId++, spec)
+  layer.boxes.push(added)
+  changed(document)
+  return added
+}
+
+const holderOf = (document: Document, boxId: number): InterfaceLayer | undefined =>
+  interfaceLayers(document).find((layer) => layer.boxes.some((box) => box.id === boxId))
+
+export const boxOf = (document: Document, boxId: number): Box | undefined =>
+  holderOf(document, boxId)?.boxes.find((box) => box.id === boxId)
+
+type Size = Parameters<typeof placeWithin>[1]
+
+export const moveBox = (
+  document: Document,
+  boxId: number,
+  to: { readonly x: number; readonly y: number },
+  size: Size,
+  viewport: Size,
+): void => {
+  const moved = boxOf(document, boxId)
+  if (moved === undefined) return
+  const { x, y } = placeWithin(to, size, viewport)
+  if (x === moved.x && y === moved.y) return
+  moved.x = x
+  moved.y = y
+  changed(document)
+}
+
+export const raiseBox = (document: Document, boxId: number): void => {
+  const layer = holderOf(document, boxId)
+  if (layer === undefined || layer.boxes.at(-1)?.id === boxId) return
+  layer.boxes.push(...layer.boxes.splice(layer.boxes.findIndex((box) => box.id === boxId), 1))
+  changed(document)
+}
 
 export const createDocument = (
   createCanvas: (width: number, height: number) => HTMLCanvasElement,
@@ -133,13 +213,17 @@ export const selectLayer = (
   changed(document)
 }
 
+/** An interface layer stays: nothing yet could bring it back. */
 export const removeLayers = (document: Document, ids: readonly number[]): void => {
-  const kept = document.layers.filter((layer) => !ids.includes(layer.id))
+  const kept = document.layers.filter(
+    (layer) => layer.kind === 'interface' || !ids.includes(layer.id),
+  )
   if (kept.length === document.layers.length) return
   document.layers.splice(0, document.layers.length, ...kept)
   document.selectedIds = document.selectedIds.filter((id) => !ids.includes(id))
   if (activeLayer(document) === undefined) {
-    document.activeId = document.selectedIds.at(-1) ?? kept.at(-1)?.id ?? 0
+    const fallback = kept.findLast((layer) => layer.kind !== 'interface') ?? kept.at(-1)
+    document.activeId = document.selectedIds.at(-1) ?? fallback?.id ?? 0
     if (document.selectedIds.length === 0 && kept.length > 0)
       document.selectedIds = [document.activeId]
   }
