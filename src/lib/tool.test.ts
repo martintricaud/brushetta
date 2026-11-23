@@ -4,9 +4,10 @@ import { describe, expect, it } from 'vitest'
 import { createInputStreams, toStore } from './streams'
 import { SCALE_BOUNDS, SPEED_BOUNDS, applyWiring } from './wiring'
 import { SHAPES, circle, square } from './shape'
+import { coverage } from './render'
 import { DEFAULTS, createParams, defaultWiring, sortilege } from './tool'
 import type { ParamValues } from './tool'
-import type { ChoiceControl } from './control'
+import type { ChoiceControl, RasterControl } from './control'
 
 /** Svelte ends a panel's subscription on destroy, which is the unsubscribe here. */
 const panelCycle = <T>(
@@ -76,6 +77,50 @@ describe('the Shape control', () => {
     watching.unsubscribe()
 
     expect(seen).toEqual(['circle', 'square'])
+  })
+})
+
+describe('the Mask control', () => {
+  const maskControl = sortilege.controls.find(
+    (control): control is RasterControl => control.kind === 'raster',
+  )!
+  const covered = (): number => {
+    let count = 0
+    maskControl.value.subscribe((positions) => (count = positions.length)).unsubscribe()
+    return count
+  }
+
+  it('comes directly after the Shape control', () => {
+    const labels = sortilege.controls.map((control) => control.label)
+
+    expect(labels[labels.indexOf('Shape') + 1]).toBe('Mask')
+  })
+
+  it('covers the whole picture for the square, and less for the circle', () => {
+    const whole = maskControl.side * maskControl.side
+
+    sortilege.params.shape.next(square)
+    expect(covered()).toBe(whole)
+
+    sortilege.params.shape.next(circle)
+    expect(covered()).toBeGreaterThan(whole * 0.75)
+    expect(covered()).toBeLessThan(whole * 0.8)
+  })
+
+  it('covers the positions the sort takes for the same shape, centre and scale', () => {
+    const half = (maskControl.side - 1) / 2
+    const seen: Int32Array[] = []
+    maskControl.value.subscribe((positions) => seen.push(positions)).unsubscribe()
+
+    expect(seen[0]).toEqual(
+      coverage(
+        circle,
+        new Vec2([half, half]),
+        half,
+        { x: 0, y: 0, width: maskControl.side, height: maskControl.side },
+        maskControl.side,
+      ),
+    )
   })
 })
 

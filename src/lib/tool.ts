@@ -8,9 +8,11 @@ import { SCALE_BOUNDS, SPEED_BOUNDS, applyWiring, scaleByWheel } from './wiring'
 import { attachRule } from './apply'
 import type { Document } from './document'
 import { SHAPES, circle } from './shape'
+import type { Shape } from './shape'
+import { coverage } from './render'
 import type { RankId } from './rank'
 import type { SortMethod } from './sort'
-import { bounded, choice } from './control'
+import { bounded, choice, raster } from './control'
 import type { Control } from './control'
 
 export const DEFAULTS = {
@@ -89,6 +91,19 @@ const RANK_LABELS: Record<RankId, string> = {
   blue: 'Blue',
 }
 
+const MASK_SIDE = DEFAULTS.scale * 2
+const MASK_HALF = (MASK_SIDE - 1) / 2
+
+/** The pixels the sort would take. */
+const maskOf = (shape: Shape): Int32Array =>
+  coverage(
+    shape,
+    new Vec2([MASK_HALF, MASK_HALF]),
+    MASK_HALF,
+    { x: 0, y: 0, width: MASK_SIDE, height: MASK_SIDE },
+    MASK_SIDE,
+  )
+
 const controls: readonly Control[] = [
   choice(
     'Method',
@@ -104,6 +119,7 @@ const controls: readonly Control[] = [
     (shape) => shape.id,
     (shape) => shape.label,
   ),
+  raster('Mask', params.shape, MASK_SIDE, maskOf),
   choice(
     'Comparator',
     params.rank,

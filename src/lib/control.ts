@@ -20,7 +20,6 @@ export interface NumberControl {
   set(value: number): void
 }
 
-export type Control = ChoiceControl | NumberControl
 
 export const choice = <T>(
   label: string,
@@ -49,3 +48,20 @@ export const bounded = (label: string, param: Stream<number>, bounds: Bounds): N
     if (value >= bounds.min && value <= bounds.max) param.next(value)
   },
 })
+
+/** Shows pixels and writes nothing. `cover` gives the positions drawn, in rows of `side`. */
+export const raster = <T>(
+  label: string,
+  param: Stream<T>,
+  side: number,
+  cover: (value: T) => Int32Array,
+) => ({
+  kind: 'raster' as const,
+  label,
+  side,
+  value: mapStore(param, cover),
+})
+
+export type RasterControl = ReturnType<typeof raster>
+
+export type Control = ChoiceControl | NumberControl | RasterControl

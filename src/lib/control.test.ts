@@ -4,7 +4,7 @@ import { keys } from 'remeda'
 import { describe, expect, it } from 'vitest'
 import { KEEP_OPEN } from './streams'
 import type { Bounds } from './wiring'
-import { bounded, choice } from './control'
+import { bounded, choice, raster } from './control'
 import type { ChoiceControl } from './control'
 
 /** Stands in for a tool's own union. */
@@ -174,5 +174,33 @@ describe('bounded', () => {
     param.next(3)
 
     expect(seen).toEqual([5, 9])
+  })
+})
+
+describe('raster', () => {
+  const diagonal = (length: number): Int32Array => Int32Array.from({ length }, (_, at) => at * 5)
+
+  it('advertises its label and the side of its picture', () => {
+    const field = raster('Diagonal', reactive(2, KEEP_OPEN), 4, diagonal)
+
+    expect(field.kind).toBe('raster')
+    expect(field.label).toBe('Diagonal')
+    expect(field.side).toBe(4)
+  })
+
+  it('delivers the positions that the parameter covers, at each change of the parameter', () => {
+    const param = reactive(2, KEEP_OPEN)
+    const field = raster('Diagonal', param, 4, diagonal)
+
+    const seen: number[][] = []
+    const subscription = field.value.subscribe((covered) => seen.push([...covered]))
+    param.next(4)
+    subscription.unsubscribe()
+    param.next(1)
+
+    expect(seen).toEqual([
+      [0, 5],
+      [0, 5, 10, 15],
+    ])
   })
 })

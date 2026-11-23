@@ -48,6 +48,14 @@ select {
   color: CanvasText;
 }
 
+/* A picture among the fields of a tool. */
+.picture {
+  border: var(--line);
+  border-radius: var(--radius);
+  background: Canvas;
+  color: CanvasText;
+}
+
 /* A stack of rows that can be selected: the layers, the tools of the palette. */
 [role='listbox'] {
   margin: 0;
