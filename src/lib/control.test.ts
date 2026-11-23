@@ -178,7 +178,8 @@ describe('bounded', () => {
 })
 
 describe('raster', () => {
-  const diagonal = (length: number): Int32Array => Int32Array.from({ length }, (_, at) => at * 5)
+  const diagonal = (length: number): Uint8ClampedArray =>
+    Uint8ClampedArray.from({ length: 16 }, (_, at) => (at % 5 === 0 && at / 5 < length ? 255 : 0))
 
   it('advertises its label and the side of its picture', () => {
     const field = raster('Diagonal', reactive(2, KEEP_OPEN), 4, diagonal)
@@ -188,12 +189,14 @@ describe('raster', () => {
     expect(field.side).toBe(4)
   })
 
-  it('delivers the positions that the parameter covers, at each change of the parameter', () => {
+  it('delivers the levels of the parameter, at each change of the parameter', () => {
     const param = reactive(2, KEEP_OPEN)
     const field = raster('Diagonal', param, 4, diagonal)
 
     const seen: number[][] = []
-    const subscription = field.value.subscribe((covered) => seen.push([...covered]))
+    const subscription = field.value.subscribe((levels) =>
+      seen.push([...levels].flatMap((level, at) => (level === 255 ? [at] : []))),
+    )
     param.next(4)
     subscription.unsubscribe()
     param.next(1)

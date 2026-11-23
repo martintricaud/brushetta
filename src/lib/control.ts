@@ -49,17 +49,17 @@ export const bounded = (label: string, param: Stream<number>, bounds: Bounds): N
   },
 })
 
-/** Shows pixels and writes nothing. `cover` gives the positions drawn, in rows of `side`. */
+/** Shows a square of grey levels and writes nothing. `levels` gives one level per pixel. */
 export const raster = <T>(
   label: string,
   param: Stream<T>,
   side: number,
-  cover: (value: T) => Int32Array,
+  levels: (value: T) => Uint8ClampedArray,
 ) => ({
   kind: 'raster' as const,
   label,
   side,
-  value: mapStore(param, cover),
+  value: mapStore(param, levels),
 })
 
 export type RasterControl = ReturnType<typeof raster>

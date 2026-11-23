@@ -86,7 +86,9 @@ describe('the Mask control', () => {
   )!
   const covered = (): number => {
     let count = 0
-    maskControl.value.subscribe((positions) => (count = positions.length)).unsubscribe()
+    maskControl.value
+      .subscribe((levels) => (count = levels.filter((level) => level === 255).length))
+      .unsubscribe()
     return count
   }
 
@@ -109,18 +111,20 @@ describe('the Mask control', () => {
 
   it('covers the positions the sort takes for the same shape, centre and scale', () => {
     const half = (maskControl.side - 1) / 2
-    const seen: Int32Array[] = []
-    maskControl.value.subscribe((positions) => seen.push(positions)).unsubscribe()
+    const seen: number[][] = []
+    maskControl.value
+      .subscribe((levels) => seen.push([...levels].flatMap((level, at) => (level > 0 ? [at] : []))))
+      .unsubscribe()
 
-    expect(seen[0]).toEqual(
-      coverage(
+    expect(seen[0]).toEqual([
+      ...coverage(
         circle,
         new Vec2([half, half]),
         half,
         { x: 0, y: 0, width: maskControl.side, height: maskControl.side },
         maskControl.side,
       ),
-    )
+    ])
   })
 })
 

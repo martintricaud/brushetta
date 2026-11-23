@@ -12,9 +12,10 @@
     if (canvas === undefined) return
     const context = context2d(canvas)
     const image = context.createImageData(control.side, control.side)
-    for (const position of $value) image.data[position * 4 + 3] = 255
+    const levels = $value
+    for (let at = 0; at < levels.length; at++) image.data[at * 4 + 3] = levels[at]
     context.putImageData(image, 0, 0)
-    // The covered pixels take the text colour.
+    // A level is an opacity of the text colour.
     context.globalCompositeOperation = 'source-in'
     context.fillStyle = getComputedStyle(canvas).color
     context.fillRect(0, 0, control.side, control.side)

@@ -7,6 +7,7 @@ import { createOutlineParams, defineTool, sortilege } from './tool'
 import type { Tool } from './tool'
 import { polyline } from './polyline'
 import { projection } from './projection'
+import { fludge } from './fludge'
 import { add } from './add'
 import { remove } from './delete'
 import { displaceTool } from './displace'
@@ -20,7 +21,7 @@ export const none = defineTool({
   attach: () => () => {},
 })
 
-export const TOOLS: readonly Tool[] = [sortilege, polyline, projection, add, remove, displaceTool, none]
+export const TOOLS: readonly Tool[] = [sortilege, polyline, projection, fludge, add, remove, displaceTool, none]
 
 export const selectedTool = reactive<Tool>(TOOLS[0], KEEP_OPEN)
 
