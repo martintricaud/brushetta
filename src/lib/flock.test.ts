@@ -1,0 +1,220 @@
+import { describe, expect, it } from 'vitest'
+import { FLOCK_BOUNDS, FLOCK_DEFAULTS, advance, flock, goal, step } from './flock'
+import type { Flock, FlockParams } from './flock'
+
+const seeded = (seed: number) => (): number => {
+  seed = (seed + 0x6d2b79f5) | 0
+  let mixed = Math.imul(seed ^ (seed >>> 15), 1 | seed)
+  mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed
+  return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296
+}
+
+const NO_GOAL: FlockParams = { ...FLOCK_DEFAULTS, goalPositionGain: 0, goalVelocityGain: 0 }
+const REST = goal([500, 400, 0], [0, 0, 0])
+
+/** Agents spread evenly over a disc around (500, 400). */
+const disc = (count: number, radius: number, seed: number): Float32Array => {
+  const random = seeded(seed)
+  const coordinates = new Float32Array(count * 2)
+  for (let agent = 0; agent < count; agent++) {
+    const angle = random() * 2 * Math.PI
+    const distance = radius * Math.sqrt(random())
+    coordinates[agent * 2] = 500 + distance * Math.cos(angle)
+    coordinates[agent * 2 + 1] = 400 + distance * Math.sin(angle)
+  }
+  return coordinates
+}
+
+const pair = (apart: number): Flock => flock(2, Float32Array.of(0, 0, apart, 0))
+
+const gap = (state: Flock): number => state.coordinates[2] - state.coordinates[0]
+
+const centre = (state: Flock): [number, number] => {
+  let x = 0
+  let y = 0
+  for (let agent = 0; agent < state.count; agent++) {
+    x += state.coordinates[agent * state.dimension]
+    y += state.coordinates[agent * state.dimension + 1]
+  }
+  return [x / state.count, y / state.count]
+}
+
+const farthest = (state: Flock, [x, y]: readonly [number, number]): number => {
+  let far = 0
+  for (let agent = 0; agent < state.count; agent++)
+    far = Math.max(far, Math.hypot(state.coordinates[agent * 2] - x, state.coordinates[agent * 2 + 1] - y))
+  return far
+}
+
+describe('step, for two agents with no goal', () => {
+  const after = (apart: number): number => {
+    const state = pair(apart)
+    for (let taken = 0; taken < 10; taken++) step(state, NO_GOAL, REST, 0.02)
+    return gap(state)
+  }
+
+  it('moves them apart when they are closer than the spacing', () => {
+    expect(after(6)).toBeGreaterThan(6)
+  })
+
+  it('moves them closer when they are between the spacing and the range', () => {
+    expect(after(11.5)).toBeLessThan(11.5)
+  })
+
+  it('leaves them where they are beyond the range', () => {
+    expect(after(12.5)).toBe(12.5)
+  })
+})
+
+describe('step', () => {
+  it('keeps the mean velocity when no goal pulls', () => {
+    const random = seeded(7)
+    const state = flock(2, disc(60, 30, 1))
+    state.rates.set(Float32Array.from({ length: 120 }, () => random() * 40 - 20))
+    const mean = (): number => state.rates.reduce((sum, rate) => sum + rate, 0) / 120
+    const before = mean()
+
+    for (let taken = 0; taken < 50; taken++) step(state, NO_GOAL, REST, 0.02)
+
+    expect(mean()).toBeCloseTo(before, 3)
+  })
+
+  it('brings the velocities of neighbours together', () => {
+    const random = seeded(8)
+    const state = flock(2, disc(12, 4, 2))
+    state.rates.set(Float32Array.from({ length: 24 }, () => random() * 2 - 1))
+    const spread = (): number => {
+      const meanX = state.rates.filter((_, at) => at % 2 === 0).reduce((a, b) => a + b, 0) / 12
+      const meanY = state.rates.filter((_, at) => at % 2 === 1).reduce((a, b) => a + b, 0) / 12
+      return state.rates.reduce(
+        (sum, rate, at) => sum + (rate - (at % 2 === 0 ? meanX : meanY)) ** 2,
+        0,
+      )
+    }
+
+    let last = spread()
+    for (let taken = 0; taken < 20; taken++) {
+      step(state, { ...NO_GOAL, spacingGain: 0 }, REST, 0.01)
+      expect(spread()).toBeLessThan(last)
+      last = spread()
+    }
+  })
+
+  it('gives the same flock with the grid as with every pair compared', () => {
+    const gridded = flock(2, disc(300, 48, 3))
+    const compared = flock(2, disc(300, 48, 3))
+
+    for (let taken = 0; taken < 200; taken++) {
+      step(gridded, FLOCK_DEFAULTS, REST, 0.02, 'grid')
+      step(compared, FLOCK_DEFAULTS, REST, 0.02, 'all')
+    }
+
+    const worst = gridded.coordinates.reduce(
+      (most, value, at) => Math.max(most, Math.abs(value - compared.coordinates[at])),
+      0,
+    )
+    expect(worst).toBeLessThan(0.01)
+  })
+
+  it('moves the first two coordinates alike in two and in three dimensions', () => {
+    const flat = flock(2, disc(80, 40, 4))
+    const start = disc(80, 40, 4)
+    const deep = flock(3, Float32Array.from({ length: 240 }, (_, at) => (at % 3 === 2 ? 5 : start[((at / 3) | 0) * 2 + (at % 3)])))
+    const level = goal([500, 400, 5], [0, 0, 0])
+
+    for (let taken = 0; taken < 100; taken++) {
+      step(flat, FLOCK_DEFAULTS, level, 0.02)
+      step(deep, FLOCK_DEFAULTS, level, 0.02)
+    }
+
+    for (let agent = 0; agent < 80; agent++) {
+      expect(deep.coordinates[agent * 3]).toBeCloseTo(flat.coordinates[agent * 2], 2)
+      expect(deep.coordinates[agent * 3 + 1]).toBeCloseTo(flat.coordinates[agent * 2 + 1], 2)
+      expect(deep.coordinates[agent * 3 + 2]).toBe(5)
+    }
+  })
+
+  it('takes under 50 ms when one agent is a billion pixels away', () => {
+    const coordinates = disc(200, 48, 5)
+    coordinates[0] = 1e9
+    const state = flock(2, coordinates)
+
+    const started = performance.now()
+    step(state, FLOCK_DEFAULTS, REST, 0.02)
+
+    expect(performance.now() - started).toBeLessThan(50)
+  })
+})
+
+describe('advance, with the defaults', () => {
+  it('settles the agents at about one spacing from their nearest neighbour', () => {
+    const state = flock(2, disc(100, 48, 6))
+    for (let frame = 0; frame < 400; frame++) advance(state, FLOCK_DEFAULTS, REST, 0.05)
+
+    let sum = 0
+    for (let agent = 0; agent < 100; agent++) {
+      let nearest = Infinity
+      for (let other = 0; other < 100; other++)
+        if (other !== agent)
+          nearest = Math.min(
+            nearest,
+            Math.hypot(
+              state.coordinates[other * 2] - state.coordinates[agent * 2],
+              state.coordinates[other * 2 + 1] - state.coordinates[agent * 2 + 1],
+            ),
+          )
+      sum += nearest
+    }
+    expect(sum / 100).toBeGreaterThan(0.8 * FLOCK_DEFAULTS.spacing)
+    expect(sum / 100).toBeLessThan(1.1 * FLOCK_DEFAULTS.spacing)
+  })
+
+  it('rejoins a goal that moved 240 pixels in 2 seconds, within 3 seconds of its stop', () => {
+    const state = flock(2, disc(100, 48, 6))
+    const place = [500, 400]
+    for (let frame = 0; frame < 40; frame++) {
+      place[0] += 6
+      advance(state, FLOCK_DEFAULTS, goal(place, [120, 0]), 0.05)
+    }
+    for (let frame = 0; frame < 60; frame++) advance(state, FLOCK_DEFAULTS, goal(place, [0, 0]), 0.05)
+
+    expect(Math.abs(centre(state)[0] - place[0])).toBeLessThan(5)
+    expect(Math.abs(centre(state)[1] - place[1])).toBeLessThan(5)
+  })
+})
+
+describe('advance, with every parameter at one of its bounds', () => {
+  const VARIED = [
+    'rangeRatio',
+    'softness',
+    'attraction',
+    'repulsion',
+    'plateau',
+    'spacingGain',
+    'alignmentGain',
+    'goalPositionGain',
+    'goalVelocityGain',
+  ] as const
+
+  const corner = (mask: number): FlockParams => ({
+    ...FLOCK_DEFAULTS,
+    ...Object.fromEntries(
+      VARIED.map((name, bit) => [name, FLOCK_BOUNDS[name][(mask >> bit) & 1 ? 'max' : 'min']]),
+    ),
+  })
+
+  // One combination in 9: the 512 take 34 s and pass. 9 is odd, so each bound of each parameter is met.
+  const STRIDE = 9
+
+  it('keeps every coordinate finite, and keeps a damped flock near its goal', { timeout: 120_000 }, () => {
+    for (let mask = 0; mask < 1 << VARIED.length; mask += STRIDE) {
+      const params = corner(mask)
+      const state = flock(2, disc(100, 52, 3))
+      for (let frame = 0; frame < 120; frame++) advance(state, params, REST, 0.05)
+
+      expect(state.coordinates.every(Number.isFinite), `mask ${mask}`).toBe(true)
+      if (params.alignmentGain > 0 || params.goalVelocityGain > 0)
+        expect(farthest(state, [500, 400]), `mask ${mask}`).toBeLessThan(500)
+    }
+  })
+})
