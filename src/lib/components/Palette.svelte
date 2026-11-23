@@ -23,10 +23,19 @@
     held = Palette.pointed(held, { x: event.clientX, y: event.clientY }, event.buttons !== 0)
   }
 
+  // Not through Svelte, which skips a handler of a stopped event.
+  $effect(() => {
+    const types = ['pointermove', 'pointerdown', 'pointerup'] as const
+    for (const type of types) window.addEventListener(type, point, true)
+    return () => {
+      for (const type of types) window.removeEventListener(type, point, true)
+    }
+  })
+
   const shortcut = (event: KeyboardEvent): boolean =>
     event.key.toLowerCase() === 'p' && (event.metaKey || event.ctrlKey)
 
-  // Prevented, or the browser opens its print dialog.
+  // Prevented, or the print dialog opens.
   const open = (event: KeyboardEvent): void => {
     if (!shortcut(event)) return
     event.preventDefault()
