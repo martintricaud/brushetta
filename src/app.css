@@ -72,6 +72,37 @@ output {
   stroke: GrayText;
 }
 
+/* Arrows over a picture: a light edge keeps them readable on dark and on light. */
+.arrow,
+.arrow-halo,
+path.handle {
+  fill: none;
+  stroke-linecap: round;
+}
+
+.arrow-halo {
+  stroke: Canvas;
+  stroke-width: 3;
+}
+
+.arrow {
+  stroke: CanvasText;
+  stroke-width: 1;
+}
+
+/* The arrow that the user moves, and the end it is moved by. */
+.handle {
+  stroke: Highlight;
+  stroke-width: 2;
+}
+
+circle.handle {
+  fill: Canvas;
+  cursor: move;
+  pointer-events: all;
+  touch-action: none;
+}
+
 /* A text that its target refused. */
 [aria-invalid='true'] {
   outline: 2px solid red;

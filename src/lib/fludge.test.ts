@@ -133,9 +133,9 @@ describe('the picture of the field of one agent', () => {
     const controls = fludgeControls(params)
     const labels = controls.map(({ label }) => label)
     const field = controls.find(
-      (control) => control.kind === 'raster' && control.label === 'Field of one agent (pixels)',
+      (control) => control.kind === 'field' && control.label === 'Field of one agent (pixels)',
     )
-    if (field?.kind !== 'raster') throw new Error('no picture of the field')
+    if (field?.kind !== 'field') throw new Error('no picture of the field')
     return { field, labels }
   }
 
@@ -161,6 +161,36 @@ describe('the picture of the field of one agent', () => {
     expect(seen.length).toBe(drawn + 1)
     expect(seen.at(-1)).not.toEqual(seen.at(-2))
     watching.unsubscribe()
+  })
+
+  it('draws its arrows again for the relative velocity and the two gains between agents, and for no goal gain', () => {
+    const params = createFludgeParams()
+    const { field } = picture(params)
+    const seen: Float32Array[] = []
+    const watching = field.arrows.subscribe((arrows) => seen.push(arrows))
+    const drawn = seen.length
+
+    params.goalPositionGain.next(4)
+    params.goalVelocityGain.next(4)
+    expect(seen.length).toBe(drawn)
+    params.alignmentGain.next(3)
+    params.spacingGain.next(3)
+    params.plateau.next(0.5)
+    expect(seen.length).toBe(drawn + 3)
+    field.handle.set({ x: 20, y: 0 })
+    expect(seen.length).toBe(drawn + 4)
+    expect(seen.at(-1)).not.toEqual(seen.at(-2))
+    watching.unsubscribe()
+  })
+
+  it('keeps the relative velocity between -24 and 24 on each axis', () => {
+    const params = createFludgeParams()
+    const { field } = picture(params)
+
+    field.handle.set({ x: 90, y: -3 })
+
+    expect(params.relative.deref()).toEqual({ x: 24, y: -3 })
+    expect(field.handle.read()).toEqual({ x: 24, y: -3 })
   })
 
   it('reaches 1.25 ranges from the agent, so its graduations follow the spacing', () => {

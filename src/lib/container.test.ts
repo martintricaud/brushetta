@@ -17,8 +17,10 @@ import {
   numbersWritten,
   placedIn,
   placesView,
+  vectorsPlaced,
+  enrolVector,
 } from './container'
-import { bounded } from './control'
+import { bounded, handle } from './control'
 import { KEEP_OPEN } from './streams'
 import type { Container, Placed } from './container'
 
@@ -172,5 +174,22 @@ describe('numbersWritten', () => {
     expect(numbersWritten.write('Level', ' 0,3 ')).toBe(true)
     expect(param.deref()).toBe(0.3)
     leave()
+  })
+})
+
+describe('vectorsPlaced', () => {
+  it('gives a handle two axes, and keeps each inside its domain', () => {
+    const param = reactive({ x: 0, y: 0 }, KEEP_OPEN)
+    const domain = interval(-24, 24, 96)
+    const leave = enrolVector('Velocity', handle(param, domain))
+
+    expect(vectorsPlaced.position('Velocity')).toEqual({ x: 0, y: 0 })
+    expect(vectorsPlaced.charts?.('Velocity')).toEqual({ x: domain.chart, y: domain.chart })
+    vectorsPlaced.move('Velocity', { x: 12, y: -3 })
+    expect(param.deref()).toEqual({ x: 12, y: -3 })
+    vectorsPlaced.move('Velocity', { x: 90, y: -90 })
+    expect(param.deref()).toEqual({ x: 24, y: -24 })
+    leave()
+    expect(vectorsPlaced.position('Velocity')).toBeUndefined()
   })
 })

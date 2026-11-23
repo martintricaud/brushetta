@@ -74,6 +74,30 @@ export const spacingForce = (params: FlockParams, distance: number): number => {
         root
 }
 
+export const neighbourWeight = (params: FlockParams, distance: number): number => {
+  const range = params.rangeRatio * params.spacing
+  return distance >= range
+    ? 0
+    : bump(
+        sigmaNorm(distance * distance, params.softness) / sigmaNorm(range * range, params.softness),
+        params.plateau,
+      )
+}
+
+/** What an agent gives a neighbour at (x, y) from it, moving at (vx, vy) relative to it. */
+export const pairAcceleration = (
+  params: FlockParams,
+  x: number,
+  y: number,
+  vx: number,
+  vy: number,
+): readonly [number, number] => {
+  const distance = Math.hypot(x, y)
+  const toward = distance === 0 ? 0 : (params.spacingGain * spacingForce(params, distance)) / distance
+  const align = params.alignmentGain * neighbourWeight(params, distance)
+  return [-toward * x - align * vx, -toward * y - align * vy]
+}
+
 // In ranges.
 const FIELD_REACH = 1.25
 
@@ -81,7 +105,7 @@ export const fieldReach = (params: FlockParams): number =>
   FIELD_REACH * params.rangeRatio * params.spacing
 const FIELD_SAMPLES = 512
 
-/** The potential around one agent: 0 where a neighbour settles. Its fourth root, so the shallow well shows. */
+/** The potential around one agent: 0 where a neighbour settles. Its fourth root. */
 export const fieldLevels = (params: FlockParams, side: number): Uint8ClampedArray => {
   const reach = fieldReach(params)
   const step = (reach * Math.SQRT2) / FIELD_SAMPLES
@@ -257,4 +281,39 @@ export const advance = (state: Flock, params: FlockParams, toward: Goal, seconds
     step(state, params, toward, dt)
     left -= dt
   }
+}
+
+const HALF_LENGTH_AT = 1
+
+/** Per arrow: its middle, then its extent. The length saturates. */
+export const fieldArrows = (
+  params: FlockParams,
+  vx: number,
+  vy: number,
+  side: number,
+  perSide: number,
+): Float32Array => {
+  const reach = fieldReach(params)
+  const cell = side / perSide
+  const half = side / 2
+  const arrows = new Float32Array(perSide * perSide * 4)
+  for (let row = 0; row < perSide; row++)
+    for (let column = 0; column < perSide; column++) {
+      const x = (column + 0.5) * cell
+      const y = (row + 0.5) * cell
+      const [ax, ay] = pairAcceleration(
+        params,
+        ((x - half) / half) * reach,
+        ((y - half) / half) * reach,
+        vx,
+        vy,
+      )
+      const size = Math.hypot(ax, ay)
+      const length = size === 0 ? 0 : (0.9 * cell * size) / (size + HALF_LENGTH_AT)
+      arrows.set(
+        [x, y, size === 0 ? 0 : (ax / size) * length, size === 0 ? 0 : (ay / size) * length],
+        (row * perSide + column) * 4,
+      )
+    }
+  return arrows
 }

@@ -69,6 +69,32 @@ export const raster = <T>(
   reach: mapStore(param, reach),
 })
 
+/** A value with two axes, each in `domain`. */
+export const handle = (param: Stream<{ readonly x: number; readonly y: number }>, domain: Domain) => ({
+  value: toStore(param),
+  domain,
+  read: () => param.deref() ?? { x: 0, y: 0 },
+  set: (to: { readonly x: number; readonly y: number }): void =>
+    param.next({ x: domain.into(to.x), y: domain.into(to.y) }),
+})
+
+export type Handle = ReturnType<typeof handle>
+
+/** A picture under arrows, drawn for the value of a handle. */
+export const field = <T>(
+  picture: ReturnType<typeof raster<T>>,
+  param: ISubscribable<T>,
+  arrows: (value: T) => Float32Array,
+  moved: Handle,
+) => ({
+  ...picture,
+  kind: 'field' as const,
+  arrows: mapStore(param, arrows),
+  handle: moved,
+})
+
+export type FieldControl = ReturnType<typeof field>
+
 const ROUND_STEPS = [1, 2, 5, 10]
 
 /** Round values, each with its place from 0 to 1 along the side. */
@@ -94,4 +120,4 @@ export const file = (label: string, load: (picked: Blob) => void) => ({
 
 export type FileControl = ReturnType<typeof file>
 
-export type Control = ChoiceControl | NumberControl | RasterControl | FileControl
+export type Control = ChoiceControl | NumberControl | RasterControl | FileControl | FieldControl

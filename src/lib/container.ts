@@ -1,7 +1,7 @@
 import { reactive } from '@thi.ng/rstream'
 import { NO_MARKS, meets, member } from 'oldowan'
 import type { Chart, Kind, Marks as InstrumentMarks, Place, Pt, Rect, View } from 'oldowan'
-import type { NumberControl } from './control'
+import type { Handle, NumberControl } from './control'
 import { KEEP_OPEN, mapStore } from './streams'
 import type { Readable } from './streams'
 
@@ -132,5 +132,24 @@ export const numbersWritten: Written = {
     if (control === undefined || text.trim() === '' || !member(control.domain, value)) return false
     control.set(value)
     return true
+  },
+}
+
+const vectors = new Map<string, Handle>()
+
+export const enrolVector = (id: string, moved: Handle): (() => void) => {
+  vectors.set(id, moved)
+  return () => {
+    if (vectors.get(id) === moved) vectors.delete(id)
+  }
+}
+
+/** A handle has two axes with one chart. */
+export const vectorsPlaced: Placed = {
+  position: (id) => vectors.get(id)?.read(),
+  move: (id, to) => vectors.get(id)?.set(to),
+  charts: (id) => {
+    const moved = vectors.get(id)
+    return moved && { x: moved.domain.chart, y: moved.domain.chart }
   },
 }

@@ -19,7 +19,15 @@
     verticesPlaced,
     verticesView,
   } from './lib/document'
-  import { Marks, marks, marksOf, numbersPlaced, numbersWritten, placesView } from './lib/container'
+  import {
+    Marks,
+    marks,
+    marksOf,
+    numbersPlaced,
+    numbersWritten,
+    placesView,
+    vectorsPlaced,
+  } from './lib/container'
   import { registerContainer, registerPlaced, registerView, registerWritten } from './lib/instruments'
   import { attachDisplace } from './lib/displace'
   import { addState, cancelAdd, chooseKind } from './lib/add'
@@ -102,16 +110,18 @@
   $effect(() => registerPlaced('numbers', numbersPlaced, true))
   $effect(() => registerWritten('numbers', numbersWritten))
   $effect(() => registerWritten('layers', layersWritten(layers)))
-  $effect(() =>
+  const marked = (name: string) => () =>
     registerView(
-      placesView('numbers', wholeWindow, () =>
-        [...document.querySelectorAll<HTMLElement>('[data-container="numbers"]')].map((shown) => [
+      placesView(name, wholeWindow, () =>
+        [...document.querySelectorAll<HTMLElement>(`[data-container="${name}"]`)].map((shown) => [
           shown.dataset.element ?? '',
           shown.getBoundingClientRect(),
         ]),
       ),
-    ),
-  )
+    )
+  $effect(marked('numbers'))
+  $effect(() => registerPlaced('vectors', vectorsPlaced, true))
+  $effect(marked('vectors'))
   $effect(() =>
     registerView(
       placesView(

@@ -3,6 +3,7 @@
   import NumberControl from './NumberControl.svelte'
   import RasterControl from './RasterControl.svelte'
   import FileControl from './FileControl.svelte'
+  import FieldControl from './FieldControl.svelte'
   import type { Control } from '../control'
 
   let { controls }: { controls: readonly Control[] } = $props()
@@ -17,6 +18,8 @@
       <NumberControl {control} />
     {:else if control.kind === 'raster'}
       <RasterControl {control} />
+    {:else if control.kind === 'field'}
+      <FieldControl {control} />
     {:else}
       <FileControl {control} />
     {/if}

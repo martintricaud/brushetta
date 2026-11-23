@@ -1,5 +1,5 @@
 import { merge, reactive } from '@thi.ng/rstream'
-import { whole } from 'oldowan'
+import { interval, whole } from 'oldowan'
 import { keys, mapValues } from 'remeda'
 import { KEEP_OPEN, frameClock } from './streams'
 import type { InputStreams } from './streams'
@@ -7,13 +7,14 @@ import { SCALE_BOUNDS, intervalOf, ratioOf, scaleByWheel } from './wiring'
 import { activeRaster, markDirty } from './document'
 import type { Document, RasterLayer } from './document'
 import { blitRegion } from './surface'
-import { bounded, choice, file, raster } from './control'
+import { bounded, choice, field, file, handle, raster } from './control'
 import type { Control } from './control'
 import { DENSITIES, DENSITY_SIDE, imageDensity, levelsOfFile, sample } from './density'
 import {
   FLOCK_BOUNDS,
   FLOCK_DEFAULTS,
   advance,
+  fieldArrows,
   fieldLevels,
   fieldReach,
   flock,
@@ -44,6 +45,8 @@ export const createFludgeParams = () => ({
   ...mapValues(FLOCK_DEFAULTS, (value) => reactive(value, KEEP_OPEN)),
   ...mapValues(FLUDGE_DEFAULTS, (value) => reactive(value, KEEP_OPEN)),
   density: reactive(DENSITIES[0], KEEP_OPEN),
+  // Of a neighbour, relative to the agent. Only the picture reads it.
+  relative: reactive({ x: 0, y: 0 }, KEEP_OPEN),
   brush: reactive(BRUSHES[0], KEEP_OPEN),
 })
 
@@ -72,6 +75,11 @@ const FIELD: readonly (keyof FlockParams)[] = [
   'plateau',
 ]
 
+const ARROWS_PER_SIDE = 8
+
+// Pixels per simulated second.
+const RELATIVE_SPEEDS = interval(-24, 24, DENSITY_SIDE)
+
 const flockParams = (params: FludgeParams): FlockParams =>
   mapValues(FLOCK_DEFAULTS, (_, name) => params[name].deref()!)
 
@@ -85,6 +93,7 @@ export const fludgeControls = (
     image.levels.set(await read(picked))
     params.density.next(image)
   }
+  const shape = merge<number, number>({ src: FIELD.map((name) => params[name]), ...KEEP_OPEN })
   const flockControl = (name: keyof FlockParams) =>
     bounded(
       FLOCK_LABELS[name],
@@ -104,12 +113,28 @@ export const fludgeControls = (
     file('Density image', (picked) => void load(picked)),
     bounded('Scale (half-side of the start square in pixels)', params.scale, ratioOf(SCALE_BOUNDS)),
     ...FIELD.map(flockControl),
-    raster(
-      'Field of one agent (pixels)',
-      merge<number, number>({ src: FIELD.map((name) => params[name]), ...KEEP_OPEN }),
-      DENSITY_SIDE,
-      () => fieldLevels(flockParams(params), DENSITY_SIDE),
-      () => fieldReach(flockParams(params)),
+    field(
+      raster(
+        'Field of one agent (pixels)',
+        shape,
+        DENSITY_SIDE,
+        () => fieldLevels(flockParams(params), DENSITY_SIDE),
+        () => fieldReach(flockParams(params)),
+      ),
+      merge<number, number>({
+        src: [
+          shape,
+          params.spacingGain,
+          params.alignmentGain,
+          params.relative.map(({ x }) => x, KEEP_OPEN),
+        ],
+        ...KEEP_OPEN,
+      }),
+      () => {
+        const { x, y } = params.relative.deref()!
+        return fieldArrows(flockParams(params), x, y, DENSITY_SIDE, ARROWS_PER_SIDE)
+      },
+      handle(params.relative, RELATIVE_SPEEDS),
     ),
     ...keys(FLOCK_LABELS)
       .filter((name) => !FIELD.includes(name))

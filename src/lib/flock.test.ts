@@ -3,9 +3,12 @@ import {
   FLOCK_BOUNDS,
   FLOCK_DEFAULTS,
   advance,
+  fieldArrows,
   fieldLevels,
   flock,
   goal,
+  neighbourWeight,
+  pairAcceleration,
   spacingForce,
   step,
 } from './flock'
@@ -92,6 +95,71 @@ describe('spacingForce', () => {
     expect(spacingForce(FLOCK_DEFAULTS, 11)).toBeGreaterThan(0)
     expect(spacingForce(FLOCK_DEFAULTS, 12)).toBe(0)
     expect(spacingForce(FLOCK_DEFAULTS, 0)).toBeCloseTo(0, 9)
+  })
+})
+
+describe('pairAcceleration', () => {
+  const GAINS = { ...NO_GOAL, spacingGain: 2, alignmentGain: 3 }
+
+  it('is the spacing force along the line to the agent when nothing moves', () => {
+    const [ax, ay] = pairAcceleration(GAINS, 6, 0, 0, 0)
+
+    expect(ax).toBeCloseTo(-2 * spacingForce(GAINS, 6), 9)
+    expect(ax).toBeGreaterThan(0)
+    expect(ay).toBeCloseTo(0, 9)
+  })
+
+  it('is the change of velocity that a step gives a moving neighbour', () => {
+    for (const apart of [3, 8, 10, 11, 11.9]) {
+      const state = flock(2, Float32Array.of(0, 0, apart * 0.6, apart * 0.8))
+      state.rates.set([0, 0, 3, -2])
+      step(state, GAINS, REST, 0.001)
+      const [ax, ay] = pairAcceleration(GAINS, apart * 0.6, apart * 0.8, 3, -2)
+
+      expect((state.rates[2] - 3) / 0.001, `x at ${apart}`).toBeCloseTo(ax, 2)
+      expect((state.rates[3] + 2) / 0.001, `y at ${apart}`).toBeCloseTo(ay, 2)
+    }
+  })
+
+  it('is zero beyond the range, whatever the relative velocity', () => {
+    expect(pairAcceleration(GAINS, 9, 9, 20, -20).map(Math.abs)).toEqual([0, 0])
+    expect(neighbourWeight(GAINS, 12)).toBe(0)
+    expect(neighbourWeight(GAINS, 1)).toBe(1)
+  })
+})
+
+describe('fieldArrows', () => {
+  const arrowAt = (arrows: Float32Array, row: number, column: number) => arrows.subarray((row * 8 + column) * 4, (row * 8 + column) * 4 + 4)
+
+  it('gives one arrow per cell, each in the middle of its cell', () => {
+    const arrows = fieldArrows(FLOCK_DEFAULTS, 0, 0, 96, 8)
+
+    expect(arrows.length).toBe(256)
+    expect([...arrowAt(arrows, 0, 0).subarray(0, 2)]).toEqual([6, 6])
+    expect([...arrowAt(arrows, 7, 7).subarray(0, 2)]).toEqual([90, 90])
+  })
+
+  it('points along the line to the agent when nothing moves', () => {
+    const arrows = fieldArrows(FLOCK_DEFAULTS, 0, 0, 96, 8)
+    for (let row = 0; row < 8; row++)
+      for (let column = 0; column < 8; column++) {
+        const [x, y, dx, dy] = arrowAt(arrows, row, column)
+        expect((x - 48) * dy - (y - 48) * dx, `${row}, ${column}`).toBeCloseTo(0, 3)
+      }
+  })
+
+  it('gains a part against the relative velocity near the agent, and none beyond the range', () => {
+    const still = fieldArrows(FLOCK_DEFAULTS, 0, 0, 96, 8)
+    const moving = fieldArrows(FLOCK_DEFAULTS, 20, 0, 96, 8)
+
+    expect(arrowAt(moving, 3, 3)[2]).toBeLessThan(arrowAt(still, 3, 3)[2])
+    expect([...arrowAt(moving, 0, 0)]).toEqual([...arrowAt(still, 0, 0)])
+  })
+
+  it('never draws an arrow longer than its cell', () => {
+    const arrows = fieldArrows({ ...FLOCK_DEFAULTS, repulsion: 20, spacingGain: 10 }, 24, 24, 96, 8)
+    for (let at = 0; at < arrows.length; at += 4)
+      expect(Math.hypot(arrows[at + 2], arrows[at + 3])).toBeLessThan(12)
   })
 })
 
