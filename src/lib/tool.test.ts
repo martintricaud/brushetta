@@ -80,6 +80,16 @@ describe('the Shape control', () => {
   })
 })
 
+describe('the number controls of Sortilege', () => {
+  it('compare speed and scale by ratio', () => {
+    const names = sortilege.controls.flatMap((control) =>
+      control.kind === 'number' ? [control.domain.name] : [],
+    )
+
+    expect(names).toEqual(['ratios from 1 to 1000000', 'ratios from 2 to 512'])
+  })
+})
+
 describe('the Mask control', () => {
   const maskControl = sortilege.controls.find(
     (control): control is RasterControl => control.kind === 'raster',

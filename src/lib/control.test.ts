@@ -3,6 +3,8 @@ import type { Stream } from '@thi.ng/rstream'
 import { keys } from 'remeda'
 import { describe, expect, it } from 'vitest'
 import { KEEP_OPEN } from './streams'
+import { whole } from 'oldowan'
+import { intervalOf } from './wiring'
 import type { Bounds } from './wiring'
 import { bounded, choice, file, raster } from './control'
 import type { ChoiceControl } from './control'
@@ -129,7 +131,7 @@ const LOUDNESS: Bounds = { min: 2, max: 11 }
 describe('bounded', () => {
   it('advertises the bounds it holds the parameter within', () => {
     const param = reactive(5, KEEP_OPEN)
-    const field = bounded('Loudness', param, LOUDNESS)
+    const field = bounded('Loudness', param, intervalOf(LOUDNESS))
 
     expect(field.kind).toBe('number')
     expect(field.label).toBe('Loudness')
@@ -139,7 +141,7 @@ describe('bounded', () => {
 
   it('writes a value inside the bounds into the parameter', () => {
     const param = reactive(5, KEEP_OPEN)
-    const field = bounded('Loudness', param, LOUDNESS)
+    const field = bounded('Loudness', param, intervalOf(LOUDNESS))
 
     field.set(7)
     expect(param.deref()).toBe(7)
@@ -151,7 +153,7 @@ describe('bounded', () => {
 
   it('leaves the parameter alone rather than writing a value outside the bounds', () => {
     const param = reactive(5, KEEP_OPEN)
-    const field = bounded('Loudness', param, LOUDNESS)
+    const field = bounded('Loudness', param, intervalOf(LOUDNESS))
 
     field.set(LOUDNESS.max + 1)
     expect(param.deref()).toBe(5)
@@ -165,7 +167,7 @@ describe('bounded', () => {
 
   it('delivers the parameter through the store contract', () => {
     const param = reactive(5, KEEP_OPEN)
-    const field = bounded('Loudness', param, LOUDNESS)
+    const field = bounded('Loudness', param, intervalOf(LOUDNESS))
 
     const seen: number[] = []
     const subscription = field.value.subscribe((value) => seen.push(value))
@@ -174,6 +176,28 @@ describe('bounded', () => {
     param.next(3)
 
     expect(seen).toEqual([5, 9])
+  })
+})
+
+describe('bounded, over a domain', () => {
+  it('exposes its domain and reads the value of the parameter', () => {
+    const param = reactive(5, KEEP_OPEN)
+    const field = bounded('Loudness', param, intervalOf(LOUDNESS))
+
+    expect(field.domain.name).toBe('reals from 2 to 11')
+    param.next(7.5)
+    expect(field.read()).toBe(7.5)
+  })
+
+  it('refuses a number that is not a member of the domain', () => {
+    const param = reactive(5, KEEP_OPEN)
+    const field = bounded('Count', param, whole(intervalOf({ min: 1, max: 2000 })))
+
+    field.set(2.5)
+    field.set(2001)
+    expect(param.deref()).toBe(5)
+    field.set(250)
+    expect(param.deref()).toBe(250)
   })
 })
 

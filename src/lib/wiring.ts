@@ -1,4 +1,6 @@
 import type { Stream } from '@thi.ng/rstream'
+import { interval, ratio } from 'oldowan'
+import type { Domain } from 'oldowan'
 import { clamp } from 'remeda'
 import type { InputStreams } from './streams'
 
@@ -16,6 +18,10 @@ export const Bounds = {
     max: Math.min(a.max, b.max),
   }),
 }
+
+export const intervalOf = (bounds: Bounds): Domain => interval(bounds.min, bounds.max)
+
+export const ratioOf = (bounds: Bounds): Domain => ratio(bounds.min, bounds.max)
 
 export const SPEED_BOUNDS: Bounds = { min: 1, max: 1_000_000 }
 

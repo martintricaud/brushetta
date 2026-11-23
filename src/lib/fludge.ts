@@ -1,8 +1,9 @@
 import { reactive } from '@thi.ng/rstream'
+import { whole } from 'oldowan'
 import { keys, mapValues } from 'remeda'
 import { KEEP_OPEN, frameClock } from './streams'
 import type { InputStreams } from './streams'
-import { SCALE_BOUNDS, scaleByWheel } from './wiring'
+import { SCALE_BOUNDS, intervalOf, ratioOf, scaleByWheel } from './wiring'
 import { activeRaster, markDirty } from './document'
 import type { Document, RasterLayer } from './document'
 import { blitRegion } from './surface'
@@ -64,7 +65,7 @@ export const fludgeControls = (
     params.density.next(image)
   }
   return [
-    bounded('Agents', params.count, FLUDGE_BOUNDS.count),
+    bounded('Agents', params.count, whole(intervalOf(FLUDGE_BOUNDS.count))),
     choice(
       'Density',
       params.density,
@@ -74,11 +75,15 @@ export const fludgeControls = (
     ),
     raster('Start positions', params.density, DENSITY_SIDE, ({ levels }) => levels),
     file('Density image', (picked) => void load(picked)),
-    bounded('Scale (half-side of the start square in pixels)', params.scale, SCALE_BOUNDS),
+    bounded('Scale (half-side of the start square in pixels)', params.scale, ratioOf(SCALE_BOUNDS)),
     ...keys(FLOCK_LABELS).map((name) =>
-      bounded(FLOCK_LABELS[name], params[name], FLOCK_BOUNDS[name]),
+      bounded(
+        FLOCK_LABELS[name],
+        params[name],
+        (name === 'spacing' ? ratioOf : intervalOf)(FLOCK_BOUNDS[name]),
+      ),
     ),
-    bounded('Speed (simulated seconds per frame)', params.speed, FLUDGE_BOUNDS.speed),
+    bounded('Speed (simulated seconds per frame)', params.speed, ratioOf(FLUDGE_BOUNDS.speed)),
     choice(
       'Brush',
       params.brush,
@@ -86,7 +91,7 @@ export const fludgeControls = (
       ({ id }) => id,
       ({ label }) => label,
     ),
-    bounded('Brush width (pixels)', params.width, FLUDGE_BOUNDS.width),
+    bounded('Brush width (pixels)', params.width, intervalOf(FLUDGE_BOUNDS.width)),
   ]
 }
 

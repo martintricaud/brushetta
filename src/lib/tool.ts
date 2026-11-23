@@ -4,7 +4,7 @@ import { Vec2 } from '@thi.ng/vectors/vec2'
 import { keys } from 'remeda'
 import { KEEP_OPEN } from './streams'
 import type { InputStreams } from './streams'
-import { SCALE_BOUNDS, SPEED_BOUNDS, applyWiring, scaleByWheel } from './wiring'
+import { SCALE_BOUNDS, SPEED_BOUNDS, applyWiring, ratioOf, scaleByWheel } from './wiring'
 import { attachRule } from './apply'
 import type { Document } from './document'
 import { SHAPES, circle } from './shape'
@@ -113,8 +113,8 @@ const controls: readonly Control[] = [
     (rank) => rank,
     (rank) => RANK_LABELS[rank],
   ),
-  bounded('Speed (operations per frame)', params.speed, SPEED_BOUNDS),
-  bounded('Scale (mask radius in pixels)', params.scale, SCALE_BOUNDS),
+  bounded('Speed (operations per frame)', params.speed, ratioOf(SPEED_BOUNDS)),
+  bounded('Scale (mask radius in pixels)', params.scale, ratioOf(SCALE_BOUNDS)),
 ]
 
 /** Closes over the parameters, so tools of unlike parameters fit one list. */

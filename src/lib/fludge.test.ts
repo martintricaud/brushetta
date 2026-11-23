@@ -104,6 +104,24 @@ describe('the parameters of Fludge', () => {
     }
   })
 
+  it('gives each number control the domain of its quantity', () => {
+    const names = Object.fromEntries(
+      fludgeControls(createFludgeParams()).flatMap((control) =>
+        control.kind === 'number' ? [[control.label.split(' (')[0], control.domain.name]] : [],
+      ),
+    )
+
+    expect(names).toMatchObject({
+      Agents: 'whole reals from 1 to 2000',
+      Scale: 'ratios from 2 to 512',
+      Spacing: 'ratios from 2 to 200',
+      Speed: 'ratios from 0.001 to 0.5',
+      'Brush width': 'reals from 1 to 128',
+      Attraction: 'reals from 0.1 to 20',
+      'Goal velocity gain': 'reals from 0 to 10',
+    })
+  })
+
   it('is offered by the tool named Fludge', () => {
     expect(fludge.name).toBe('Fludge')
     expect(fludge.controls.length).toBe(18)

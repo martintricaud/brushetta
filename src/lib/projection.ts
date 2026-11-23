@@ -11,7 +11,7 @@ import { KEEP_OPEN, frameClock } from './streams'
 import type { InputStreams } from './streams'
 import { Region } from './surface'
 import { createOutlineParams, defineTool, outlineWiring } from './tool'
-import { SCALE_BOUNDS, scaleByWheel } from './wiring'
+import { SCALE_BOUNDS, ratioOf, scaleByWheel } from './wiring'
 import type { Bounds } from './wiring'
 
 export const SPEED_BOUNDS: Bounds = { min: 0.1, max: 100 }
@@ -134,8 +134,8 @@ export const projection = defineTool({
   name: 'Projection',
   params,
   controls: [
-    bounded('Speed (pixels per frame)', params.speed, SPEED_BOUNDS),
-    bounded('Scale (capture radius in pixels)', params.scale, SCALE_BOUNDS),
+    bounded('Speed (pixels per frame)', params.speed, ratioOf(SPEED_BOUNDS)),
+    bounded('Scale (capture radius in pixels)', params.scale, ratioOf(SCALE_BOUNDS)),
   ],
   wiring: [
     ...outlineWiring,

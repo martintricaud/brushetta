@@ -1,7 +1,8 @@
 import type { Stream } from '@thi.ng/rstream'
 import { mapStore, toStore } from './streams'
 import type { Readable } from './streams'
-import type { Bounds } from './wiring'
+import { member } from 'oldowan'
+import type { Domain } from 'oldowan'
 
 export interface ChoiceControl {
   readonly kind: 'choice'
@@ -15,8 +16,10 @@ export interface NumberControl {
   readonly kind: 'number'
   readonly label: string
   readonly value: Readable<number>
+  readonly domain: Domain
   readonly min: number
   readonly max: number
+  read(): number
   set(value: number): void
 }
 
@@ -38,14 +41,16 @@ export const choice = <T>(
   },
 })
 
-export const bounded = (label: string, param: Stream<number>, bounds: Bounds): NumberControl => ({
+export const bounded = (label: string, param: Stream<number>, domain: Domain): NumberControl => ({
   kind: 'number',
   label,
   value: toStore(param),
-  min: bounds.min,
-  max: bounds.max,
+  domain,
+  min: domain.chart.bounds[0],
+  max: domain.chart.bounds[1],
+  read: () => param.deref() ?? domain.chart.bounds[0],
   set: (value) => {
-    if (value >= bounds.min && value <= bounds.max) param.next(value)
+    if (member(domain, value)) param.next(value)
   },
 })
 

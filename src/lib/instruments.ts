@@ -24,6 +24,7 @@ const perform = (name: string): void => {
     heldPerformer(machine, router, name, containerCommandType, (command) => {
       if (command.kind === 'add') return enrolled(name)?.add(command.of, command.place)
       if (command.kind === 'remove') return enrolled(name)?.remove(command.ids)
+      if (command.kind !== 'move') return
       const reached = placedIn(name)?.placed
       const at = reached?.position(command.id)
       if (at !== undefined) reached?.move(command.id, command.to(at))
