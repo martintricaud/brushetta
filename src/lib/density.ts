@@ -1,6 +1,7 @@
 import { Vec2 } from '@thi.ng/vectors/vec2'
 import { coverage } from './render'
-import { SHAPES, circle } from './shape'
+import { SHAPES, circle, square } from './shape'
+import { context2d } from './surface'
 import type { Shape } from './shape'
 
 export const DENSITY_SIDE = 96
@@ -47,6 +48,44 @@ const gaussianLevels = (): Uint8ClampedArray => {
 export const gaussian = density('gaussian', 'Gaussian', DENSITY_SIDE, gaussianLevels(), circle)
 
 export const DENSITIES: readonly Density[] = [...SHAPES.map(uniformOver), gaussian]
+
+/** Uniform until an image is loaded into its levels. */
+export const imageDensity = (): Density =>
+  density(
+    'image',
+    'Image',
+    DENSITY_SIDE,
+    new Uint8ClampedArray(DENSITY_SIDE * DENSITY_SIDE).fill(255),
+    square,
+  )
+
+/** Luma, scaled by opacity. */
+export const greyOf = (rgba: Uint8ClampedArray): Uint8ClampedArray => {
+  const levels = new Uint8ClampedArray(rgba.length >> 2)
+  for (let at = 0; at < levels.length; at++) {
+    const from = at * 4
+    levels[at] =
+      ((0.2126 * rgba[from] + 0.7152 * rgba[from + 1] + 0.0722 * rgba[from + 2]) * rgba[from + 3]) /
+      255
+  }
+  return levels
+}
+
+/** Stretched to the square of a density. */
+export const levelsOfFile = async (file: Blob): Promise<Uint8ClampedArray> => {
+  const bitmap = await createImageBitmap(file)
+  try {
+    const canvas = Object.assign(document.createElement('canvas'), {
+      width: DENSITY_SIDE,
+      height: DENSITY_SIDE,
+    })
+    const context = context2d(canvas)
+    context.drawImage(bitmap, 0, 0, DENSITY_SIDE, DENSITY_SIDE)
+    return greyOf(context.getImageData(0, 0, DENSITY_SIDE, DENSITY_SIDE).data)
+  } finally {
+    bitmap.close()
+  }
+}
 
 /** Positions in the unit square, x then y. */
 export const sample = (from: Density, count: number, random: () => number): Float32Array => {

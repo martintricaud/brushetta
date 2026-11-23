@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { DENSITIES, DENSITY_SIDE, density, gaussian, sample, uniformOver } from './density'
+import {
+  DENSITIES,
+  DENSITY_SIDE,
+  density,
+  gaussian,
+  greyOf,
+  imageDensity,
+  sample,
+  uniformOver,
+} from './density'
 import { circle, square } from './shape'
 
 const seeded = (seed: number) => (): number => {
@@ -80,5 +89,32 @@ describe('the built-in densities', () => {
       'Gaussian',
     ])
     expect(DENSITIES.every(({ outline }) => outline.forms.length > 0)).toBe(true)
+  })
+})
+
+describe('greyOf', () => {
+  it('gives 255 for opaque white, 0 for opaque black, and 0 for any transparent pixel', () => {
+    const rgba = Uint8ClampedArray.of(255, 255, 255, 255, 0, 0, 0, 255, 255, 255, 255, 0, 90, 200, 30, 0)
+
+    expect([...greyOf(rgba)]).toEqual([255, 0, 0, 0])
+  })
+
+  it('weighs green above red, and red above blue', () => {
+    const [red, green, blue] = greyOf(
+      Uint8ClampedArray.of(255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255),
+    )
+
+    expect(green).toBeGreaterThan(red)
+    expect(red).toBeGreaterThan(blue)
+  })
+})
+
+describe('imageDensity', () => {
+  it('is a uniform square of its own until an image is loaded', () => {
+    const one = imageDensity()
+
+    expect(one.levels.every((level) => level === 255)).toBe(true)
+    expect(one.levels.length).toBe(DENSITY_SIDE * DENSITY_SIDE)
+    expect(imageDensity().levels).not.toBe(one.levels)
   })
 })

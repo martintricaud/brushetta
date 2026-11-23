@@ -2,6 +2,7 @@
   import ChoiceControl from './ChoiceControl.svelte'
   import NumberControl from './NumberControl.svelte'
   import RasterControl from './RasterControl.svelte'
+  import FileControl from './FileControl.svelte'
   import type { Control } from '../control'
 
   let { controls }: { controls: readonly Control[] } = $props()
@@ -14,8 +15,10 @@
       <ChoiceControl {control} />
     {:else if control.kind === 'number'}
       <NumberControl {control} />
-    {:else}
+    {:else if control.kind === 'raster'}
       <RasterControl {control} />
+    {:else}
+      <FileControl {control} />
     {/if}
   {/each}
 </div>

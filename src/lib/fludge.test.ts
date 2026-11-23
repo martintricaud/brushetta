@@ -7,7 +7,7 @@ import { applyWiring } from './wiring'
 import { addVectorLayer, createDocument } from './document'
 import type { RasterLayer } from './document'
 import { Region } from './surface'
-import { DENSITIES } from './density'
+import { DENSITIES, DENSITY_SIDE } from './density'
 import { advance } from './flock'
 import { attachFludge, createFludgeParams, fludge, fludgeControls, fludgeWiring, spawn } from './fludge'
 import type { FludgeParams } from './fludge'
@@ -80,9 +80,9 @@ describe('the parameters of Fludge', () => {
     const params = createFludgeParams()
     const labels = fludgeControls(params).map(({ label }) => label)
 
-    expect(labels.length).toBe(17)
-    expect(new Set(labels).size).toBe(17)
-    expect(labels.slice(0, 3)).toEqual(['Agents', 'Density', 'Start positions'])
+    expect(labels.length).toBe(18)
+    expect(new Set(labels).size).toBe(18)
+    expect(labels.slice(0, 4)).toEqual(['Agents', 'Density', 'Start positions', 'Density image'])
   })
 
   it('refuses a number outside the bounds of its control', () => {
@@ -106,7 +106,31 @@ describe('the parameters of Fludge', () => {
 
   it('is offered by the tool named Fludge', () => {
     expect(fludge.name).toBe('Fludge')
-    expect(fludge.controls.length).toBe(17)
+    expect(fludge.controls.length).toBe(18)
+  })
+})
+
+describe('the Density image control', () => {
+  it('loads the levels of the picked image into the entry Image, and selects it', async () => {
+    const params = createFludgeParams()
+    const levels = Uint8ClampedArray.from({ length: DENSITY_SIDE * DENSITY_SIDE }, (_, at) => at % 256)
+    const controls = fludgeControls(params, () => Promise.resolve(levels))
+    const choose = controls.find((control) => control.kind === 'choice')!
+    const load = controls.find((control) => control.kind === 'file')!
+    const chosen: string[] = []
+    choose.value.subscribe((id) => chosen.push(id))
+
+    expect(choose.options.at(-1)).toEqual(['image', 'Image'])
+    load.load(new Blob())
+    await Promise.resolve()
+    await Promise.resolve()
+
+    expect(chosen).toEqual(['circle', 'image'])
+    expect(params.density.deref()?.levels).toEqual(levels)
+
+    choose.choose('circle')
+    choose.choose('image')
+    expect(params.density.deref()?.levels).toEqual(levels)
   })
 })
 

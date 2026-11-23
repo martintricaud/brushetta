@@ -64,4 +64,13 @@ export const raster = <T>(
 
 export type RasterControl = ReturnType<typeof raster>
 
-export type Control = ChoiceControl | NumberControl | RasterControl
+/** Hands the image file the user picks to `load`. */
+export const file = (label: string, load: (picked: Blob) => void) => ({
+  kind: 'file' as const,
+  label,
+  load,
+})
+
+export type FileControl = ReturnType<typeof file>
+
+export type Control = ChoiceControl | NumberControl | RasterControl | FileControl

@@ -6,9 +6,9 @@ import { SCALE_BOUNDS, scaleByWheel } from './wiring'
 import { activeRaster, markDirty } from './document'
 import type { Document, RasterLayer } from './document'
 import { blitRegion } from './surface'
-import { bounded, choice, raster } from './control'
+import { bounded, choice, file, raster } from './control'
 import type { Control } from './control'
-import { DENSITIES, DENSITY_SIDE, sample } from './density'
+import { DENSITIES, DENSITY_SIDE, imageDensity, levelsOfFile, sample } from './density'
 import { FLOCK_BOUNDS, FLOCK_DEFAULTS, advance, flock, goal } from './flock'
 import type { FlockParams } from './flock'
 import { smudge, smudger } from './smudge'
@@ -53,28 +53,42 @@ const FLOCK_LABELS: Readonly<Record<keyof FlockParams, string>> = {
   goalVelocityGain: 'Goal velocity gain',
 }
 
-export const fludgeControls = (params: FludgeParams): readonly Control[] => [
-  bounded('Agents', params.count, FLUDGE_BOUNDS.count),
-  choice(
-    'Density',
-    params.density,
-    DENSITIES,
-    ({ id }) => id,
-    ({ label }) => label,
-  ),
-  raster('Start positions', params.density, DENSITY_SIDE, ({ levels }) => levels),
-  bounded('Scale (half-side of the start square in pixels)', params.scale, SCALE_BOUNDS),
-  ...keys(FLOCK_LABELS).map((name) => bounded(FLOCK_LABELS[name], params[name], FLOCK_BOUNDS[name])),
-  bounded('Speed (simulated seconds per frame)', params.speed, FLUDGE_BOUNDS.speed),
-  choice(
-    'Brush',
-    params.brush,
-    BRUSHES,
-    ({ id }) => id,
-    ({ label }) => label,
-  ),
-  bounded('Brush width (pixels)', params.width, FLUDGE_BOUNDS.width),
-]
+export const fludgeControls = (
+  params: FludgeParams,
+  read: (picked: Blob) => Promise<Uint8ClampedArray> = levelsOfFile,
+): readonly Control[] => {
+  // The last image loaded: each load overwrites its levels.
+  const image = imageDensity()
+  const load = async (picked: Blob): Promise<void> => {
+    image.levels.set(await read(picked))
+    params.density.next(image)
+  }
+  return [
+    bounded('Agents', params.count, FLUDGE_BOUNDS.count),
+    choice(
+      'Density',
+      params.density,
+      [...DENSITIES, image],
+      ({ id }) => id,
+      ({ label }) => label,
+    ),
+    raster('Start positions', params.density, DENSITY_SIDE, ({ levels }) => levels),
+    file('Density image', (picked) => void load(picked)),
+    bounded('Scale (half-side of the start square in pixels)', params.scale, SCALE_BOUNDS),
+    ...keys(FLOCK_LABELS).map((name) =>
+      bounded(FLOCK_LABELS[name], params[name], FLOCK_BOUNDS[name]),
+    ),
+    bounded('Speed (simulated seconds per frame)', params.speed, FLUDGE_BOUNDS.speed),
+    choice(
+      'Brush',
+      params.brush,
+      BRUSHES,
+      ({ id }) => id,
+      ({ label }) => label,
+    ),
+    bounded('Brush width (pixels)', params.width, FLUDGE_BOUNDS.width),
+  ]
+}
 
 export const fludgeWiring = [
   ...outlineWiring,
@@ -85,7 +99,9 @@ export const fludgeWiring = [
     }),
   // The outline before the press is that of the density.
   (_inputs: InputStreams, params: FludgeParams) =>
-    params.density.subscribe({ next: ({ outline }) => params.shape.next(outline) }),
+    params.density.subscribe({
+      next: ({ outline }) => params.shape.next(outline),
+    }),
 ]
 
 /** A flock sampled from the density, in the square centred on the pointer whose half-side is the scale. */

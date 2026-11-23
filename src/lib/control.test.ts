@@ -4,7 +4,7 @@ import { keys } from 'remeda'
 import { describe, expect, it } from 'vitest'
 import { KEEP_OPEN } from './streams'
 import type { Bounds } from './wiring'
-import { bounded, choice, raster } from './control'
+import { bounded, choice, file, raster } from './control'
 import type { ChoiceControl } from './control'
 
 /** Stands in for a tool's own union. */
@@ -205,5 +205,18 @@ describe('raster', () => {
       [0, 5],
       [0, 5, 10, 15],
     ])
+  })
+})
+
+describe('file', () => {
+  it('hands the picked file to its function', () => {
+    const seen: Blob[] = []
+    const field = file('Picture', (picked) => seen.push(picked))
+    const picked = new Blob(['x'])
+
+    field.load(picked)
+
+    expect(field.kind).toBe('file')
+    expect(seen).toEqual([picked])
   })
 })
