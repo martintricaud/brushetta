@@ -1,6 +1,24 @@
 import { describe, expect, it } from 'vitest'
-import { pointRegion, viewViolations } from 'oldowan'
-import { Marks, enrol, enrolPlaced, enrolled, holds, marks, marksOf, placedIn, placesView } from './container'
+import { reactive } from '@thi.ng/rstream'
+import { interval, pointRegion, viewViolations, whole } from 'oldowan'
+import type { Domain } from 'oldowan'
+import {
+  Marks,
+  claim,
+  claimed,
+  enrol,
+  enrolNumber,
+  enrolPlaced,
+  enrolled,
+  holds,
+  marks,
+  marksOf,
+  numbersPlaced,
+  placedIn,
+  placesView,
+} from './container'
+import { bounded } from './control'
+import { KEEP_OPEN } from './streams'
 import type { Container, Placed } from './container'
 
 const container = (): Container => ({ kinds: () => [], add: () => {}, remove: () => {} })
@@ -82,5 +100,43 @@ describe('placesView', () => {
 
   it('agrees with itself in both directions on samples', () => {
     expect(viewViolations(view, [pointRegion(15, 15), pointRegion(55, 55), pointRegion(30, 30)], ['a', 'b'])).toEqual([])
+  })
+})
+
+describe('numbersPlaced', () => {
+  const field = (domain: Domain, start: number) => {
+    const param = reactive(start, KEEP_OPEN)
+    return { param, leave: enrolNumber('Level', bounded('Level', param, domain)) }
+  }
+
+  it('gives a number one axis, laid out by the chart of its domain', () => {
+    const domain = interval(0, 10)
+    const { leave } = field(domain, 2)
+
+    expect(numbersPlaced.position('Level')).toEqual({ x: 2, y: 0 })
+    expect(numbersPlaced.charts?.('Level')).toEqual({ x: domain.chart, y: null })
+    leave()
+    expect(numbersPlaced.position('Level')).toBeUndefined()
+    expect(numbersPlaced.charts?.('Level')).toBeUndefined()
+  })
+
+  it('brings a moved value into the domain before it writes it', () => {
+    const { param, leave } = field(whole(interval(1, 2000)), 100)
+
+    numbersPlaced.move('Level', { x: 130.4, y: 55 })
+    expect(param.deref()).toBe(130)
+    numbersPlaced.move('Level', { x: 5000, y: 0 })
+    expect(param.deref()).toBe(2000)
+    leave()
+  })
+})
+
+describe('claim', () => {
+  it('marks containers as taken by the tool in hand until it is released', () => {
+    const release = claim(['numbers', 'layers'])
+
+    expect([claimed('numbers'), claimed('layers'), claimed('boxes')]).toEqual([true, true, false])
+    release()
+    expect(claimed('numbers')).toBe(false)
   })
 })

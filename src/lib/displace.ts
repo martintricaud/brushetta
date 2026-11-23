@@ -9,8 +9,8 @@ import {
   offsetChart,
   pickUp,
 } from 'oldowan'
-import type { ContainerInput, Freedom, Hit, PlaneInput } from 'oldowan'
-import { Marks, marks, placedIn } from './container'
+import type { Chart, ContainerInput, Freedom, Hit, PlaneInput } from 'oldowan'
+import { Marks, claimed, marks, placedIn } from './container'
 import { listen, machine, targets, views } from './instruments'
 import { createOutlineParams, defineTool } from './tool'
 
@@ -21,7 +21,7 @@ let selected = false
 
 export const displaceTakes = (hit: Hit): boolean => {
   const reached = placedIn(hit.container)
-  return reached !== undefined && (reached.always || selected)
+  return reached !== undefined && !claimed(hit.container) && (reached.always || selected)
 }
 
 /** One pixel per unit. */
@@ -32,17 +32,21 @@ const freedom = (origin: number, extent: number, value: number): Freedom => ({
 
 const pressOn = (hit: Hit | undefined): PlaneInput => {
   const element = hit?.element
-  const at = hit === undefined || element === undefined ? undefined : placedIn(hit.container)?.placed.position(element)
+  const reached = hit === undefined ? undefined : placedIn(hit.container)?.placed
+  const at = element === undefined ? undefined : reached?.position(element)
   const frame = hit === undefined ? undefined : views.get(hit.container)?.rect()
   if (hit === undefined || element === undefined || at === undefined || frame === undefined)
     return { kind: 'press', target: null }
+  const own = reached?.charts?.(element)
+  const along = (chart: Chart<number> | null, value: number): Freedom | null =>
+    chart && { chart, value }
   return {
     kind: 'press',
     target: {
       container: hit.container,
       element,
-      x: freedom(frame.left, frame.right - frame.left, at.x),
-      y: freedom(frame.top, frame.bottom - frame.top, at.y),
+      x: own ? along(own.x, at.x) : freedom(frame.left, frame.right - frame.left, at.x),
+      y: own ? along(own.y, at.y) : freedom(frame.top, frame.bottom - frame.top, at.y),
     },
   }
 }

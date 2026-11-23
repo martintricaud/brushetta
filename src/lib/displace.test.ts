@@ -1,6 +1,10 @@
 import type { ContainerInput, Hit, Pt } from 'oldowan'
 import { afterEach, describe, expect, it } from 'vitest'
-import { Marks, marks, placesView } from './container'
+import { reactive } from '@thi.ng/rstream'
+import { interval, whole } from 'oldowan'
+import { Marks, claim, enrolNumber, marks, numbersPlaced, placesView } from './container'
+import { bounded } from './control'
+import { KEEP_OPEN } from './streams'
 import type { Placed } from './container'
 import { attachDisplace, displaceInput, displaceTakes, displaceTool } from './displace'
 import type { Document } from './document'
@@ -96,5 +100,60 @@ describe('Displace, run on oldowan', () => {
 
     release.pop()?.()
     expect(marks.deref()).toEqual(Marks.none)
+  })
+})
+
+describe('Displace on a number', () => {
+  const NUMBERS: Hit = { container: 'numbers', kinds: [], element: 'Level', place: { x: 0, y: 0, index: undefined } }
+
+  const field = (domain: Parameters<typeof bounded>[2], start: number) => {
+    const param = reactive(start, KEEP_OPEN)
+    release.push(enrolNumber('Level', bounded('Level', param, domain)))
+    release.push(registerPlaced('numbers', numbersPlaced, true))
+    release.push(registerView(placesView('numbers', () => ({ left: 0, top: 0, right: 800, bottom: 600 }), () => [])))
+    release.push(attachDisplace(new EventTarget()))
+    return param
+  }
+
+  it('changes an interval by half over 100 pixels, and back', () => {
+    const param = field(interval(0, 10), 2)
+
+    displaceInput(pointer('down', 300, 200, NUMBERS))
+    displaceInput(pointer('move', 400, 200, NUMBERS))
+    expect(param.deref()).toBeCloseTo(7, 9)
+    displaceInput(pointer('move', 300, 200))
+    expect(param.deref()).toBeCloseTo(2, 9)
+    displaceInput(pointer('up', 300, 200))
+  })
+
+  it('stops at the end of the domain, and gives whole numbers in a whole domain', () => {
+    const param = field(whole(interval(1, 2000)), 100)
+
+    displaceInput(pointer('down', 300, 200, NUMBERS))
+    displaceInput(pointer('move', 300.37, 200, NUMBERS))
+    expect(Number.isInteger(param.deref())).toBe(true)
+    displaceInput(pointer('move', 303, 200, NUMBERS))
+    expect(param.deref()).toBe(130)
+    displaceInput(pointer('move', 900, 200))
+    expect(param.deref()).toBe(2000)
+    displaceInput(pointer('up', 900, 200))
+  })
+
+  it('ignores a vertical move', () => {
+    const param = field(interval(0, 10), 2)
+
+    displaceInput(pointer('down', 300, 200, NUMBERS))
+    displaceInput(pointer('move', 300, 450, NUMBERS))
+    displaceInput(pointer('up', 300, 450))
+
+    expect(param.deref()).toBe(2)
+  })
+
+  it('leaves a number to the tool in hand that claims it', () => {
+    field(interval(0, 10), 2)
+
+    expect(displaceTakes(NUMBERS)).toBe(true)
+    release.push(claim(['numbers']))
+    expect(displaceTakes(NUMBERS)).toBe(false)
   })
 })

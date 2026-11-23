@@ -18,7 +18,7 @@
     verticesPlaced,
     verticesView,
   } from './lib/document'
-  import { Marks, marks, marksOf, placesView } from './lib/container'
+  import { Marks, marks, marksOf, numbersPlaced, placesView } from './lib/container'
   import { registerContainer, registerPlaced, registerView } from './lib/instruments'
   import { attachDisplace } from './lib/displace'
   import { addState, cancelAdd, chooseKind } from './lib/add'
@@ -86,6 +86,8 @@
 
   const viewport = () => ({ width: window.innerWidth, height: window.innerHeight })
 
+  const wholeWindow = () => ({ left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight })
+
   const titles = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('[data-container="boxes"]')]
 
   const room = (boxId: number) => {
@@ -95,11 +97,22 @@
 
   $effect(() => registerPlaced('boxes', boxesPlaced(layers, room), true))
   $effect(() => registerPlaced('vertices', verticesPlaced(layers)))
+  $effect(() => registerPlaced('numbers', numbersPlaced, true))
+  $effect(() =>
+    registerView(
+      placesView('numbers', wholeWindow, () =>
+        [...document.querySelectorAll<HTMLElement>('[data-container="numbers"]')].map((shown) => [
+          shown.dataset.element ?? '',
+          shown.getBoundingClientRect(),
+        ]),
+      ),
+    ),
+  )
   $effect(() =>
     registerView(
       placesView(
         'boxes',
-        () => ({ left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight }),
+        wholeWindow,
         () => titles().map((title) => [title.dataset.element ?? '', title.getBoundingClientRect()]),
       ),
     ),

@@ -40,12 +40,25 @@ button:active,
 }
 
 input:not([type='file']),
-select {
+select,
+output {
   border: var(--line);
   border-radius: var(--radius);
   padding: 2px 4px;
   background: Canvas;
   color: CanvasText;
+}
+
+output {
+  display: block;
+  min-width: 6em;
+}
+
+/* A number: dragged sideways to change it. */
+[data-container='numbers'] {
+  cursor: ew-resize;
+  touch-action: none;
+  user-select: none;
 }
 
 /* A picture among the fields of a tool. */

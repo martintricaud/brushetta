@@ -1,10 +1,10 @@
 import { reactive } from '@thi.ng/rstream'
 import { NO_MARKS, meets } from 'oldowan'
-import type { Kind, Marks as InstrumentMarks, Place, Pt, Rect, View } from 'oldowan'
+import type { Chart, Kind, Marks as InstrumentMarks, Place, Pt, Rect, View } from 'oldowan'
+import type { NumberControl } from './control'
 import { KEEP_OPEN, mapStore } from './streams'
 import type { Readable } from './streams'
 
-/** What an instrument's command reaches. */
 export interface Container {
   /** Empty when it can create nothing now. */
   kinds(): readonly Kind[]
@@ -25,9 +25,13 @@ export const enrolled = (name: string): Container | undefined => registry.get(na
 
 export const holds = (hit: { readonly container: string }): boolean => registry.has(hit.container)
 
+type Axes = { readonly x: Chart<number> | null; readonly y: Chart<number> | null }
+
 export interface Placed {
   position(id: string): Pt | undefined
   move(id: string, to: Pt): void
+  /** Without it, both axes are in pixels of the view. */
+  charts?(id: string): Axes | undefined
 }
 
 const placed = new Map<string, { readonly placed: Placed; readonly always: boolean }>()
@@ -41,6 +45,43 @@ export const enrolPlaced = (name: string, container: Placed, always = false): ((
 }
 
 export const placedIn = (name: string) => placed.get(name)
+
+const claims = new Set<string>()
+
+/** The tool in hand acts on these itself: a default instrument leaves them. */
+export const claim = (names: readonly string[]): (() => void) => {
+  for (const name of names) claims.add(name)
+  return () => {
+    for (const name of names) claims.delete(name)
+  }
+}
+
+export const claimed = (name: string): boolean => claims.has(name)
+
+const numbers = new Map<string, NumberControl>()
+
+export const enrolNumber = (id: string, control: NumberControl): (() => void) => {
+  numbers.set(id, control)
+  return () => {
+    if (numbers.get(id) === control) numbers.delete(id)
+  }
+}
+
+/** A number has one axis. */
+export const numbersPlaced: Placed = {
+  position: (id) => {
+    const control = numbers.get(id)
+    return control && { x: control.read(), y: 0 }
+  },
+  move: (id, to) => {
+    const control = numbers.get(id)
+    control?.set(control.domain.into(to.x))
+  },
+  charts: (id) => {
+    const control = numbers.get(id)
+    return control && { x: control.domain.chart, y: null }
+  },
+}
 
 export const placesView = (
   name: string,
