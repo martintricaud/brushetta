@@ -57,6 +57,52 @@ const sigma1 = (z: number): number => z / Math.sqrt(1 + z * z)
 const sigmaNorm = (squared: number, softness: number): number =>
   (Math.sqrt(1 + softness * squared) - 1) / softness
 
+/** The spacing term's force on an agent at `distance` from another: toward it when positive. */
+export const spacingForce = (params: FlockParams, distance: number): number => {
+  const { softness, attraction, repulsion, plateau } = params
+  const range = params.rangeRatio * params.spacing
+  const root = Math.sqrt(1 + softness * distance * distance)
+  const norm = (root - 1) / softness
+  const offset = Math.abs(attraction - repulsion) / Math.sqrt(4 * attraction * repulsion)
+  const settled = norm - sigmaNorm(params.spacing * params.spacing, softness) + offset
+  return distance >= range
+    ? 0
+    : (bump(norm / sigmaNorm(range * range, softness), plateau) *
+        0.5 *
+        ((attraction + repulsion) * sigma1(settled) + (attraction - repulsion)) *
+        distance) /
+        root
+}
+
+// In ranges.
+const FIELD_REACH = 1.25
+
+export const fieldReach = (params: FlockParams): number =>
+  FIELD_REACH * params.rangeRatio * params.spacing
+const FIELD_SAMPLES = 512
+
+/** The potential around one agent: 0 where a neighbour settles. Its fourth root, so the shallow well shows. */
+export const fieldLevels = (params: FlockParams, side: number): Uint8ClampedArray => {
+  const reach = fieldReach(params)
+  const step = (reach * Math.SQRT2) / FIELD_SAMPLES
+  const summed = new Float64Array(FIELD_SAMPLES + 1)
+  for (let at = 1; at <= FIELD_SAMPLES; at++)
+    summed[at] =
+      summed[at - 1] +
+      (0.5 * (spacingForce(params, (at - 1) * step) + spacingForce(params, at * step))) * step
+  const settled = summed[Math.min(FIELD_SAMPLES, Math.round(params.spacing / step))]
+  const highest = summed.reduce((most, value) => Math.max(most, value - settled), 0)
+  const levels = new Uint8ClampedArray(side * side)
+  const half = (side - 1) / 2
+  for (let row = 0; row < side; row++)
+    for (let column = 0; column < side; column++) {
+      const distance = (Math.hypot(column - half, row - half) / half) * reach
+      const potential = summed[Math.min(FIELD_SAMPLES, Math.round(distance / step))] - settled
+      levels[row * side + column] = highest > 0 ? 255 * Math.max(0, potential / highest) ** 0.25 : 0
+    }
+  return levels
+}
+
 const AHEAD = [
   [1, 0],
   [-1, 1],

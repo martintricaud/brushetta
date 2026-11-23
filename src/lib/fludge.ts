@@ -1,4 +1,4 @@
-import { reactive } from '@thi.ng/rstream'
+import { merge, reactive } from '@thi.ng/rstream'
 import { whole } from 'oldowan'
 import { keys, mapValues } from 'remeda'
 import { KEEP_OPEN, frameClock } from './streams'
@@ -10,7 +10,15 @@ import { blitRegion } from './surface'
 import { bounded, choice, file, raster } from './control'
 import type { Control } from './control'
 import { DENSITIES, DENSITY_SIDE, imageDensity, levelsOfFile, sample } from './density'
-import { FLOCK_BOUNDS, FLOCK_DEFAULTS, advance, flock, goal } from './flock'
+import {
+  FLOCK_BOUNDS,
+  FLOCK_DEFAULTS,
+  advance,
+  fieldLevels,
+  fieldReach,
+  flock,
+  goal,
+} from './flock'
 import type { FlockParams } from './flock'
 import { smudge, smudger } from './smudge'
 import { createOutlineParams, defineTool, outlineWiring } from './tool'
@@ -54,6 +62,19 @@ const FLOCK_LABELS: Readonly<Record<keyof FlockParams, string>> = {
   goalVelocityGain: 'Goal velocity gain',
 }
 
+/** The parameters that define the field of one agent. */
+const FIELD: readonly (keyof FlockParams)[] = [
+  'spacing',
+  'rangeRatio',
+  'softness',
+  'attraction',
+  'repulsion',
+  'plateau',
+]
+
+const flockParams = (params: FludgeParams): FlockParams =>
+  mapValues(FLOCK_DEFAULTS, (_, name) => params[name].deref()!)
+
 export const fludgeControls = (
   params: FludgeParams,
   read: (picked: Blob) => Promise<Uint8ClampedArray> = levelsOfFile,
@@ -64,6 +85,12 @@ export const fludgeControls = (
     image.levels.set(await read(picked))
     params.density.next(image)
   }
+  const flockControl = (name: keyof FlockParams) =>
+    bounded(
+      FLOCK_LABELS[name],
+      params[name],
+      (name === 'spacing' ? ratioOf : intervalOf)(FLOCK_BOUNDS[name]),
+    )
   return [
     bounded('Agents', params.count, whole(intervalOf(FLUDGE_BOUNDS.count))),
     choice(
@@ -76,13 +103,17 @@ export const fludgeControls = (
     raster('Start positions', params.density, DENSITY_SIDE, ({ levels }) => levels),
     file('Density image', (picked) => void load(picked)),
     bounded('Scale (half-side of the start square in pixels)', params.scale, ratioOf(SCALE_BOUNDS)),
-    ...keys(FLOCK_LABELS).map((name) =>
-      bounded(
-        FLOCK_LABELS[name],
-        params[name],
-        (name === 'spacing' ? ratioOf : intervalOf)(FLOCK_BOUNDS[name]),
-      ),
+    ...FIELD.map(flockControl),
+    raster(
+      'Field of one agent (pixels)',
+      merge<number, number>({ src: FIELD.map((name) => params[name]), ...KEEP_OPEN }),
+      DENSITY_SIDE,
+      () => fieldLevels(flockParams(params), DENSITY_SIDE),
+      () => fieldReach(flockParams(params)),
     ),
+    ...keys(FLOCK_LABELS)
+      .filter((name) => !FIELD.includes(name))
+      .map(flockControl),
     bounded('Speed (simulated seconds per frame)', params.speed, ratioOf(FLUDGE_BOUNDS.speed)),
     choice(
       'Brush',
@@ -158,7 +189,7 @@ export const attachFludge = (
     // The goal is the pointer, and its velocity the pointer's move of this frame.
     advance(
       state,
-      mapValues(FLOCK_DEFAULTS, (_, name) => params[name].deref()!),
+      flockParams(params),
       goal([x, y], [(x - run.x) / speed, (y - run.y) / speed]),
       speed,
     )

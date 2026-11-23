@@ -1,4 +1,4 @@
-import type { Stream } from '@thi.ng/rstream'
+import type { ISubscribable, Stream } from '@thi.ng/rstream'
 import { mapStore, toStore } from './streams'
 import type { Readable } from './streams'
 import { member } from 'oldowan'
@@ -54,22 +54,38 @@ export const bounded = (label: string, param: Stream<number>, domain: Domain): N
   },
 })
 
-/** Shows a square of grey levels and writes nothing. `levels` gives one level per pixel. */
+/** Shows grey levels and writes nothing. `reach` is the centre-to-side distance its graduations show. */
 export const raster = <T>(
   label: string,
-  param: Stream<T>,
+  param: ISubscribable<T>,
   side: number,
   levels: (value: T) => Uint8ClampedArray,
+  reach: (value: T) => number = () => 0,
 ) => ({
   kind: 'raster' as const,
   label,
   side,
   value: mapStore(param, levels),
+  reach: mapStore(param, reach),
 })
+
+const ROUND_STEPS = [1, 2, 5, 10]
+
+/** Round values, each with its place from 0 to 1 along the side. */
+export const graduations = (reach: number, most = 5) => {
+  if (!(reach > 0)) return []
+  const rough = (2 * reach) / (most - 1)
+  const power = 10 ** Math.floor(Math.log10(rough))
+  const step = power * (ROUND_STEPS.find((round) => round * power >= rough) ?? 10)
+  const last = Math.floor(reach / step)
+  return Array.from({ length: 2 * last + 1 }, (_, index) => {
+    const value = (index - last) * step
+    return { at: (value + reach) / (2 * reach), label: String(Number(value.toPrecision(6))) }
+  })
+}
 
 export type RasterControl = ReturnType<typeof raster>
 
-/** Hands the image file the user picks to `load`. */
 export const file = (label: string, load: (picked: Blob) => void) => ({
   kind: 'file' as const,
   label,

@@ -80,8 +80,8 @@ describe('the parameters of Fludge', () => {
     const params = createFludgeParams()
     const labels = fludgeControls(params).map(({ label }) => label)
 
-    expect(labels.length).toBe(18)
-    expect(new Set(labels).size).toBe(18)
+    expect(labels.length).toBe(19)
+    expect(new Set(labels).size).toBe(19)
     expect(labels.slice(0, 4)).toEqual(['Agents', 'Density', 'Start positions', 'Density image'])
   })
 
@@ -124,7 +124,66 @@ describe('the parameters of Fludge', () => {
 
   it('is offered by the tool named Fludge', () => {
     expect(fludge.name).toBe('Fludge')
-    expect(fludge.controls.length).toBe(18)
+    expect(fludge.controls.length).toBe(19)
+  })
+})
+
+describe('the picture of the field of one agent', () => {
+  const picture = (params: FludgeParams) => {
+    const controls = fludgeControls(params)
+    const labels = controls.map(({ label }) => label)
+    const field = controls.find(
+      (control) => control.kind === 'raster' && control.label === 'Field of one agent (pixels)',
+    )
+    if (field?.kind !== 'raster') throw new Error('no picture of the field')
+    return { field, labels }
+  }
+
+  it('comes after the six parameters that define the field, and before the gains', () => {
+    const { labels } = picture(createFludgeParams())
+    const at = labels.indexOf('Field of one agent (pixels)')
+
+    expect(labels[at - 1]).toBe('Plateau of the neighbour weight')
+    expect(labels[at - 6]).toBe('Spacing (pixels between neighbours)')
+    expect(labels[at + 1]).toBe('Spacing gain')
+  })
+
+  it('is drawn again when one of those parameters changes, and not when a gain changes', () => {
+    const params = createFludgeParams()
+    const { field } = picture(params)
+    const seen: Uint8ClampedArray[] = []
+    const watching = field.value.subscribe((levels) => seen.push(levels))
+    const drawn = seen.length
+
+    params.alignmentGain.next(3)
+    expect(seen.length).toBe(drawn)
+    params.rangeRatio.next(1.8)
+    expect(seen.length).toBe(drawn + 1)
+    expect(seen.at(-1)).not.toEqual(seen.at(-2))
+    watching.unsubscribe()
+  })
+
+  it('reaches 1.25 ranges from the agent, so its graduations follow the spacing', () => {
+    const params = createFludgeParams()
+    const { field } = picture(params)
+    const seen: number[] = []
+    const watching = field.reach.subscribe((reach) => seen.push(reach))
+
+    params.spacing.next(100)
+    watching.unsubscribe()
+
+    expect(seen[0]).toBeCloseTo(15, 9)
+    expect(seen.at(-1)).toBeCloseTo(150, 9)
+  })
+
+  it('is delivered again to a panel that subscribes after another left', () => {
+    const { field } = picture(createFludgeParams())
+    field.value.subscribe(() => {}).unsubscribe()
+    const seen: Uint8ClampedArray[] = []
+
+    field.value.subscribe((levels) => seen.push(levels)).unsubscribe()
+
+    expect(seen.length).toBeGreaterThan(0)
   })
 })
 

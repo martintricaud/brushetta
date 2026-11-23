@@ -6,7 +6,7 @@ import { KEEP_OPEN } from './streams'
 import { whole } from 'oldowan'
 import { intervalOf } from './wiring'
 import type { Bounds } from './wiring'
-import { bounded, choice, file, raster } from './control'
+import { bounded, choice, file, graduations, raster } from './control'
 import type { ChoiceControl } from './control'
 
 /** Stands in for a tool's own union. */
@@ -242,5 +242,41 @@ describe('file', () => {
 
     expect(field.kind).toBe('file')
     expect(seen).toEqual([picked])
+  })
+})
+
+describe('graduations', () => {
+  it('gives round values on both sides of 0, each with its place along the side', () => {
+    expect(graduations(15)).toEqual([
+      { at: 5 / 30, label: '-10' },
+      { at: 0.5, label: '0' },
+      { at: 25 / 30, label: '10' },
+    ])
+  })
+
+  it('follows the reach: the same place stands for a larger value', () => {
+    expect(graduations(150).map(({ label }) => label)).toEqual(['-100', '0', '100'])
+    expect(graduations(40).map(({ label }) => label)).toEqual(['-40', '-20', '0', '20', '40'])
+    expect(graduations(0.3).map(({ label }) => label)).toEqual(['-0.2', '0', '0.2'])
+  })
+
+  it('never gives more than the number asked, and none without a reach', () => {
+    for (const reach of [0.7, 3, 15, 48, 99, 250, 512])
+      expect(graduations(reach).length, `reach ${reach}`).toBeLessThanOrEqual(5)
+    expect(graduations(0)).toEqual([])
+  })
+})
+
+describe('raster, with a reach', () => {
+  it('has no reach unless one is given', () => {
+    const param = reactive(2, KEEP_OPEN)
+    const plain = raster('Plain', param, 4, () => new Uint8ClampedArray(16))
+    const scaled = raster('Scaled', param, 4, () => new Uint8ClampedArray(16), (value) => value * 10)
+    const seen: number[] = []
+
+    plain.reach.subscribe((reach) => seen.push(reach)).unsubscribe()
+    scaled.reach.subscribe((reach) => seen.push(reach)).unsubscribe()
+
+    expect(seen).toEqual([0, 20])
   })
 })

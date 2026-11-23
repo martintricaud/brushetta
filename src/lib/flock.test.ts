@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { FLOCK_BOUNDS, FLOCK_DEFAULTS, advance, flock, goal, step } from './flock'
+import {
+  FLOCK_BOUNDS,
+  FLOCK_DEFAULTS,
+  advance,
+  fieldLevels,
+  flock,
+  goal,
+  spacingForce,
+  step,
+} from './flock'
 import type { Flock, FlockParams } from './flock'
 
 const seeded = (seed: number) => (): number => {
@@ -63,6 +72,62 @@ describe('step, for two agents with no goal', () => {
 
   it('leaves them where they are beyond the range', () => {
     expect(after(12.5)).toBe(12.5)
+  })
+})
+
+describe('spacingForce', () => {
+  it('is the force that a step applies between two agents at rest', () => {
+    for (const apart of [3, 8, 10, 11, 11.9, 12.5, 40]) {
+      const state = pair(apart)
+      step(state, { ...NO_GOAL, spacingGain: 2, alignmentGain: 0 }, REST, 0.001)
+
+      expect(state.rates[0] / 0.001, `at ${apart}`).toBeCloseTo(2 * spacingForce(FLOCK_DEFAULTS, apart), 3)
+      expect(state.rates[2], `at ${apart}`).toBeCloseTo(-state.rates[0], 6)
+    }
+  })
+
+  it('pushes apart inside the spacing, pulls together up to the range, and is zero beyond', () => {
+    expect(spacingForce(FLOCK_DEFAULTS, 6)).toBeLessThan(0)
+    expect(spacingForce(FLOCK_DEFAULTS, 10)).toBeCloseTo(0, 6)
+    expect(spacingForce(FLOCK_DEFAULTS, 11)).toBeGreaterThan(0)
+    expect(spacingForce(FLOCK_DEFAULTS, 12)).toBe(0)
+    expect(spacingForce(FLOCK_DEFAULTS, 0)).toBeCloseTo(0, 9)
+  })
+})
+
+describe('fieldLevels', () => {
+  const SIDE = 97
+  const CENTRE = 48
+  // The picture reaches 1.25 ranges, so one pixel from the centre is this many pixels of the layer.
+  const perPixel = (params: typeof FLOCK_DEFAULTS): number =>
+    (1.25 * params.rangeRatio * params.spacing) / CENTRE
+  const along = (params: typeof FLOCK_DEFAULTS, distance: number): number =>
+    fieldLevels(params, SIDE)[CENTRE * SIDE + CENTRE + Math.round(distance / perPixel(params))]
+
+  it('is highest on the agent and 0 where a neighbour settles', () => {
+    expect(along(FLOCK_DEFAULTS, 0)).toBe(255)
+    expect(along(FLOCK_DEFAULTS, 10)).toBeLessThan(40)
+    expect(along(FLOCK_DEFAULTS, 5)).toBeGreaterThan(along(FLOCK_DEFAULTS, 8))
+    expect(along(FLOCK_DEFAULTS, 8)).toBeGreaterThan(along(FLOCK_DEFAULTS, 10))
+  })
+
+  it('rises again from the spacing to the range, and is level beyond the range', () => {
+    expect(along(FLOCK_DEFAULTS, 12)).toBeGreaterThan(along(FLOCK_DEFAULTS, 10))
+    expect(along(FLOCK_DEFAULTS, 14.5)).toBe(along(FLOCK_DEFAULTS, 12.5))
+  })
+
+  it('is the same in every direction', () => {
+    const levels = fieldLevels(FLOCK_DEFAULTS, SIDE)
+
+    expect(levels[CENTRE * SIDE + CENTRE + 20]).toBe(levels[(CENTRE + 20) * SIDE + CENTRE])
+    expect(levels[CENTRE * SIDE + CENTRE + 20]).toBe(levels[(CENTRE - 20) * SIDE + CENTRE])
+  })
+
+  it('shows a deeper well beyond the spacing when the attraction is stronger', () => {
+    const strong = { ...FLOCK_DEFAULTS, attraction: 20, repulsion: 20, rangeRatio: 2 }
+    const weak = { ...strong, attraction: 0.1 }
+
+    expect(along(strong, 30)).toBeGreaterThan(along(weak, 30))
   })
 })
 
