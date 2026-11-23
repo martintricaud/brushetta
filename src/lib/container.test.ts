@@ -14,6 +14,7 @@ import {
   marks,
   marksOf,
   numbersPlaced,
+  numbersWritten,
   placedIn,
   placesView,
 } from './container'
@@ -138,5 +139,38 @@ describe('claim', () => {
     expect([claimed('numbers'), claimed('layers'), claimed('boxes')]).toEqual([true, true, false])
     release()
     expect(claimed('numbers')).toBe(false)
+  })
+})
+
+describe('numbersWritten', () => {
+  const field = (domain: Domain, start: number) => {
+    const param = reactive(start, KEEP_OPEN)
+    return { param, leave: enrolNumber('Level', bounded('Level', param, domain)) }
+  }
+
+  it('writes a text that reads as a member of the domain', () => {
+    const { param, leave } = field(whole(interval(1, 2000)), 100)
+
+    expect(numbersWritten.write('Level', '250')).toBe(true)
+    expect(param.deref()).toBe(250)
+    leave()
+  })
+
+  it('refuses a text that is no number, no member, or empty', () => {
+    const { param, leave } = field(whole(interval(1, 2000)), 100)
+
+    for (const text of ['2.5', '2001', 'abc', '', ' '])
+      expect(numbersWritten.write('Level', text), text).toBe(false)
+    expect(numbersWritten.write('Other', '5')).toBe(false)
+    expect(param.deref()).toBe(100)
+    leave()
+  })
+
+  it('reads a comma for a decimal point', () => {
+    const { param, leave } = field(interval(0, 1), 0.5)
+
+    expect(numbersWritten.write('Level', ' 0,3 ')).toBe(true)
+    expect(param.deref()).toBe(0.3)
+    leave()
   })
 })

@@ -624,3 +624,27 @@ describe('verticesPlaced', () => {
     expect(() => placed.move('3', { x: 1, y: 1 })).not.toThrow()
   })
 })
+
+describe('layersWritten', () => {
+  it('takes a written text for the label of the layer named', async () => {
+    const { addVectorLayer, createDocument, documentChanges, layersWritten } = await import('./document')
+    const document = createDocument(
+      (width, height) =>
+        ({
+          width,
+          height,
+          getContext: () => ({ createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h }) }),
+        }) as unknown as HTMLCanvasElement,
+    )
+    const vector = addVectorLayer(document)
+    const before = documentChanges(document).deref()
+    const written = layersWritten(document)
+
+    expect(written.write(String(vector.id), ' Sky ')).toBe(true)
+    expect(vector.label).toBe('Sky')
+    expect(documentChanges(document).deref()).not.toBe(before)
+    expect(written.write(String(vector.id), '  ')).toBe(false)
+    expect(written.write('999', 'Sea')).toBe(false)
+    expect(vector.label).toBe('Sky')
+  })
+})

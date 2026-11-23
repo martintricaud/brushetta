@@ -23,33 +23,25 @@
     held = Palette.pointed(held, { x: event.clientX, y: event.clientY }, event.buttons !== 0)
   }
 
-  const typing = (target: EventTarget | null): boolean =>
-    target instanceof HTMLInputElement ||
-    target instanceof HTMLSelectElement ||
-    target instanceof HTMLTextAreaElement
+  const shortcut = (event: KeyboardEvent): boolean =>
+    event.key.toLowerCase() === 'p' && (event.metaKey || event.ctrlKey)
 
-  // Not through Svelte, which skips a handler once an instrument has stopped the event.
-  $effect(() => {
-    const types = ['pointermove', 'pointerdown', 'pointerup'] as const
-    for (const type of types) window.addEventListener(type, point, true)
-    return () => {
-      for (const type of types) window.removeEventListener(type, point, true)
-    }
-  })
+  // Prevented, or the browser opens its print dialog.
+  const open = (event: KeyboardEvent): void => {
+    if (!shortcut(event)) return
+    event.preventDefault()
+    held = Palette.held(held, { repeat: event.repeat })
+  }
 
-  // Space would otherwise press the focused button.
-  const key = (event: KeyboardEvent): void => {
-    if (event.key !== ' ') return
-    const down = event.type === 'keydown'
-    if (down) held = Palette.held(held, { repeat: event.repeat, typing: typing(event.target) })
-    if (held.at !== undefined) event.preventDefault()
-    if (!down) held = Palette.released(held)
+  // macOS reports no key release while Command is down.
+  const close = (event: KeyboardEvent): void => {
+    if (['p', 'P', 'Meta', 'Control'].includes(event.key)) held = Palette.released(held)
   }
 </script>
 
 <svelte:window
-  onkeydown={key}
-  onkeyup={key}
+  onkeydown={open}
+  onkeyup={close}
   onblur={() => (held = Palette.released(held))}
 />
 

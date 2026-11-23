@@ -1,5 +1,5 @@
 import { reactive } from '@thi.ng/rstream'
-import { NO_MARKS, meets } from 'oldowan'
+import { NO_MARKS, meets, member } from 'oldowan'
 import type { Chart, Kind, Marks as InstrumentMarks, Place, Pt, Rect, View } from 'oldowan'
 import type { NumberControl } from './control'
 import { KEEP_OPEN, mapStore } from './streams'
@@ -25,13 +25,13 @@ export const enrolled = (name: string): Container | undefined => registry.get(na
 
 export const holds = (hit: { readonly container: string }): boolean => registry.has(hit.container)
 
-type Axes = { readonly x: Chart<number> | null; readonly y: Chart<number> | null }
-
 export interface Placed {
   position(id: string): Pt | undefined
   move(id: string, to: Pt): void
   /** Without it, both axes are in pixels of the view. */
-  charts?(id: string): Axes | undefined
+  charts?(
+    id: string,
+  ): { readonly x: Chart<number> | null; readonly y: Chart<number> | null } | undefined
 }
 
 const placed = new Map<string, { readonly placed: Placed; readonly always: boolean }>()
@@ -57,6 +57,26 @@ export const claim = (names: readonly string[]): (() => void) => {
 }
 
 export const claimed = (name: string): boolean => claims.has(name)
+
+export interface Written {
+  /** False when the element refuses the text. */
+  write(id: string, text: string): boolean
+}
+
+const written = new Map<string, Written>()
+
+export const enrolWritten = (name: string, container: Written): (() => void) => {
+  written.set(name, container)
+  return () => {
+    if (written.get(name) === container) written.delete(name)
+  }
+}
+
+export const writtenIn = (name: string): Written | undefined => written.get(name)
+
+export const writtenNames = (): readonly string[] => [...written.keys()]
+
+export const refused = reactive(false, KEEP_OPEN)
 
 const numbers = new Map<string, NumberControl>()
 
@@ -104,3 +124,13 @@ export const marks = reactive<Marks>(NO_MARKS, KEEP_OPEN)
 
 export const marksOf = (name: string): Readable<Marks> =>
   mapStore(marks, (current) => (current.container === name ? current : NO_MARKS))
+
+export const numbersWritten: Written = {
+  write: (id, text) => {
+    const control = numbers.get(id)
+    const value = Number(text.trim().replace(',', '.'))
+    if (control === undefined || text.trim() === '' || !member(control.domain, value)) return false
+    control.set(value)
+    return true
+  },
+}

@@ -1,7 +1,7 @@
 import { reactive } from '@thi.ng/rstream'
 import { KEEP_OPEN } from './streams'
 import { placesView } from './container'
-import type { Container, Placed } from './container'
+import type { Container, Placed, Written } from './container'
 import type { Rect, View } from 'oldowan'
 import { placeWithin } from './box'
 import { addVertex, createGraph, removeVertices, setPosition, x, y } from './graph'
@@ -243,6 +243,17 @@ export const layersContainer = (document: Document): Container => ({
     if (kind === 'vector') addVectorLayer(document, index)
   },
   remove: (ids) => removeLayers(document, ids.map(Number)),
+})
+
+/** A written text is the layer's label. */
+export const layersWritten = (document: Document): Written => ({
+  write: (id, text) => {
+    const layer = document.layers.find((layer) => String(layer.id) === id)
+    if (layer === undefined || text.trim() === '') return false
+    layer.label = text.trim()
+    changed(document)
+    return true
+  },
 })
 
 const VERTEX_KINDS = [{ id: 'vertex', label: 'Vertex' }]

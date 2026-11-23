@@ -11,6 +11,7 @@
     growTo,
     interfaceLayers,
     layersContainer,
+    layersWritten,
     markDirty,
     moveBox,
     raiseBox,
@@ -18,14 +19,14 @@
     verticesPlaced,
     verticesView,
   } from './lib/document'
-  import { Marks, marks, marksOf, numbersPlaced, placesView } from './lib/container'
-  import { registerContainer, registerPlaced, registerView } from './lib/instruments'
+  import { Marks, marks, marksOf, numbersPlaced, numbersWritten, placesView } from './lib/container'
+  import { registerContainer, registerPlaced, registerView, registerWritten } from './lib/instruments'
   import { attachDisplace } from './lib/displace'
   import { addState, cancelAdd, chooseKind } from './lib/add'
   import { cancelDelete, confirmDelete, deleteState } from './lib/delete'
   import { attachCompositor } from './lib/composite'
   import { createInputStreams, mapStore, toStore } from './lib/streams'
-  import { TOOLS, attachSelectedTool, selectTool, selectedTool } from './lib/tools'
+  import { TOOLS, attachSelectedTool, optionsTool, selectTool, selectedTool } from './lib/tools'
   import Controls from './lib/components/Controls.svelte'
   import ImagePicker from './lib/components/ImagePicker.svelte'
   import Box from './lib/components/Box.svelte'
@@ -33,6 +34,7 @@
   import MarksOverlay from './lib/components/Marks.svelte'
   import Palette from './lib/components/Palette.svelte'
   import Prompt from './lib/components/Prompt.svelte'
+  import TypeBox from './lib/components/TypeBox.svelte'
 
   let canvas = $state<HTMLCanvasElement>()
 
@@ -98,6 +100,8 @@
   $effect(() => registerPlaced('boxes', boxesPlaced(layers, room), true))
   $effect(() => registerPlaced('vertices', verticesPlaced(layers)))
   $effect(() => registerPlaced('numbers', numbersPlaced, true))
+  $effect(() => registerWritten('numbers', numbersWritten))
+  $effect(() => registerWritten('layers', layersWritten(layers)))
   $effect(() =>
     registerView(
       placesView('numbers', wholeWindow, () =>
@@ -123,6 +127,7 @@
   const contents: Record<string, Snippet> = { options, image, layers: layerList }
 
   const tool = toStore(selectedTool)
+  const optioned = toStore(optionsTool)
 
   // Read here, not in Outline, so the mask stays independent of any tool.
   const position = $derived(toStore($tool.params.position))
@@ -146,7 +151,7 @@
 </script>
 
 {#snippet options()}
-  <Controls controls={$tool.controls} />
+  <Controls controls={$optioned.controls} />
 {/snippet}
 {#snippet image()}
   <ImagePicker document={layers} />
@@ -171,9 +176,9 @@
     {#each $shown as layer, rank (layer.id)}
       <div class="interface-layer" style:z-index={rank}>
         {#each layer.boxes as box (box.id)}
-          {#if box.content !== 'options' || $tool.controls.length > 0}
+          {#if box.content !== 'options' || $optioned.controls.length > 0}
             <Box
-              title={box.content === 'options' ? `${$tool.name} options` : box.title}
+              title={box.content === 'options' ? `${$optioned.name} options` : box.title}
               x={box.x}
               y={box.y}
               order={box.order}
@@ -191,6 +196,7 @@
   </div>
 </main>
 <MarksOverlay />
+{#if $tool.name === 'Type'}<TypeBox />{/if}
 <Palette entries={TOOLS.map(({ name }) => name)} current={$tool.name} onequip={selectTool} />
 {#if $adding.phase === 'choosing'}
   <Prompt

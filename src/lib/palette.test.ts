@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { Palette } from './palette'
 
-const KEY = { repeat: false, typing: false }
+const KEY = { repeat: false }
 const VIEWPORT = { width: 800, height: 600 }
 const SIZE = { width: 100, height: 120 }
 
@@ -9,12 +9,12 @@ const at = (x: number, y: number, pressing = false) =>
   Palette.pointed(Palette.closed, { x, y }, pressing)
 
 describe('Palette', () => {
-  it('is closed until Space is held', () => {
+  it('is closed until its shortcut is held', () => {
     expect(Palette.closed.at).toBeUndefined()
     expect(Palette.placed(at(40, 50), SIZE, VIEWPORT)).toBeUndefined()
   })
 
-  it('opens where the pointer is when Space goes down', () => {
+  it('opens where the pointer is when the shortcut goes down', () => {
     expect(Palette.held(at(40, 50), KEY).at).toEqual({ x: 40, y: 50 })
   })
 
@@ -30,13 +30,12 @@ describe('Palette', () => {
     expect(Palette.held(moved, { ...KEY, repeat: true }).at).toEqual({ x: 40, y: 50 })
   })
 
-  it('stays closed when the key repeats, when a field takes the key, and during a press', () => {
+  it('stays closed when the key repeats, and during a press', () => {
     expect(Palette.held(at(40, 50), { ...KEY, repeat: true }).at).toBeUndefined()
-    expect(Palette.held(at(40, 50), { ...KEY, typing: true }).at).toBeUndefined()
     expect(Palette.held(at(40, 50, true), KEY).at).toBeUndefined()
   })
 
-  it('closes when Space is released, and keeps the pointer', () => {
+  it('closes when the shortcut is released, and keeps the pointer', () => {
     const closed = Palette.released(Palette.held(at(40, 50), KEY))
 
     expect(closed.at).toBeUndefined()

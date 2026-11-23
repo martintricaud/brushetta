@@ -11,6 +11,7 @@ import { fludge } from './fludge'
 import { add } from './add'
 import { remove } from './delete'
 import { displaceTool } from './displace'
+import { typeTool } from './type'
 
 /** Acts on nothing. */
 export const none = defineTool({
@@ -21,13 +22,18 @@ export const none = defineTool({
   attach: () => () => {},
 })
 
-export const TOOLS: readonly Tool[] = [sortilege, polyline, projection, fludge, add, remove, displaceTool, none]
+export const TOOLS: readonly Tool[] = [sortilege, polyline, projection, fludge, add, remove, displaceTool, typeTool, none]
 
 export const selectedTool = reactive<Tool>(TOOLS[0], KEEP_OPEN)
 
+/** The last one that has options. */
+export const optionsTool = reactive<Tool>(TOOLS[0], KEEP_OPEN)
+
 export const selectTool = (name: string): void => {
   const tool = TOOLS.find((tool) => tool.name === name)
-  if (tool !== undefined) selectedTool.next(tool)
+  if (tool === undefined) return
+  selectedTool.next(tool)
+  if (tool.controls.length > 0) optionsTool.next(tool)
 }
 
 /** Only the selected tool is wired and attached; a change releases the previous one first. */

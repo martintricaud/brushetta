@@ -17,8 +17,8 @@ export const Palette = {
   pointed: (state: Palette, pointer: Pt, pressing: boolean): Palette =>
     palette(pointer, pressing, state.at),
 
-  held: (state: Palette, key: { readonly repeat: boolean; readonly typing: boolean }): Palette =>
-    state.at !== undefined || key.repeat || key.typing || state.pressing
+  held: (state: Palette, key: { readonly repeat: boolean }): Palette =>
+    state.at !== undefined || key.repeat || state.pressing
       ? state
       : palette(state.pointer, state.pressing, state.pointer),
 

@@ -7,8 +7,8 @@ import {
   takePointer,
 } from 'oldowan'
 import type { ContainerInput, Target, View } from 'oldowan'
-import { enrol, enrolPlaced, enrolled, placedIn } from './container'
-import type { Container, Placed } from './container'
+import { enrol, enrolPlaced, enrolWritten, enrolled, placedIn, refused, writtenIn } from './container'
+import type { Container, Placed, Written } from './container'
 
 export const machine = createMachine()
 
@@ -24,7 +24,8 @@ const perform = (name: string): void => {
     heldPerformer(machine, router, name, containerCommandType, (command) => {
       if (command.kind === 'add') return enrolled(name)?.add(command.of, command.place)
       if (command.kind === 'remove') return enrolled(name)?.remove(command.ids)
-      if (command.kind !== 'move') return
+      if (command.kind === 'write')
+        return refused.next(!(writtenIn(name)?.write(command.id, command.text) ?? false))
       const reached = placedIn(name)?.placed
       const at = reached?.position(command.id)
       if (at !== undefined) reached?.move(command.id, command.to(at))
@@ -40,6 +41,11 @@ export const registerContainer = (name: string, container: Container): (() => vo
 export const registerPlaced = (name: string, container: Placed, always = false): (() => void) => {
   perform(name)
   return enrolPlaced(name, container, always)
+}
+
+export const registerWritten = (name: string, container: Written): (() => void) => {
+  perform(name)
+  return enrolWritten(name, container)
 }
 
 export const targets = (): readonly Target[] => [...performers.values()]

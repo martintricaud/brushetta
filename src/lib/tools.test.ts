@@ -6,7 +6,7 @@ import { KEEP_OPEN } from './streams'
 import type { InputStreams } from './streams'
 import { createParams, defineTool, sortilege } from './tool'
 import type { Params, Tool } from './tool'
-import { TOOLS, attachSelectedTool, none, selectTool, selectedTool } from './tools'
+import { TOOLS, attachSelectedTool, none, optionsTool, selectTool, selectedTool } from './tools'
 
 const syntheticInputs = () => {
   const position = stream<Vec2>(KEEP_OPEN)
@@ -58,6 +58,16 @@ describe('selectTool', () => {
     expect(TOOLS.at(-1)).toBe(none)
     expect(none.controls).toEqual([])
     selectTool(TOOLS[0].name)
+  })
+
+  it('keeps the options of the last tool that has some', () => {
+    selectTool('Fludge')
+    selectTool('Type')
+
+    expect(selectedTool.deref()?.name).toBe('Type')
+    expect(optionsTool.deref()?.name).toBe('Fludge')
+    selectTool(TOOLS[0].name)
+    expect(optionsTool.deref()).toBe(TOOLS[0])
   })
 
   it('emits the tool of that name', () => {
