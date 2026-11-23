@@ -48,6 +48,19 @@ select {
   color: CanvasText;
 }
 
+/* A stack of rows that can be selected: the layers, the tools of the palette. */
+[role='listbox'] {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  user-select: none;
+}
+
+[role='listbox'] > li {
+  border-radius: var(--radius);
+  padding: 0.1em var(--pad);
+}
+
 /* A surface floating over the canvas: a movable box, the options of a tool, a prompt. */
 .box {
   border: var(--line);
@@ -63,8 +76,7 @@ select {
   font-weight: 600;
 }
 
-/* The chosen one of a set: the tool in hand, a selected row. */
-[aria-pressed='true'],
+/* The chosen one of a set: the tool in hand, a selected layer. */
 [aria-selected='true'] {
   background: Highlight;
   color: HighlightText;

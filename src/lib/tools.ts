@@ -3,7 +3,7 @@ import type { ISubscribable } from '@thi.ng/rstream'
 import { KEEP_OPEN } from './streams'
 import type { InputStreams } from './streams'
 import type { Document } from './document'
-import { sortilege } from './tool'
+import { createOutlineParams, defineTool, sortilege } from './tool'
 import type { Tool } from './tool'
 import { polyline } from './polyline'
 import { projection } from './projection'
@@ -11,7 +11,16 @@ import { add } from './add'
 import { remove } from './delete'
 import { displaceTool } from './displace'
 
-export const TOOLS: readonly Tool[] = [sortilege, polyline, projection, add, remove, displaceTool]
+/** Acts on nothing. */
+export const none = defineTool({
+  name: 'None',
+  params: createOutlineParams(),
+  controls: [],
+  wiring: [],
+  attach: () => () => {},
+})
+
+export const TOOLS: readonly Tool[] = [sortilege, polyline, projection, add, remove, displaceTool, none]
 
 export const selectedTool = reactive<Tool>(TOOLS[0], KEEP_OPEN)
 

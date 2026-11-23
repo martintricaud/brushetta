@@ -31,6 +31,7 @@
   import Box from './lib/components/Box.svelte'
   import Layers from './lib/components/Layers.svelte'
   import MarksOverlay from './lib/components/Marks.svelte'
+  import Palette from './lib/components/Palette.svelte'
   import Prompt from './lib/components/Prompt.svelte'
 
   let canvas = $state<HTMLCanvasElement>()
@@ -71,7 +72,7 @@
   const EDGE = 16
 
   const panels = addInterfaceLayer(layers)
-  addBox(layers, panels.id, { title: 'Tools', content: 'tools', x: EDGE, y: EDGE })
+  addBox(layers, panels.id, { title: 'Options', content: 'options', x: EDGE, y: EDGE })
   addBox(layers, panels.id, { title: 'Image', content: 'image', x: -EDGE, y: EDGE })
   addBox(layers, panels.id, { title: 'Layers', content: 'layers', x: -EDGE, y: EDGE + 90 })
 
@@ -106,21 +107,9 @@
   // After the registrations: an instrument is bound to the targets that exist when it is picked up.
   $effect(() => attachDisplace(window))
 
-  // What a box shows, by the name its record carries.
-  const contents: Record<string, Snippet> = { tools, image, layers: layerList }
+  const contents: Record<string, Snippet> = { options, image, layers: layerList }
 
   const tool = toStore(selectedTool)
-
-  let options = $state<HTMLElement>()
-  let open = $state(false)
-
-  const toggleOptions = (name: string): void => {
-    if ($tool.name === name) return void options?.togglePopover()
-    selectTool(name)
-    options?.showPopover()
-  }
-
-  $effect(() => options?.showPopover())
 
   // Read here, not in Outline, so the mask stays independent of any tool.
   const position = $derived(toStore($tool.params.position))
@@ -143,31 +132,8 @@
   })
 </script>
 
-{#snippet tools()}
-  <div class="tools" role="group" aria-label="Tool">
-    {#each TOOLS as { name } (name)}
-      <span class="tool">
-        <button type="button" aria-pressed={$tool.name === name} onclick={() => selectTool(name)}>
-          {name}
-        </button>
-        <button
-          type="button"
-          aria-label="{name} options"
-          aria-expanded={open && $tool.name === name}
-          onclick={() => toggleOptions(name)}>…</button
-        >
-      </span>
-    {/each}
-  </div>
-  <section
-    class="box"
-    popover="manual"
-    bind:this={options}
-    ontoggle={(event) => (open = event.newState === 'open')}
-  >
-    <h2 class="box-title">{$tool.name} options</h2>
-    <Controls controls={$tool.controls} />
-  </section>
+{#snippet options()}
+  <Controls controls={$tool.controls} />
 {/snippet}
 {#snippet image()}
   <ImagePicker document={layers} />
@@ -192,24 +158,27 @@
     {#each $shown as layer, rank (layer.id)}
       <div class="interface-layer" style:z-index={rank}>
         {#each layer.boxes as box (box.id)}
-          <Box
-            title={box.title}
-            x={box.x}
-            y={box.y}
-            order={box.order}
-            container="boxes"
-            element={String(box.id)}
-            onplace={(to, size) => moveBox(layers, box.id, to, size, viewport())}
-            onraise={() => raiseBox(layers, box.id)}
-          >
-            {@render contents[box.content]?.()}
-          </Box>
+          {#if box.content !== 'options' || $tool.controls.length > 0}
+            <Box
+              title={box.content === 'options' ? `${$tool.name} options` : box.title}
+              x={box.x}
+              y={box.y}
+              order={box.order}
+              container="boxes"
+              element={String(box.id)}
+              onplace={(to, size) => moveBox(layers, box.id, to, size, viewport())}
+              onraise={() => raiseBox(layers, box.id)}
+            >
+              {@render contents[box.content]?.()}
+            </Box>
+          {/if}
         {/each}
       </div>
     {/each}
   </div>
 </main>
 <MarksOverlay />
+<Palette entries={TOOLS.map(({ name }) => name)} current={$tool.name} onequip={selectTool} />
 {#if $adding.phase === 'choosing'}
   <Prompt
     x={$adding.x}
@@ -244,46 +213,5 @@
 
   .interface {
     z-index: 1;
-  }
-
-  .tools {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25em;
-  }
-
-  .tool {
-    display: flex;
-  }
-
-  .tool button {
-    margin: 0;
-    border-radius: 0;
-  }
-
-  .tool button:first-child {
-    flex: 1;
-    border-radius: var(--radius) 0 0 var(--radius);
-    text-align: left;
-  }
-
-  .tool button:last-child {
-    margin-left: -1px;
-    border-radius: 0 var(--radius) var(--radius) 0;
-  }
-
-  .tool:has([aria-pressed='true']) button:last-child {
-    anchor-name: --options;
-  }
-
-  /* Opens beside the "…" pressed, on the side that has room. */
-  section {
-    position: absolute;
-    position-anchor: --options;
-    position-area: right span-bottom;
-    position-try-fallbacks: flip-inline, flip-block;
-    inset: auto;
-    margin: 0 calc(var(--pad) + 0.25em);
-    width: max-content;
   }
 </style>

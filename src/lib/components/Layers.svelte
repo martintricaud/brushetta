@@ -15,7 +15,7 @@
         id: String(id),
         label,
         selected: document.selectedIds.includes(id),
-        // Not yet addable or removable.
+        // Not yet addable.
         element: kind === 'interface' ? undefined : String(id),
       })),
     ),
@@ -57,17 +57,8 @@
 
 <style>
   ul {
-    margin: 0;
-    padding: 0;
     min-width: 14em;
     min-height: 1.5em;
-    list-style: none;
-    user-select: none;
-  }
-
-  li {
-    border-radius: var(--radius);
-    padding: 0.1em var(--pad);
   }
 
   .ghost {

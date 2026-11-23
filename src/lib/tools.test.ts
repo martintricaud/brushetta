@@ -6,7 +6,7 @@ import { KEEP_OPEN } from './streams'
 import type { InputStreams } from './streams'
 import { createParams, defineTool, sortilege } from './tool'
 import type { Params, Tool } from './tool'
-import { TOOLS, attachSelectedTool, selectTool, selectedTool } from './tools'
+import { TOOLS, attachSelectedTool, none, selectTool, selectedTool } from './tools'
 
 const syntheticInputs = () => {
   const position = stream<Vec2>(KEEP_OPEN)
@@ -48,6 +48,15 @@ describe('selectTool', () => {
 
     expect(selectedTool.deref()?.name).toBe('Displace')
     expect(TOOLS.map(({ name }) => name)).toContain('Displace')
+    selectTool(TOOLS[0].name)
+  })
+
+  it('offers the tool that acts on nothing last, and selects it by name', () => {
+    selectTool('None')
+
+    expect(selectedTool.deref()).toBe(none)
+    expect(TOOLS.at(-1)).toBe(none)
+    expect(none.controls).toEqual([])
     selectTool(TOOLS[0].name)
   })
 
