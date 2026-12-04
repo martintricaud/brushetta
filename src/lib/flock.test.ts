@@ -200,37 +200,64 @@ describe('fieldLevels', () => {
 })
 
 describe('step', () => {
-  it('keeps the mean velocity when no goal pulls', () => {
+  it('keeps the mean velocity when only the spacing term acts', () => {
     const random = seeded(7)
     const state = flock(2, disc(60, 30, 1))
     state.rates.set(Float32Array.from({ length: 120 }, () => random() * 40 - 20))
     const mean = (): number => state.rates.reduce((sum, rate) => sum + rate, 0) / 120
     const before = mean()
 
-    for (let taken = 0; taken < 50; taken++) step(state, NO_GOAL, REST, 0.02)
+    for (let taken = 0; taken < 50; taken++) step(state, { ...NO_GOAL, alignmentGain: 0 }, REST, 0.02)
 
     expect(mean()).toBeCloseTo(before, 3)
+  })
+
+  it('turns an agent toward the mean velocity of its neighbours, however many they are', () => {
+    const ONLY_ALIGN = { ...NO_GOAL, spacingGain: 0, alignmentGain: 2 }
+    for (const neighbours of [1, 3, 6]) {
+      const coordinates = new Float32Array((neighbours + 1) * 2)
+      for (let other = 0; other < neighbours; other++) {
+        const angle = (other / neighbours) * 2 * Math.PI
+        coordinates.set([8 * Math.cos(angle), 8 * Math.sin(angle)], (other + 1) * 2)
+      }
+      const state = flock(2, coordinates)
+      for (let other = 1; other <= neighbours; other++) state.rates.set([4, -2], other * 2)
+
+      step(state, ONLY_ALIGN, REST, 0.001)
+
+      expect(state.rates[0] / 0.001, `${neighbours} neighbours`).toBeCloseTo(2 * 4, 3)
+      expect(state.rates[1] / 0.001, `${neighbours} neighbours`).toBeCloseTo(2 * -2, 3)
+    }
+  })
+
+  it('leaves the velocity of an agent with no neighbour alone', () => {
+    const state = pair(40)
+    state.rates.set([1, 2, -3, 4])
+
+    step(state, { ...NO_GOAL, spacingGain: 0, alignmentGain: 5 }, REST, 0.02)
+
+    expect([...state.rates]).toEqual([1, 2, -3, 4])
   })
 
   it('brings the velocities of neighbours together', () => {
     const random = seeded(8)
     const state = flock(2, disc(12, 4, 2))
     state.rates.set(Float32Array.from({ length: 24 }, () => random() * 2 - 1))
-    const spread = (): number => {
-      const meanX = state.rates.filter((_, at) => at % 2 === 0).reduce((a, b) => a + b, 0) / 12
-      const meanY = state.rates.filter((_, at) => at % 2 === 1).reduce((a, b) => a + b, 0) / 12
-      return state.rates.reduce(
-        (sum, rate, at) => sum + (rate - (at % 2 === 0 ? meanX : meanY)) ** 2,
-        0,
-      )
+    // Each new velocity is a mean of old ones, so the widest gap on an axis cannot grow.
+    const gap = (axis: number): number => {
+      const along = state.rates.filter((_, at) => at % 2 === axis)
+      return Math.max(...along) - Math.min(...along)
     }
+    const start = [gap(0), gap(1)]
 
-    let last = spread()
     for (let taken = 0; taken < 20; taken++) {
+      const before = [gap(0), gap(1)]
       step(state, { ...NO_GOAL, spacingGain: 0 }, REST, 0.01)
-      expect(spread()).toBeLessThan(last)
-      last = spread()
+      expect(gap(0)).toBeLessThanOrEqual(before[0] + 1e-6)
+      expect(gap(1)).toBeLessThanOrEqual(before[1] + 1e-6)
     }
+    expect(gap(0)).toBeLessThan(start[0])
+    expect(gap(1)).toBeLessThan(start[1])
   })
 
   it('gives the same flock with the grid as with every pair compared', () => {
@@ -346,7 +373,8 @@ describe('advance, with every parameter at one of its bounds', () => {
       for (let frame = 0; frame < 120; frame++) advance(state, params, REST, 0.05)
 
       expect(state.coordinates.every(Number.isFinite), `mask ${mask}`).toBe(true)
-      if (params.alignmentGain > 0 || params.goalVelocityGain > 0)
+      // Alignment damps the motion of neighbours relative to each other only; this gain damps all of it.
+      if (params.goalVelocityGain > 0)
         expect(farthest(state, [500, 400]), `mask ${mask}`).toBeLessThan(500)
     }
   })

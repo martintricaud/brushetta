@@ -5,9 +5,10 @@ import { createInputStreams, toStore } from './streams'
 import { SCALE_BOUNDS, SPEED_BOUNDS, applyWiring } from './wiring'
 import { SHAPES, circle, square } from './shape'
 import { coverage } from './render'
+import { DENSITY_SIDE } from './density'
 import { DEFAULTS, createParams, defaultWiring, sortilege } from './tool'
 import type { ParamValues } from './tool'
-import type { ChoiceControl, RasterControl } from './control'
+import type { ChoiceControl } from './control'
 
 /** Svelte ends a panel's subscription on destroy, which is the unsubscribe here. */
 const panelCycle = <T>(
@@ -70,6 +71,14 @@ describe('the Shape control', () => {
     expect(sortilege.params.shape.deref()).toBe(circle)
   })
 
+  it('shows each shape by the pixels its mask covers', () => {
+    const whole = DENSITY_SIDE * DENSITY_SIDE
+
+    expect(shapeControl.pictures?.side).toBe(DENSITY_SIDE)
+    expect(shapeControl.pictures?.of('square')?.filter((level) => level === 255).length).toBe(whole)
+    expect(shapeControl.pictures?.of('circle')?.[0]).toBe(0)
+  })
+
   it('reports the chosen shape by its id', () => {
     const seen: string[] = []
     const watching = shapeControl.value.subscribe((id) => seen.push(id))
@@ -90,51 +99,31 @@ describe('the number controls of Sortilege', () => {
   })
 })
 
-describe('the Mask control', () => {
-  const maskControl = sortilege.controls.find(
-    (control): control is RasterControl => control.kind === 'raster',
+describe('the pictures of the Shape control', () => {
+  const shapeControl = sortilege.controls.find(
+    (control): control is ChoiceControl => control.kind === 'choice' && control.label === 'Shape',
   )!
-  const covered = (): number => {
-    let count = 0
-    maskControl.value
-      .subscribe((levels) => (count = levels.filter((level) => level === 255).length))
-      .unsubscribe()
-    return count
-  }
 
-  it('comes directly after the Shape control', () => {
-    const labels = sortilege.controls.map((control) => control.label)
+  it('show the pixels the sort takes for the same shape, centre and scale', () => {
+    const half = (DENSITY_SIDE - 1) / 2
+    const covered = [...(shapeControl.pictures?.of('circle') ?? [])].flatMap((level, at) =>
+      level > 0 ? [at] : [],
+    )
 
-    expect(labels[labels.indexOf('Shape') + 1]).toBe('Mask')
-  })
-
-  it('covers the whole picture for the square, and less for the circle', () => {
-    const whole = maskControl.side * maskControl.side
-
-    sortilege.params.shape.next(square)
-    expect(covered()).toBe(whole)
-
-    sortilege.params.shape.next(circle)
-    expect(covered()).toBeGreaterThan(whole * 0.75)
-    expect(covered()).toBeLessThan(whole * 0.8)
-  })
-
-  it('covers the positions the sort takes for the same shape, centre and scale', () => {
-    const half = (maskControl.side - 1) / 2
-    const seen: number[][] = []
-    maskControl.value
-      .subscribe((levels) => seen.push([...levels].flatMap((level, at) => (level > 0 ? [at] : []))))
-      .unsubscribe()
-
-    expect(seen[0]).toEqual([
+    expect(covered).toEqual([
       ...coverage(
         circle,
         new Vec2([half, half]),
         half,
-        { x: 0, y: 0, width: maskControl.side, height: maskControl.side },
-        maskControl.side,
+        { x: 0, y: 0, width: DENSITY_SIDE, height: DENSITY_SIDE },
+        DENSITY_SIDE,
       ),
     ])
+  })
+
+  it('leave Sortilege with no separate picture of the mask', () => {
+    expect(sortilege.controls.map(({ label }) => label)).not.toContain('Mask')
+    expect(sortilege.controls.some((control) => control.kind === 'raster')).toBe(false)
   })
 })
 

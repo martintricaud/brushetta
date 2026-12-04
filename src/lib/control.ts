@@ -9,6 +9,8 @@ export interface ChoiceControl {
   readonly label: string
   readonly value: Readable<string>
   readonly options: readonly (readonly [string, string])[]
+  /** Shown as a gallery when present. */
+  readonly pictures?: { readonly side: number; of(option: string): Uint8ClampedArray | undefined }
   choose(option: string): void
 }
 
@@ -30,11 +32,19 @@ export const choice = <T>(
   values: readonly T[],
   key: (value: T) => string,
   text: (value: T) => string,
+  pictured?: { readonly side: number; readonly levels: (value: T) => Uint8ClampedArray },
 ): ChoiceControl => ({
   kind: 'choice',
   label,
   value: mapStore(param, key),
   options: values.map((value) => [key(value), text(value)] as const),
+  pictures: pictured && {
+    side: pictured.side,
+    of: (option) => {
+      const shown = values.find((value) => key(value) === option)
+      return shown && pictured.levels(shown)
+    },
+  },
   choose: (option) => {
     const chosen = values.find((value) => key(value) === option)
     if (chosen !== undefined) param.next(chosen)
@@ -80,17 +90,19 @@ export const handle = (param: Stream<{ readonly x: number; readonly y: number }>
 
 export type Handle = ReturnType<typeof handle>
 
-/** A picture under arrows, drawn for the value of a handle. */
+/** A picture under arrows, beside the parameters it shows. */
 export const field = <T>(
   picture: ReturnType<typeof raster<T>>,
   param: ISubscribable<T>,
   arrows: (value: T) => Float32Array,
   moved: Handle,
+  parameters: readonly NumberControl[],
 ) => ({
   ...picture,
   kind: 'field' as const,
   arrows: mapStore(param, arrows),
   handle: moved,
+  parameters,
 })
 
 export type FieldControl = ReturnType<typeof field>

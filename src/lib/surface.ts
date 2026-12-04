@@ -36,6 +36,17 @@ export const context2d = (canvas: HTMLCanvasElement): CanvasRenderingContext2D =
   return context
 }
 
+/** Levels as opacities of the text colour. */
+export const paintLevels = (canvas: HTMLCanvasElement, levels: Uint8ClampedArray): void => {
+  const context = context2d(canvas)
+  const image = context.createImageData(canvas.width, canvas.height)
+  for (let at = 0; at < levels.length; at++) image.data[at * 4 + 3] = levels[at]
+  context.putImageData(image, 0, 0)
+  context.globalCompositeOperation = 'source-in'
+  context.fillStyle = getComputedStyle(canvas).color
+  context.fillRect(0, 0, canvas.width, canvas.height)
+}
+
 export const createSurface = (canvas: HTMLCanvasElement) => {
   const image = context2d(canvas).createImageData(canvas.width, canvas.height)
   return { canvas, image, pixels: pixelsOf(image.data) }

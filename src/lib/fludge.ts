@@ -77,8 +77,13 @@ const FIELD: readonly (keyof FlockParams)[] = [
 
 const ARROWS_PER_SIDE = 8
 
+// As tall, with its text, as the rows beside it.
+const FIELD_SIDE = 158
+
 // Pixels per simulated second.
-const RELATIVE_SPEEDS = interval(-24, 24, DENSITY_SIDE)
+const RELATIVE_SPEEDS = interval(-24, 24, FIELD_SIDE)
+
+const DRAWN: readonly (keyof FlockParams)[] = [...FIELD, 'spacingGain', 'alignmentGain']
 
 const flockParams = (params: FludgeParams): FlockParams =>
   mapValues(FLOCK_DEFAULTS, (_, name) => params[name].deref()!)
@@ -103,22 +108,21 @@ export const fludgeControls = (
   return [
     bounded('Agents', params.count, whole(intervalOf(FLUDGE_BOUNDS.count))),
     choice(
-      'Density',
+      'Initial probability density',
       params.density,
       [...DENSITIES, image],
       ({ id }) => id,
       ({ label }) => label,
+      { side: DENSITY_SIDE, levels: ({ levels }) => levels },
     ),
-    raster('Start positions', params.density, DENSITY_SIDE, ({ levels }) => levels),
     file('Density image', (picked) => void load(picked)),
     bounded('Scale (half-side of the start square in pixels)', params.scale, ratioOf(SCALE_BOUNDS)),
-    ...FIELD.map(flockControl),
     field(
       raster(
         'Field of one agent (pixels)',
         shape,
-        DENSITY_SIDE,
-        () => fieldLevels(flockParams(params), DENSITY_SIDE),
+        FIELD_SIDE,
+        () => fieldLevels(flockParams(params), FIELD_SIDE),
         () => fieldReach(flockParams(params)),
       ),
       merge<number, number>({
@@ -132,12 +136,13 @@ export const fludgeControls = (
       }),
       () => {
         const { x, y } = params.relative.deref()!
-        return fieldArrows(flockParams(params), x, y, DENSITY_SIDE, ARROWS_PER_SIDE)
+        return fieldArrows(flockParams(params), x, y, FIELD_SIDE, ARROWS_PER_SIDE)
       },
       handle(params.relative, RELATIVE_SPEEDS),
+      DRAWN.map(flockControl),
     ),
     ...keys(FLOCK_LABELS)
-      .filter((name) => !FIELD.includes(name))
+      .filter((name) => !DRAWN.includes(name))
       .map(flockControl),
     bounded('Speed (simulated seconds per frame)', params.speed, ratioOf(FLUDGE_BOUNDS.speed)),
     choice(
@@ -165,7 +170,7 @@ export const fludgeWiring = [
     }),
 ]
 
-/** A flock sampled from the density, in the square centred on the pointer whose half-side is the scale. */
+/** A flock sampled from the density, in the square around the pointer. */
 export const spawn = (params: FludgeParams, random: () => number) => {
   const at = params.position.deref()!
   const scale = params.scale.deref()!

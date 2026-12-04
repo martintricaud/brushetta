@@ -11,6 +11,7 @@ import { DENSITIES, DENSITY_SIDE } from './density'
 import { advance } from './flock'
 import { attachFludge, createFludgeParams, fludge, fludgeControls, fludgeWiring, spawn } from './fludge'
 import type { FludgeParams } from './fludge'
+import type { Control } from './control'
 
 /** Node has no `requestAnimationFrame`; this one steps a frame at a time. */
 vi.mock('./streams', async (importOriginal) => {
@@ -67,6 +68,12 @@ const press = (params: FludgeParams, x: number, y: number): void => {
   params.engaged.next(true)
 }
 
+/** The controls of the options, with those that a field control holds beside its picture. */
+const everyControl = (params: FludgeParams): Control[] =>
+  fludgeControls(params).flatMap((control): Control[] =>
+    control.kind === 'field' ? [control, ...control.parameters] : [control],
+  )
+
 let detach: (() => void) | undefined
 
 afterEach(() => {
@@ -78,15 +85,19 @@ afterEach(() => {
 describe('the parameters of Fludge', () => {
   it('has a control for every parameter of the simulation and of the brush', () => {
     const params = createFludgeParams()
-    const labels = fludgeControls(params).map(({ label }) => label)
+    const labels = everyControl(params).map(({ label }) => label)
 
-    expect(labels.length).toBe(19)
-    expect(new Set(labels).size).toBe(19)
-    expect(labels.slice(0, 4)).toEqual(['Agents', 'Density', 'Start positions', 'Density image'])
+    expect(labels.length).toBe(18)
+    expect(new Set(labels).size).toBe(18)
+    expect(labels.slice(0, 3)).toEqual([
+      'Agents',
+      'Initial probability density',
+      'Density image',
+    ])
   })
 
   it('refuses a number outside the bounds of its control', () => {
-    const numbers = fludgeControls(createFludgeParams()).filter((control) => control.kind === 'number')
+    const numbers = everyControl(createFludgeParams()).filter((control) => control.kind === 'number')
 
     expect(numbers.length).toBe(14)
     for (const control of numbers) {
@@ -106,7 +117,7 @@ describe('the parameters of Fludge', () => {
 
   it('gives each number control the domain of its quantity', () => {
     const names = Object.fromEntries(
-      fludgeControls(createFludgeParams()).flatMap((control) =>
+      everyControl(createFludgeParams()).flatMap((control) =>
         control.kind === 'number' ? [[control.label.split(' (')[0], control.domain.name]] : [],
       ),
     )
@@ -124,7 +135,7 @@ describe('the parameters of Fludge', () => {
 
   it('is offered by the tool named Fludge', () => {
     expect(fludge.name).toBe('Fludge')
-    expect(fludge.controls.length).toBe(19)
+    expect(fludge.controls.length).toBe(10)
   })
 })
 
@@ -139,16 +150,25 @@ describe('the picture of the field of one agent', () => {
     return { field, labels }
   }
 
-  it('comes after the six parameters that define the field, and before the gains', () => {
-    const { labels } = picture(createFludgeParams())
-    const at = labels.indexOf('Field of one agent (pixels)')
+  it('holds the eight parameters it is drawn from, and comes before the gains of the goal', () => {
+    const { field, labels } = picture(createFludgeParams())
 
-    expect(labels[at - 1]).toBe('Plateau of the neighbour weight')
-    expect(labels[at - 6]).toBe('Spacing (pixels between neighbours)')
-    expect(labels[at + 1]).toBe('Spacing gain')
+    expect(field.parameters.map(({ label }) => label)).toEqual([
+      'Spacing (pixels between neighbours)',
+      'Range (in spacings)',
+      'Softness of the distance',
+      'Attraction',
+      'Repulsion',
+      'Plateau of the neighbour weight',
+      'Spacing gain',
+      'Alignment gain',
+    ])
+    expect(labels).not.toContain('Attraction')
+    expect(labels).not.toContain('Alignment gain')
+    expect(labels[labels.indexOf('Field of one agent (pixels)') + 1]).toBe('Goal position gain')
   })
 
-  it('is drawn again when one of those parameters changes, and not when a gain changes', () => {
+  it('draws its grey levels again when one of the six parameters of the potential changes, and not for a gain', () => {
     const params = createFludgeParams()
     const { field } = picture(params)
     const seen: Uint8ClampedArray[] = []
@@ -238,6 +258,8 @@ describe('the Density image control', () => {
     choose.choose('circle')
     choose.choose('image')
     expect(params.density.deref()?.levels).toEqual(levels)
+    expect(choose.pictures?.of('image')).toEqual(levels)
+    expect(choose.pictures?.of('gaussian')).toBe(DENSITIES[4].levels)
   })
 })
 

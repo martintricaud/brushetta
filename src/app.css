@@ -51,7 +51,21 @@ output {
 
 output {
   display: block;
-  min-width: 6em;
+  box-sizing: border-box;
+  width: 5em;
+  justify-self: start;
+}
+
+/* The options of a tool: one row per control, its text then its field. */
+.controls {
+  display: grid;
+  grid-template-columns: max-content max-content;
+  gap: 0.25em 0.5em;
+  align-content: start;
+}
+
+.controls label {
+  display: contents;
 }
 
 /* A number: dragged sideways to change it. */
@@ -124,9 +138,25 @@ circle.handle {
   user-select: none;
 }
 
-[role='listbox'] > li {
+[role='listbox'] > li,
+[role='listbox'] > button {
   border-radius: var(--radius);
   padding: 0.1em var(--pad);
+}
+
+/* An option of a dropdown is a row, not a raised button. */
+[role='listbox'] > button {
+  border-color: transparent;
+  text-align: left;
+}
+
+[role='listbox'] > button:not([aria-selected='true']) {
+  background: none;
+  color: inherit;
+}
+
+[role='listbox'] > button:hover {
+  outline: var(--line);
 }
 
 /* A surface floating over the canvas: a movable box, the options of a tool, a prompt. */

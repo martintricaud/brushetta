@@ -179,6 +179,29 @@ describe('bounded', () => {
   })
 })
 
+describe('choice, with pictures', () => {
+  const pictureOf = (spice: Spice): Uint8ClampedArray => Uint8ClampedArray.of(spice.name.length)
+
+  it('has no picture unless some are given', () => {
+    expect(spiceControl(reactive(CUMIN, KEEP_OPEN)).pictures).toBeUndefined()
+  })
+
+  it('gives the picture of each option, and none for an option it does not offer', () => {
+    const field = choice(
+      'Spice',
+      reactive(CUMIN, KEEP_OPEN),
+      SPICES,
+      (spice) => spice.id,
+      (spice) => spice.name,
+      { side: 1, levels: pictureOf },
+    )
+
+    expect(field.pictures?.side).toBe(1)
+    expect(field.pictures?.of('clove')).toEqual(Uint8ClampedArray.of(5))
+    expect(field.pictures?.of('nutmeg')).toBeUndefined()
+  })
+})
+
 describe('bounded, over a domain', () => {
   it('exposes its domain and reads the value of the parameter', () => {
     const param = reactive(5, KEEP_OPEN)

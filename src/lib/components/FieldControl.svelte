@@ -1,6 +1,7 @@
 <script lang="ts">
   import { enrolVector } from '../container'
   import type { FieldControl } from '../control'
+  import NumberControl from './NumberControl.svelte'
   import RasterControl from './RasterControl.svelte'
 
   let { control }: { control: FieldControl } = $props()
@@ -38,21 +39,46 @@
   const shown = (held: number): number => Number(held.toPrecision(3))
 </script>
 
-<RasterControl {control} note="Relative velocity ({shown($velocity.x)}, {shown($velocity.y)})">
-  {#snippet over(left: number, top: number)}
-    <g transform="translate({left} {top})">
-      <path class="arrow-halo" d={drawn} />
-      <path class="arrow" d={drawn} />
-      <path class="arrow-halo" d={arrow((centre + tip.x) / 2, (centre + tip.y) / 2, tip.x - centre, tip.y - centre)} />
-      <path class="handle" d={arrow((centre + tip.x) / 2, (centre + tip.y) / 2, tip.x - centre, tip.y - centre)} />
-      <circle
-        class="handle"
-        data-container="vectors"
-        data-element={control.label}
-        cx={tip.x}
-        cy={tip.y}
-        r="5"
-      />
-    </g>
-  {/snippet}
-</RasterControl>
+<!-- The picture, and to its right the parameters it is drawn from. -->
+<div class="field">
+  <div class="shown">
+    <RasterControl {control} note="Relative velocity ({shown($velocity.x)}, {shown($velocity.y)})">
+      {#snippet over(left: number, top: number)}
+        <g transform="translate({left} {top})">
+          <path class="arrow-halo" d={drawn} />
+          <path class="arrow" d={drawn} />
+          <path class="arrow-halo" d={arrow((centre + tip.x) / 2, (centre + tip.y) / 2, tip.x - centre, tip.y - centre)} />
+          <path class="handle" d={arrow((centre + tip.x) / 2, (centre + tip.y) / 2, tip.x - centre, tip.y - centre)} />
+          <circle
+            class="handle"
+            data-container="vectors"
+            data-element={control.label}
+            cx={tip.x}
+            cy={tip.y}
+            r="5"
+          />
+        </g>
+      {/snippet}
+    </RasterControl>
+  </div>
+  <div class="controls">
+    {#each control.parameters as parameter (parameter.label)}
+      <NumberControl control={parameter} />
+    {/each}
+  </div>
+</div>
+
+<style>
+  .field {
+    grid-column: 1 / -1;
+    display: flex;
+    gap: 1em;
+    align-items: start;
+  }
+
+  .shown {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25em;
+  }
+</style>

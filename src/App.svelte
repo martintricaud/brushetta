@@ -12,6 +12,7 @@
     interfaceLayers,
     layersContainer,
     layersWritten,
+    loadImage,
     markDirty,
     moveBox,
     raiseBox,
@@ -76,6 +77,14 @@
     fit()
     window.addEventListener('resize', fit)
     return () => window.removeEventListener('resize', fit)
+  })
+
+  // A picture to act on from the start: Hokusai's Great Wave, in the public domain.
+  $effect(() => {
+    void fetch(`${import.meta.env.BASE_URL}great-wave.jpg`)
+      .then((response) => response.blob())
+      .then((picture) => loadImage(picture, layers))
+      .catch((error: unknown) => console.error('the starting picture did not load', error))
   })
 
   // The margin the boxes start at, from the left edge or, negated, from the right one.

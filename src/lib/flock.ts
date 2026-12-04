@@ -1,6 +1,9 @@
 import type { Bounds } from './wiring'
 
-/** Algorithm 2 of Olfati-Saber, "Flocking for Multi-Agent Dynamic Systems" (2006). */
+/**
+ * Spacing and goal: Olfati-Saber, "Flocking for Multi-Agent Dynamic Systems" (2006).
+ * Alignment: Motsch and Tadmor, "A New Model for Self-organized Dynamics" (2011).
+ */
 export const FLOCK_DEFAULTS = {
   spacing: 10,
   // In spacings.
@@ -30,7 +33,7 @@ export const FLOCK_BOUNDS: Readonly<Record<keyof FlockParams, Bounds>> = {
   goalVelocityGain: { min: 0, max: 10 },
 }
 
-/** The first two numbers of an agent are its position on the layer. */
+/** The first two numbers of an agent are its position. */
 export const flock = (dimension: number, coordinates: Float32Array) => {
   const count = coordinates.length / dimension
   return {
@@ -39,6 +42,8 @@ export const flock = (dimension: number, coordinates: Float32Array) => {
     coordinates,
     rates: new Float32Array(coordinates.length),
     forces: new Float32Array(coordinates.length),
+    drift: new Float32Array(coordinates.length),
+    weights: new Float32Array(count),
     near: new Uint16Array(count),
     next: new Int32Array(count),
     heads: new Int32Array(0),
@@ -94,7 +99,8 @@ export const pairAcceleration = (
 ): readonly [number, number] => {
   const distance = Math.hypot(x, y)
   const toward = distance === 0 ? 0 : (params.spacingGain * spacingForce(params, distance)) / distance
-  const align = params.alignmentGain * neighbourWeight(params, distance)
+  // Alone with the agent, the neighbour aligns with it only.
+  const align = neighbourWeight(params, distance) > 0 ? params.alignmentGain : 0
   return [-toward * x - align * vx, -toward * y - align * vy]
 }
 
@@ -105,7 +111,7 @@ export const fieldReach = (params: FlockParams): number =>
   FIELD_REACH * params.rangeRatio * params.spacing
 const FIELD_SAMPLES = 512
 
-/** The potential around one agent: 0 where a neighbour settles. Its fourth root. */
+/** The fourth root of the potential: 0 where a neighbour settles. */
 export const fieldLevels = (params: FlockParams, side: number): Uint8ClampedArray => {
   const reach = fieldReach(params)
   const step = (reach * Math.SQRT2) / FIELD_SAMPLES
@@ -134,7 +140,7 @@ const AHEAD = [
   [1, 1],
 ]
 
-/** The cells bin the first two coordinates. At most 4 cells per agent, however far one agent is. */
+/** At most 4 cells per agent, however far one agent is. */
 const eachNearPair = (state: Flock, range: number, visit: (i: number, j: number) => void): void => {
   const { dimension, count, coordinates, next } = state
   const second = dimension > 1 ? 1 : 0
@@ -190,7 +196,7 @@ export const goal = (position: ArrayLike<number>, velocity: ArrayLike<number>) =
 
 export type Goal = ReturnType<typeof goal>
 
-/** With the grid, 1000 agents take 1.5 ms; comparing all pairs takes 5.4 ms. */
+/** With the grid, 1000 agents take 1.5 ms; all pairs, 5.4 ms. */
 export const step = (
   state: Flock,
   params: FlockParams,
@@ -198,7 +204,7 @@ export const step = (
   dt: number,
   search: keyof typeof SEARCHES = 'grid',
 ): void => {
-  const { dimension, count, coordinates, rates, forces, near } = state
+  const { dimension, count, coordinates, rates, forces, drift, weights, near } = state
   const { softness, attraction, repulsion, plateau, spacingGain, alignmentGain } = params
   const range = params.rangeRatio * params.spacing
   const rangeSquared = range * range
@@ -206,6 +212,8 @@ export const step = (
   const spacingNorm = sigmaNorm(params.spacing * params.spacing, softness)
   const offset = Math.abs(attraction - repulsion) / Math.sqrt(4 * attraction * repulsion)
   forces.fill(0)
+  drift.fill(0)
+  weights.fill(0)
   near.fill(0)
   SEARCHES[search](state, range, (i, j) => {
     const a = i * dimension
@@ -226,12 +234,15 @@ export const step = (
       0.5 *
       ((attraction + repulsion) * sigma1(norm - spacingNorm + offset) + (attraction - repulsion))
     const pull = (spacingGain * action) / root
-    const align = alignmentGain * weight
+    weights[i] += weight
+    weights[j] += weight
     for (let k = 0; k < dimension; k++) {
-      const force =
-        pull * (coordinates[b + k] - coordinates[a + k]) + align * (rates[b + k] - rates[a + k])
+      const force = pull * (coordinates[b + k] - coordinates[a + k])
       forces[a + k] += force
       forces[b + k] -= force
+      const faster = weight * (rates[b + k] - rates[a + k])
+      drift[a + k] += faster
+      drift[b + k] -= faster
     }
   })
   let crowd = 0
@@ -245,9 +256,12 @@ export const step = (
     }
     // Saturates: a pull that grows with distance compresses the flock.
     const toGoal = params.goalPositionGain / Math.sqrt(1 + squared)
+    // Toward the weighted mean of the neighbours, not by their sum.
+    const align = weights[i] > 0 ? alignmentGain / weights[i] : 0
     for (let k = 0; k < dimension; k++) {
       rates[a + k] +=
-        (forces[a + k] -
+        (forces[a + k] +
+          align * drift[a + k] -
           toGoal * (coordinates[a + k] - toward.position[k]) -
           params.goalVelocityGain * (rates[a + k] - toward.velocity[k])) *
         dt
@@ -270,10 +284,9 @@ const substep = (params: FlockParams, crowd: number): number =>
             params.softness +
           params.goalPositionGain,
       ),
-    1 / (1 + crowd * params.alignmentGain + params.goalVelocityGain),
+    1 / (1 + params.alignmentGain + params.goalVelocityGain),
   )
 
-/** By less than `seconds` when that needs over 32 substeps. */
 export const advance = (state: Flock, params: FlockParams, toward: Goal, seconds: number): void => {
   let left = seconds
   for (let taken = 0; taken < MOST_SUBSTEPS && left > 1e-9; taken++) {

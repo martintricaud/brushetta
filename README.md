@@ -20,3 +20,7 @@ pnpm dev      # start the dev server
 pnpm check    # type-check (svelte-check + tsc)
 pnpm build    # production build
 ```
+
+## Starting picture
+
+The application opens with a picture in its first raster layer, so that every tool has pixels to act on. The file is `public/great-wave.jpg`, 1920 by 1291 pixels: Katsushika Hokusai, "Under the Wave off Kanagawa", about 1830 to 1832, from the copy of the Metropolitan Museum of Art. The work and this reproduction are in the public domain. The file comes from Wikimedia Commons, "Tsunami by hokusai 19th century.jpg".

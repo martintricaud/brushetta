@@ -11,7 +11,7 @@ import { SHAPES, circle } from './shape'
 import { DENSITY_SIDE, uniformOver } from './density'
 import type { RankId } from './rank'
 import type { SortMethod } from './sort'
-import { bounded, choice, raster } from './control'
+import { bounded, choice } from './control'
 import type { Control } from './control'
 
 export const DEFAULTS = {
@@ -104,8 +104,8 @@ const controls: readonly Control[] = [
     SHAPES,
     (shape) => shape.id,
     (shape) => shape.label,
+    { side: DENSITY_SIDE, levels: (shape) => uniformOver(shape).levels },
   ),
-  raster('Mask', params.shape, DENSITY_SIDE, (shape) => uniformOver(shape).levels),
   choice(
     'Comparator',
     params.rank,
