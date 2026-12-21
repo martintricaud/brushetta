@@ -2,10 +2,20 @@
   import { correspondence } from 'oldowan'
   import type { Rect } from 'oldowan'
   import { marks } from '../container'
-  import { views } from '../instruments'
+  import { PICK_RADIUS, views } from '../instruments'
   import { toStore } from '../streams'
 
   const marked = toStore(marks)
+
+  const reach = (rect: Rect): Rect =>
+    rect.left === rect.right && rect.top === rect.bottom
+      ? {
+          left: rect.left - PICK_RADIUS,
+          top: rect.top - PICK_RADIUS,
+          right: rect.right + PICK_RADIUS,
+          bottom: rect.bottom + PICK_RADIUS,
+        }
+      : rect
 
   let hovered = $state<readonly Rect[]>([])
   let pending = $state<readonly Rect[]>([])
@@ -22,8 +32,8 @@
     const place = (): void => {
       const view = views.get(container)
       const image = view === undefined ? () => [] : correspondence(view).image
-      hovered = over === undefined ? [] : image([over])
-      pending = image(held)
+      hovered = over === undefined ? [] : image([over]).map(reach)
+      pending = image(held).map(reach)
       frame = requestAnimationFrame(place)
     }
     place()
