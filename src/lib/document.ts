@@ -1,6 +1,5 @@
 import { reactive } from '@thi.ng/rstream'
 import { KEEP_OPEN } from './streams'
-import { placesView } from './container'
 import type { Container, Placed, Written } from './container'
 import type { Rect, View } from 'oldowan'
 import { placeWithin } from './box'
@@ -258,9 +257,6 @@ export const layersWritten = (document: Document): Written => ({
 
 const VERTEX_KINDS = [{ id: 'vertex', label: 'Vertex' }]
 
-/** How near the pointer must be to a vertex to name it, in pixels. */
-const PICK_RADIUS = 6
-
 /** The vertices of whichever vector layer is active; nothing while none is. */
 export const verticesContainer = (document: Document): Container => ({
   kinds: () => (activeVector(document) === undefined ? [] : VERTEX_KINDS),
@@ -278,21 +274,21 @@ export const verticesContainer = (document: Document): Container => ({
   },
 })
 
-/** A vertex is shown in a square around it, so the pointer names it from a few pixels away. */
-export const verticesView = (document: Document, frame: () => Rect): View =>
-  placesView('vertices', frame, () => {
+/** Each vertex is a rectangle of zero size at its place; how far the pointer reaches is the instrument's. */
+export const verticesView = (document: Document, frame: () => Rect): View => ({
+  name: 'vertices',
+  rect: frame,
+  graph: () => {
     const layer = activeVector(document)
     if (layer === undefined) return []
     const { left, top } = frame()
     return Array.from({ length: layer.graph.vertexCount }, (_, vertex) => {
       const px = left + x(layer.graph, vertex)
       const py = top + y(layer.graph, vertex)
-      return [
-        String(vertex),
-        { left: px - PICK_RADIUS, top: py - PICK_RADIUS, right: px + PICK_RADIUS, bottom: py + PICK_RADIUS },
-      ]
+      return [String(vertex), { left: px, top: py, right: px, bottom: py }] as const
     })
-  })
+  },
+})
 
 export const verticesPlaced = (document: Document): Placed => {
   const vertexOf = (id: string) => {

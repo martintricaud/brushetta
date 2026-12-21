@@ -1,6 +1,6 @@
 import { reactive } from '@thi.ng/rstream'
-import { NO_MARKS, meets, member } from 'oldowan'
-import type { Marks as InstrumentMarks, Placed, Rect, View, Written } from 'oldowan'
+import { NO_MARKS, member } from 'oldowan'
+import type { Marks as InstrumentMarks, Placed, Written } from 'oldowan'
 import type { Handle, NumberControl } from './control'
 import { host } from './instruments'
 import { KEEP_OPEN, mapStore } from './streams'
@@ -47,19 +47,6 @@ export const numbersPlaced: Placed = {
     return control && { x: control.domain.chart, y: null }
   },
 }
-
-export const placesView = (
-  name: string,
-  frame: () => Rect,
-  shown: () => readonly (readonly [string, Rect])[],
-): View => ({
-  name,
-  rect: frame,
-  ordered: false,
-  axis: 'y',
-  under: (region) => shown().flatMap(([id, rect]) => (meets(region, rect) ? [id] : [])),
-  whereShown: (ids) => shown().flatMap(([id, rect]) => (ids.includes(id) ? [rect] : [])),
-})
 
 export type Marks = InstrumentMarks
 

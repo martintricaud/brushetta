@@ -1,9 +1,9 @@
 import { displace } from 'oldowan'
 import { Marks, marks } from './container'
-import { host } from './instruments'
+import { PICK_RADIUS, host } from './instruments'
 import { createOutlineParams, defineTool } from './tool'
 
-const displacing = host.displacement('displace', displace)
+const displacing = host.displacement('displace', displace, { radius: PICK_RADIUS })
 
 export const displaceTakes = displacing.takes
 

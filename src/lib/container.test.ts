@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { reactive } from '@thi.ng/rstream'
-import { interval, pointRegion, viewViolations, whole } from 'oldowan'
+import { interval, whole } from 'oldowan'
 import type { Domain } from 'oldowan'
 import {
   Marks,
@@ -16,7 +16,6 @@ import {
   numbersPlaced,
   numbersWritten,
   placedIn,
-  placesView,
   vectorsPlaced,
   enrolVector,
 } from './container'
@@ -85,24 +84,6 @@ describe('enrolPlaced', () => {
 
     release()
     expect(placedIn('panels')).toBeUndefined()
-  })
-})
-
-describe('placesView', () => {
-  const frame = { left: 0, top: 0, right: 100, bottom: 100 }
-  const view = placesView('spots', () => frame, () => [
-    ['a', { left: 10, top: 10, right: 20, bottom: 20 }],
-    ['b', { left: 50, top: 50, right: 60, bottom: 60 }],
-  ])
-
-  it('names the element at a point, and gives the place of an element named', () => {
-    expect(view.under(pointRegion(15, 15))).toEqual(['a'])
-    expect(view.under(pointRegion(30, 30))).toEqual([])
-    expect(view.whereShown(['b'])).toEqual([{ left: 50, top: 50, right: 60, bottom: 60 }])
-  })
-
-  it('agrees with itself in both directions on samples', () => {
-    expect(viewViolations(view, [pointRegion(15, 15), pointRegion(55, 55), pointRegion(30, 30)], ['a', 'b'])).toEqual([])
   })
 })
 

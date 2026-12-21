@@ -1,4 +1,4 @@
-import { pointRegion, rectRegion, viewViolations } from 'oldowan'
+import { converse, correspondence, meets, nearest, pointRegion, rectRegion } from 'oldowan'
 import { describe, expect, it, vi } from 'vitest'
 import {
   activeLayer,
@@ -360,22 +360,32 @@ describe('verticesView', () => {
     const container = verticesContainer(document)
     container.add('vertex', { x: 40, y: 30, index: undefined })
     container.add('vertex', { x: 80, y: 30, index: undefined })
-    return { document, view: verticesView(document, () => ({ left: 100, top: 50, right: 400, bottom: 200 })) }
+    return { document, container, view: verticesView(document, () => ({ left: 100, top: 50, right: 400, bottom: 200 })) }
   }
+
+  const reach = (x: number, y: number) => ({ kind: 'disc' as const, x, y, radius: 6 })
 
   it('names the vertex within a few pixels of a point of the viewport, and none farther', () => {
     const { view } = shown()
 
-    expect(view.under(pointRegion(142, 81))).toEqual(['0'])
-    expect(view.under(pointRegion(178, 80))).toEqual(['1'])
-    expect(view.under(pointRegion(160, 80))).toEqual([])
+    expect(nearest(view, reach(142, 81))).toBe('0')
+    expect(nearest(view, reach(178, 80))).toBe('1')
+    expect(nearest(view, reach(160, 80))).toBeUndefined()
   })
 
-  it('shows each vertex in a square centred on it, in the viewport', () => {
+  it('names the nearer of two vertices closer than twice the reach', () => {
+    const { container, view } = shown()
+    container.add('vertex', { x: 88, y: 30, index: undefined })
+
+    expect(nearest(view, reach(183, 80))).toBe('1')
+    expect(nearest(view, reach(185, 80))).toBe('2')
+  })
+
+  it('draws each vertex as a rectangle of zero size at its place, in the viewport', () => {
     const { view } = shown()
 
-    expect(view.whereShown(['1'])).toEqual([{ left: 174, top: 74, right: 186, bottom: 86 }])
-    expect(view.whereShown(['7'])).toEqual([])
+    expect(correspondence(view).image(['1'])).toEqual([{ left: 180, top: 80, right: 180, bottom: 80 }])
+    expect(correspondence(view).image(['7'])).toEqual([])
   })
 
   it('agrees with itself in both directions on samples', () => {
@@ -387,17 +397,23 @@ describe('verticesView', () => {
       { kind: 'disc' as const, x: 160, y: 80, radius: 16 },
     ]
 
-    expect(viewViolations(view, regions, ['0', '1'])).toEqual([])
+    for (const region of regions)
+      for (const id of ['0', '1'])
+        expect(converse(view).image(region).includes(id)).toBe(
+          correspondence(view)
+            .image([id])
+            .some((rect) => meets(region, rect)),
+        )
   })
 
   it('is unordered, and shows nothing while a raster layer is active', () => {
     const { document, view } = shown()
-    expect(view.ordered).toBe(false)
+    expect(view.ordered ?? false).toBe(false)
 
     selectLayer(document, first(document).id)
 
-    expect(view.under(rectRegion({ left: 0, top: 0, right: 500, bottom: 500 }))).toEqual([])
-    expect(view.whereShown(['0'])).toEqual([])
+    expect(converse(view).image(rectRegion({ left: 0, top: 0, right: 500, bottom: 500 }))).toEqual([])
+    expect(correspondence(view).image(['0'])).toEqual([])
   })
 })
 

@@ -26,7 +26,6 @@
     marksOf,
     numbersPlaced,
     numbersWritten,
-    placesView,
     vectorsPlaced,
   } from './lib/container'
   import { registerContainer, registerPlaced, registerView, registerWritten } from './lib/instruments'
@@ -120,25 +119,23 @@
   $effect(() => registerWritten('numbers', numbersWritten))
   $effect(() => registerWritten('layers', layersWritten(layers)))
   const marked = (name: string) => () =>
-    registerView(
-      placesView(name, wholeWindow, () =>
-        [...document.querySelectorAll<HTMLElement>(`[data-container="${name}"]`)].map((shown) => [
-          shown.dataset.element ?? '',
-          shown.getBoundingClientRect(),
-        ]),
-      ),
-    )
+    registerView({
+      name,
+      rect: wholeWindow,
+      graph: () =>
+        [...document.querySelectorAll<HTMLElement>(`[data-container="${name}"]`)].map(
+          (shown) => [shown.dataset.element ?? '', shown.getBoundingClientRect()] as const,
+        ),
+    })
   $effect(marked('numbers'))
   $effect(() => registerPlaced('vectors', vectorsPlaced, true))
   $effect(marked('vectors'))
   $effect(() =>
-    registerView(
-      placesView(
-        'boxes',
-        wholeWindow,
-        () => titles().map((title) => [title.dataset.element ?? '', title.getBoundingClientRect()]),
-      ),
-    ),
+    registerView({
+      name: 'boxes',
+      rect: wholeWindow,
+      graph: () => titles().map((title) => [title.dataset.element ?? '', title.getBoundingClientRect()] as const),
+    }),
   )
   // After the registrations: an instrument is bound to the targets that exist when it is picked up.
   $effect(() => attachDisplace(window))

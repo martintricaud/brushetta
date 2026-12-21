@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { correspondence } from 'oldowan'
   import type { Rect } from 'oldowan'
   import { marks } from '../container'
   import { views } from '../instruments'
@@ -19,8 +20,10 @@
     }
     let frame = 0
     const place = (): void => {
-      hovered = over === undefined ? [] : views.whereShown(container, [over])
-      pending = views.whereShown(container, held)
+      const view = views.get(container)
+      const image = view === undefined ? () => [] : correspondence(view).image
+      hovered = over === undefined ? [] : image([over])
+      pending = image(held)
       frame = requestAnimationFrame(place)
     }
     place()

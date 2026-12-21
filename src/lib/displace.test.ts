@@ -2,7 +2,7 @@ import type { ContainerInput, Hit, Pt } from 'oldowan'
 import { afterEach, describe, expect, it } from 'vitest'
 import { reactive } from '@thi.ng/rstream'
 import { interval, whole } from 'oldowan'
-import { Marks, claim, enrolNumber, marks, numbersPlaced, placesView } from './container'
+import { Marks, claim, enrolNumber, marks, numbersPlaced } from './container'
 import { bounded } from './control'
 import { KEEP_OPEN } from './streams'
 import type { Placed } from './container'
@@ -22,7 +22,7 @@ const recording = (name: string, always: boolean) => {
     },
   }
   registerPlaced(name, container, always)
-  registerView(placesView(name, () => ({ left: 20, top: 30, right: 820, bottom: 630 }), () => []))
+  registerView({ name, rect: () => ({ left: 20, top: 30, right: 820, bottom: 630 }), graph: () => [] })
   const on = (element?: string): Hit => ({
     container: name,
     kinds: [],
@@ -110,7 +110,7 @@ describe('Displace on a number', () => {
     const param = reactive(start, KEEP_OPEN)
     release.push(enrolNumber('Level', bounded('Level', param, domain)))
     release.push(registerPlaced('numbers', numbersPlaced, true))
-    release.push(registerView(placesView('numbers', () => ({ left: 0, top: 0, right: 800, bottom: 600 }), () => [])))
+    release.push(registerView({ name: 'numbers', rect: () => ({ left: 0, top: 0, right: 800, bottom: 600 }), graph: () => [] }))
     release.push(attachDisplace(new EventTarget()))
     return param
   }
