@@ -24,8 +24,8 @@ importers:
         specifier: ^8.6.38
         version: 8.6.38
       olduvai:
-        specifier: link:../olduvai
-        version: link:../olduvai
+        specifier: ^0.1.0
+        version: 0.1.0
       remeda:
         specifier: ^2.39.0
         version: 2.39.0
@@ -586,6 +586,9 @@ packages:
   obug@2.1.4:
     resolution: {integrity: sha512-4a+OsYv9UktOJKE+l1A4OufDgdRF9PifWj+tJnHURo/P+WOxpG4GzUFL9qCalmWauao6ogiG+QvnCovwPoyAWA==}
     engines: {node: '>=12.20.0'}
+
+  olduvai@0.1.0:
+    resolution: {integrity: sha512-7tq8LyPU49Pl3n52h4FLsuZqOBq1OGSNOIyedyy7drdMIG7cwqAEQv4WuXvVD3cnDt3BAy+X3HQ6Ob4q1qyiCw==}
 
   pathe@2.0.3:
     resolution: {integrity: sha512-WUjGcAqP1gQacoQe+OBJsFA7Ld4DyXuUIjZ5cc75cLHvJ7dtNsTugphxIADwspS+AraAUePCKrSVtPLFj/F88w==}
@@ -1256,6 +1259,8 @@ snapshots:
   nanoid@3.3.18: {}
 
   obug@2.1.4: {}
+
+  olduvai@0.1.0: {}
 
   pathe@2.0.3: {}
 

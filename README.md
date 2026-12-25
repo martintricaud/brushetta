@@ -10,9 +10,9 @@ Several choices are still open (stream-based reactivity, image processing, creat
 
 ## Dependency on olduvai
 
-The Add and Delete instruments run on [olduvai](../olduvai), a library for instrumental interaction kept in a sibling folder. It is linked, not published: `package.json` declares `"olduvai": "link:../olduvai"`, so `pnpm install` requires that repository at `../olduvai`. olduvai defines the two instruments and the machine they run on. Brushetta supplies what belongs to its interface: it finds what is under the pointer from the `data-container` and `data-element` attributes of its widgets, adapts its document to the commands the instruments send, and draws their marks and prompts.
+The Add and Delete instruments run on [olduvai](https://github.com/martintricaud/olduvai), a library for instrumental interaction published on npm, which `pnpm install` fetches. olduvai defines the two instruments and the machine they run on. Brushetta supplies what belongs to its interface: it finds what is under the pointer from the `data-container` and `data-element` attributes of its widgets, adapts its document to the commands the instruments send, and draws their marks and prompts.
 
-Brushetta reads olduvai's build in `../olduvai/dist`, not its sources. olduvai must therefore be built with `pnpm build` in `../olduvai` before `pnpm check`, `pnpm test`, `pnpm build` or `pnpm dev` runs in brushetta; `pnpm install` in olduvai also builds it. While `pnpm dev` runs in olduvai, it rebuilds olduvai's code in `dist/` on every save. A change to a type that olduvai exports reaches brushetta's `pnpm check` only after `pnpm build` in olduvai.
+To work against a local checkout of olduvai instead, run `pnpm link ../olduvai` here after `pnpm build` there. Brushetta then reads `../olduvai/dist`, which `pnpm dev` in olduvai rebuilds on every save; a change to an exported type reaches brushetta's `pnpm check` only after `pnpm build` in olduvai.
 
 ## Development
 
