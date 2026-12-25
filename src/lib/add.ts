@@ -1,6 +1,6 @@
 import { reactive } from '@thi.ng/rstream'
-import { addInstrument, containerCommandType, from, gripType, marksOfAdd, pickUp } from 'oldowan'
-import type { AddAttrs, ContainerInput } from 'oldowan'
+import { addInstrument, containerCommandType, from, gripType, marksOfAdd, pickUp } from 'olduvai'
+import type { AddAttrs, ContainerInput } from 'olduvai'
 import { Marks, holds, marks } from './container'
 import { PICK_RADIUS, listen, machine, targets } from './instruments'
 import { KEEP_OPEN } from './streams'

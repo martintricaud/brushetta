@@ -1,12 +1,12 @@
 import { reactive } from '@thi.ng/rstream'
-import { NO_MARKS, member } from 'oldowan'
-import type { Marks as InstrumentMarks, Placed, Written } from 'oldowan'
+import { NO_MARKS, member } from 'olduvai'
+import type { Marks as InstrumentMarks, Placed, Written } from 'olduvai'
 import type { Handle, NumberControl } from './control'
 import { host } from './instruments'
 import { KEEP_OPEN, mapStore } from './streams'
 import type { Readable } from './streams'
 
-export type { Container, Placed, Written } from 'oldowan'
+export type { Container, Placed, Written } from 'olduvai'
 
 export const {
   enrol,

@@ -23,9 +23,9 @@ importers:
       '@thi.ng/vectors':
         specifier: ^8.6.38
         version: 8.6.38
-      oldowan:
-        specifier: link:../oldowan
-        version: link:../oldowan
+      olduvai:
+        specifier: link:../olduvai
+        version: link:../olduvai
       remeda:
         specifier: ^2.39.0
         version: 2.39.0

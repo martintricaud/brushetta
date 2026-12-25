@@ -1,8 +1,8 @@
 import type { ISubscribable, Stream } from '@thi.ng/rstream'
 import { mapStore, toStore } from './streams'
 import type { Readable } from './streams'
-import { member } from 'oldowan'
-import type { Domain } from 'oldowan'
+import { member } from 'olduvai'
+import type { Domain } from 'olduvai'
 
 export interface ChoiceControl {
   readonly kind: 'choice'

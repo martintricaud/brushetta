@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { correspondence } from 'oldowan'
-  import type { Rect } from 'oldowan'
+  import { correspondence } from 'olduvai'
+  import type { Rect } from 'olduvai'
   import { marks } from '../container'
   import { PICK_RADIUS, views } from '../instruments'
   import { toStore } from '../streams'

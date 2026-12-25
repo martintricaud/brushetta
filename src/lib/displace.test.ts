@@ -1,7 +1,7 @@
-import type { ContainerInput, Hit, Pt } from 'oldowan'
+import type { ContainerInput, Hit, Pt } from 'olduvai'
 import { afterEach, describe, expect, it } from 'vitest'
 import { reactive } from '@thi.ng/rstream'
-import { interval, whole } from 'oldowan'
+import { interval, whole } from 'olduvai'
 import { Marks, claim, enrolNumber, marks, numbersPlaced } from './container'
 import { bounded } from './control'
 import { KEEP_OPEN } from './streams'
@@ -50,7 +50,7 @@ afterEach(() => {
   release = []
 })
 
-describe('Displace, run on oldowan', () => {
+describe('Displace, run on olduvai', () => {
   it('moves the element pressed by the movement of the pointer, on both axes', () => {
     const { panels } = inHand()
 

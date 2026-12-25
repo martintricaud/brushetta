@@ -1,4 +1,4 @@
-import type { Pt } from 'oldowan'
+import type { Pt } from 'olduvai'
 import { placeWithin } from './box'
 
 type Size = Parameters<typeof placeWithin>[1]

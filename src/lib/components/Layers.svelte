@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { domView } from 'oldowan'
+  import { domView } from 'olduvai'
   import { marksOf } from '../container'
   import { registerView } from '../instruments'
   import { documentChanges, selectLayer } from '../document'

@@ -1,6 +1,6 @@
 import type { Stream } from '@thi.ng/rstream'
-import { interval, ratio } from 'oldowan'
-import type { Domain } from 'oldowan'
+import { interval, ratio } from 'olduvai'
+import type { Domain } from 'olduvai'
 import { clamp } from 'remeda'
 import type { InputStreams } from './streams'
 

@@ -1,6 +1,6 @@
 import { reactive } from '@thi.ng/rstream'
-import { interval, whole } from 'oldowan'
-import type { Hit } from 'oldowan'
+import { interval, whole } from 'olduvai'
+import type { Hit } from 'olduvai'
 import { afterEach, describe, expect, it } from 'vitest'
 import { enrolNumber, marks, numbersPlaced, numbersWritten, refused } from './container'
 import type { Written } from './container'
@@ -69,7 +69,7 @@ describe('keyInput', () => {
   })
 })
 
-describe('Type, run on oldowan', () => {
+describe('Type, run on olduvai', () => {
   it('writes the typed number to the field clicked', () => {
     const { count } = inHand()
 

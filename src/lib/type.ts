@@ -1,6 +1,6 @@
 import { reactive } from '@thi.ng/rstream'
-import { containerCommandType, from, gripType, marksOfType, pickUp, typeInstrument } from 'oldowan'
-import type { Hit, TypeAttrs, TypeInput } from 'oldowan'
+import { containerCommandType, from, gripType, marksOfType, pickUp, typeInstrument } from 'olduvai'
+import type { Hit, TypeAttrs, TypeInput } from 'olduvai'
 import { Marks, claim, marks, refused, writtenIn, writtenNames } from './container'
 import { listen, machine, targets } from './instruments'
 import { KEEP_OPEN } from './streams'

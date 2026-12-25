@@ -1,5 +1,5 @@
 import { reactive } from '@thi.ng/rstream'
-import { createHost } from 'oldowan'
+import { createHost } from 'olduvai'
 import { KEEP_OPEN } from './streams'
 
 export const refused = reactive(false, KEEP_OPEN)

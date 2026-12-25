@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { reactive } from '@thi.ng/rstream'
-import { interval, whole } from 'oldowan'
-import type { Domain } from 'oldowan'
+import { interval, whole } from 'olduvai'
+import type { Domain } from 'olduvai'
 import {
   Marks,
   claim,

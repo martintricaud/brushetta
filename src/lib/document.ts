@@ -1,7 +1,7 @@
 import { reactive } from '@thi.ng/rstream'
 import { KEEP_OPEN } from './streams'
 import type { Container, Placed, Written } from './container'
-import type { Rect, View } from 'oldowan'
+import type { Rect, View } from 'olduvai'
 import { placeWithin } from './box'
 import { addVertex, createGraph, removeVertices, setPosition, x, y } from './graph'
 import { Region, createSurface, drawImage, resizeSurface } from './surface'

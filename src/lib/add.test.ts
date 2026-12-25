@@ -1,4 +1,4 @@
-import type { ContainerInput, Hit, Kind, Place } from 'oldowan'
+import type { ContainerInput, Hit, Kind, Place } from 'olduvai'
 import { afterEach, describe, expect, it } from 'vitest'
 import { addInput, addState, attachAdd, cancelAdd, chooseKind } from './add'
 import { Marks, marks } from './container'
@@ -42,7 +42,7 @@ afterEach(() => {
   detach = undefined
 })
 
-describe('Add, run on oldowan', () => {
+describe('Add, run on olduvai', () => {
   it('adds at once, at the place of the press, to a container that declares one kind', () => {
     const { points } = pickedUp()
 

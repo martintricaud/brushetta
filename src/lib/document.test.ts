@@ -1,4 +1,4 @@
-import { converse, correspondence, meets, nearest, pointRegion, rectRegion } from 'oldowan'
+import { converse, correspondence, meets, nearest, pointRegion, rectRegion } from 'olduvai'
 import { describe, expect, it, vi } from 'vitest'
 import {
   activeLayer,

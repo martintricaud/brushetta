@@ -1,4 +1,4 @@
-import { displace } from 'oldowan'
+import { displace } from 'olduvai'
 import { Marks, marks } from './container'
 import { PICK_RADIUS, host } from './instruments'
 import { createOutlineParams, defineTool } from './tool'

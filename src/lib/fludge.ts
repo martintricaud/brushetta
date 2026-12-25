@@ -1,5 +1,5 @@
 import { merge, reactive } from '@thi.ng/rstream'
-import { interval, whole } from 'oldowan'
+import { interval, whole } from 'olduvai'
 import { keys, mapValues } from 'remeda'
 import { KEEP_OPEN, frameClock } from './streams'
 import type { InputStreams } from './streams'

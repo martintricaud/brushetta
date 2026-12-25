@@ -8,11 +8,11 @@ The package manager is pnpm. The interface chrome's reactivity uses Svelte 5 wit
 
 Several choices are still open (stream-based reactivity, image processing, creative-coding base, math). [ROADMAP.md](ROADMAP.md) lists the candidates under review for each.
 
-## Dependency on oldowan
+## Dependency on olduvai
 
-The Add and Delete instruments run on [oldowan](../oldowan), a library for instrumental interaction kept in a sibling folder. It is linked, not published: `package.json` declares `"oldowan": "link:../oldowan"`, so `pnpm install` requires that repository at `../oldowan`. oldowan defines the two instruments and the machine they run on. Brushetta supplies what belongs to its interface: it finds what is under the pointer from the `data-container` and `data-element` attributes of its widgets, adapts its document to the commands the instruments send, and draws their marks and prompts.
+The Add and Delete instruments run on [olduvai](../olduvai), a library for instrumental interaction kept in a sibling folder. It is linked, not published: `package.json` declares `"olduvai": "link:../olduvai"`, so `pnpm install` requires that repository at `../olduvai`. olduvai defines the two instruments and the machine they run on. Brushetta supplies what belongs to its interface: it finds what is under the pointer from the `data-container` and `data-element` attributes of its widgets, adapts its document to the commands the instruments send, and draws their marks and prompts.
 
-Brushetta reads oldowan's build in `../oldowan/dist`, not its sources. oldowan must therefore be built with `pnpm build` in `../oldowan` before `pnpm check`, `pnpm test`, `pnpm build` or `pnpm dev` runs in brushetta; `pnpm install` in oldowan also builds it. While `pnpm dev` runs in oldowan, it rebuilds oldowan's code in `dist/` on every save. A change to a type that oldowan exports reaches brushetta's `pnpm check` only after `pnpm build` in oldowan.
+Brushetta reads olduvai's build in `../olduvai/dist`, not its sources. olduvai must therefore be built with `pnpm build` in `../olduvai` before `pnpm check`, `pnpm test`, `pnpm build` or `pnpm dev` runs in brushetta; `pnpm install` in olduvai also builds it. While `pnpm dev` runs in olduvai, it rebuilds olduvai's code in `dist/` on every save. A change to a type that olduvai exports reaches brushetta's `pnpm check` only after `pnpm build` in olduvai.
 
 ## Development
 

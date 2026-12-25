@@ -1,4 +1,4 @@
-import type { ContainerInput, Hit, Kind } from 'oldowan'
+import type { ContainerInput, Hit, Kind } from 'olduvai'
 import { afterEach, describe, expect, it } from 'vitest'
 import { Marks, marks } from './container'
 import type { Container } from './container'
@@ -39,7 +39,7 @@ afterEach(() => {
   detach = undefined
 })
 
-describe('Delete, run on oldowan', () => {
+describe('Delete, run on olduvai', () => {
   it('marks the element under the pointer as hovered, and none once the pointer leaves it', () => {
     const { rows } = pickedUp()
 
